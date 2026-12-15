@@ -34,7 +34,7 @@ export const enquirySchema = z.object({
 
   /**
    * Which form this came from: `contact`, `booking-tour`, `booking-stay`,
-   * `booking-event`, `expedition`.
+   * `booking-event`, `expedition`, `partner`.
    *
    * It was hardcoded to "contact" at the insert, so every enquiry looked the
    * same in the office's inbox — including expedition bookings, where
@@ -52,6 +52,13 @@ export const enquirySchema = z.object({
       "booking-stay",
       "booking-event",
       "expedition",
+      /*
+       * Somebody offering to work with us, not asking to travel. It shares
+       * this table because the office works from one inbox, and it is a
+       * distinct source so a houseowner's offer is not answered with a
+       * holiday itinerary.
+       */
+      "partner",
     ])
     .optional()
     .default("contact"),
