@@ -11,6 +11,7 @@ import { eventShots } from "@/config/showcase";
 import { colourFor } from "@/config/palette";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/events" },
   title: "Festivals and events",
   description:
     "Hornbill, Ziro, Bihu, Wangala, Chapchar Kut and more — festival and event tickets across Northeast India, with permits handled.",

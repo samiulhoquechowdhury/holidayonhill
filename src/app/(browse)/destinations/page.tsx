@@ -23,6 +23,7 @@ import { toISO } from "@/lib/date";
 import type { Destination } from "@/content/types";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/destinations" },
   title: "Destinations",
   description:
     "Plan a trip across the eight states of Northeast India — pick a state, tell us who is travelling and when, and get a dated day-by-day itinerary. Plus what each state is for, and when to go.",

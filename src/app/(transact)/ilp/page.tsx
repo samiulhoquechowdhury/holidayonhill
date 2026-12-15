@@ -11,6 +11,7 @@ import { getDestinations } from "@/lib/content-db";
 import { getFaqs } from "@/lib/content-db";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/ilp" },
   title: "Inner Line Permits",
   description:
     "Which Northeast states need an Inner Line Permit, how long they take, and how we process them for every traveller at no charge.",

@@ -8,6 +8,7 @@ import { getFaqs } from "@/lib/content-db";
 import type { FaqItem } from "@/content/types";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/faq" },
   title: "Frequently asked questions",
   description:
     "Permits, booking, payment, travel and motorcycle tours in Northeast India — the questions people actually ask.",

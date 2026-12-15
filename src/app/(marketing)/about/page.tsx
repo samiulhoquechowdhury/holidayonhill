@@ -11,6 +11,7 @@ import { getDestinations, getSiteCopy } from "@/lib/content-db";
 import { getTours } from "@/lib/content-db";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/about" },
   title: "About us",
   description:
     "Who we are, how we run trips in Northeast India, and where the money goes.",

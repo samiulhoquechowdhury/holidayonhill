@@ -8,6 +8,7 @@ import { MotoBanner } from "@/components/moto/MotoBanner";
 import { MotoBooking } from "@/components/moto/MotoBooking";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/motorcycle-tours" },
   title: "Motorcycle expeditions",
   description:
     "Guided motorcycle tours across Northeast India, with a support truck carrying a mechanic, spares, fuel and luggage on every departure.",

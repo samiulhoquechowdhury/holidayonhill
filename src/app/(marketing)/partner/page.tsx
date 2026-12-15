@@ -9,6 +9,7 @@ import { PARTNER_KINDS } from "./kinds";
 import { PartnerForm } from "./PartnerForm";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/partner" },
   title: "Partner with us",
   description:
     "Homestays, guides, drivers, kitchens and campsites across the eight states of Northeast India. What we look for, and what we pay.",

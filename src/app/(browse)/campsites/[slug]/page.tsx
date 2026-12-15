@@ -10,6 +10,7 @@ import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { Chip } from "@/components/primitives/Chip";
 import { LuxeButtonLink } from "@/components/primitives/LuxeButton";
 import { Price } from "@/components/currency/Price";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
 import {
   getCampsites,
   getCampsiteBySlug,
@@ -30,6 +31,7 @@ export async function generateMetadata({
   const site = await getCampsiteBySlug(slug);
   if (!site) return { title: "Campsite" };
   return {
+    alternates: { canonical: `/campsites/${slug}` },
     title: site.name,
     description: site.strapline,
   };
@@ -73,6 +75,12 @@ export default async function CampsitePage({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Campsites", path: "/campsites" },
+          { name: site.name, path: `/campsites/${slug}` },
+        ])}
+      />
       <PageHero
         eyebrow={`${site.locality} · ${stateName}`}
         title={site.name}

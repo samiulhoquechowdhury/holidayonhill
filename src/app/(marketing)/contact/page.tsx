@@ -7,6 +7,7 @@ import { OutboundLink } from "@/components/primitives/OutboundLink";
 import { ContactForm } from "./ContactForm";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/contact" },
   title: "Contact",
   description:
     "Ask us about a trip in Northeast India. We reply within one working day.",

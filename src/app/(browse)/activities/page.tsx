@@ -19,6 +19,7 @@ import { paletteCycle } from "@/config/palette";
 import { Price } from "@/components/currency/Price";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/activities" },
   title: "Things to do around Guwahati",
   description:
     "Eleven half-days and evenings within reach of Guwahati — a sunset cruise on the Brahmaputra, rhino at Pobitora, the silk village at Sualkuchi, the market food walk. Priced per person, transport and guide included.",

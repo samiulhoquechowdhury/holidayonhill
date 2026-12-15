@@ -19,7 +19,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const policy = await getPolicyBySlug(slug);
   if (!policy) return {};
-  return { title: policy.title };
+  return {
+    alternates: { canonical: `/policies/${slug}` },
+    title: policy.title,
+  };
 }
 
 export default async function PolicyPage({

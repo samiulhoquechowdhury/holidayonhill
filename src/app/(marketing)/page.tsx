@@ -17,6 +17,7 @@ import { ClosingCard } from "@/components/home/ClosingCard";
 import { getLowestTourPrice } from "@/lib/content-db";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/" },
   title: "Northeast India, properly travelled",
   description:
     "Guided tours, motorcycle expeditions, homestays and events across the eight states of Northeast India, with Inner Line Permits handled for you.",

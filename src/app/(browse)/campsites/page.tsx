@@ -12,6 +12,7 @@ import { getCampsites, getDestinations } from "@/lib/content-db";
 import type { Campsite } from "@/content/campsites";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/campsites" },
   title: "Campsites",
   description:
     "Ground we camp on across the eight states — a high meadow in Nagaland, a river bank in Meghalaya, forest edge in Assam. What the ground is, how far you carry your kit, and what is not there.",

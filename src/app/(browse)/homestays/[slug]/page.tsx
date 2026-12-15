@@ -25,6 +25,7 @@ import {
 } from "@/lib/content-db";
 import { getDestinationName } from "@/content/destinations";
 import type { MealPlan } from "@/content/types";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
 
 export async function generateStaticParams() {
   return (await getHomestays()).map((stay) => ({ slug: stay.slug }));
@@ -38,7 +39,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const stay = await getHomestayBySlug(slug);
   if (!stay) return {};
-  return { title: stay.name, description: stay.intro.slice(0, 155) };
+  return {
+    alternates: { canonical: `/homestays/${slug}` },
+    title: stay.name,
+    description: stay.intro.slice(0, 155),
+  };
 }
 
 /**
@@ -84,6 +89,12 @@ export default async function HomestayPage({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Homestays", path: "/homestays" },
+          { name: stay.name, path: `/homestays/${slug}` },
+        ])}
+      />
       <article className="pt-[var(--header-h)]">
         <div className="u-container-wide pt-10 lg:pt-14">
           {/*

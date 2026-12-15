@@ -20,6 +20,7 @@ import {
 import { getHomestaysByState } from "@/lib/content-db";
 
 import type { StateSlug } from "@/content/types";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
 
 export async function generateStaticParams() {
   return (await getDestinations()).map((destination) => ({
@@ -36,6 +37,7 @@ export async function generateMetadata({
   const destination = await getDestinationBySlug(slug);
   if (!destination) return {};
   return {
+    alternates: { canonical: `/destinations/${slug}` },
     title: destination.name,
     description: destination.intro.slice(0, 155),
   };
@@ -59,6 +61,12 @@ export default async function DestinationDetailPage({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Destinations", path: "/destinations" },
+          { name: destination.name, path: `/destinations/${slug}` },
+        ])}
+      />
       <PageHero
         eyebrow={`Gateway ${destination.gateway}`}
         title={destination.name}

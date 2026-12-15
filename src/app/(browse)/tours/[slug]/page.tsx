@@ -20,6 +20,7 @@ import {
   getTours,
 } from "@/lib/content-db";
 import { getDestinationName } from "@/content/destinations";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
 
 export async function generateStaticParams() {
   return (await getTours()).map((tour) => ({ slug: tour.slug }));
@@ -34,6 +35,7 @@ export async function generateMetadata({
   const tour = await getTourBySlug(slug);
   if (!tour) return {};
   return {
+    alternates: { canonical: `/tours/${slug}` },
     title: tour.title,
     description: tour.intro.slice(0, 155),
   };
@@ -59,6 +61,12 @@ export default async function TourDetailPage({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Tours", path: "/tours" },
+          { name: tour.title, path: `/tours/${slug}` },
+        ])}
+      />
       <DetailLayout
         seed={tour.slug}
         region={tour.region}

@@ -19,6 +19,7 @@ import {
 } from "@/lib/content-db";
 
 import { getDestinationName } from "@/content/destinations";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
 
 export async function generateStaticParams() {
   return (await getMotorcycleTours()).map((tour) => ({ slug: tour.slug }));
@@ -32,7 +33,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const tour = await getMotorcycleTourBySlug(slug);
   if (!tour) return {};
-  return { title: tour.title, description: tour.intro.slice(0, 155) };
+  return {
+    alternates: { canonical: `/motorcycle-tours/${slug}` },
+    title: tour.title,
+    description: tour.intro.slice(0, 155),
+  };
 }
 
 const DIFFICULTY_LABEL = {
@@ -54,6 +59,12 @@ export default async function MotorcycleTourDetailPage({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Expeditions", path: "/motorcycle-tours" },
+          { name: tour.title, path: `/motorcycle-tours/${slug}` },
+        ])}
+      />
       <DetailLayout
         seed={tour.slug}
         region={tour.region}

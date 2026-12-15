@@ -9,6 +9,7 @@ import { Eyebrow } from "@/components/primitives/Eyebrow";
 
 import { getJournalPostBySlug, getJournalPosts } from "@/lib/content-db";
 import { formatLong } from "@/lib/date";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
 
 export async function generateStaticParams() {
   return (await getJournalPosts()).map((post) => ({ slug: post.slug }));
@@ -23,6 +24,7 @@ export async function generateMetadata({
   const post = await getJournalPostBySlug(slug);
   if (!post) return {};
   return {
+    alternates: { canonical: `/journal/${slug}` },
     title: post.title,
     description: post.excerpt,
     openGraph: { type: "article", publishedTime: post.publishedAt },
@@ -44,6 +46,12 @@ export default async function JournalPostPage({
 
   return (
     <article>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Journal", path: "/journal" },
+          { name: post.title, path: `/journal/${slug}` },
+        ])}
+      />
       <SectionShell
         tint="paper"
         spacing="flush"

@@ -13,6 +13,7 @@ import { BEEPDRIVE_URL } from "@/config/external";
 import { journeyShots } from "@/config/showcase";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/rentals" },
   title: "Bike, scooter and car hire",
   description:
     "Self-drive scooter, motorcycle and car hire across Northeast India, operated by our partner Beep Drive.",

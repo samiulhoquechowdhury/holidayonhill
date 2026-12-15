@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { site } from "@/config/site";
 import {
   getActivities,
+  getCampsites,
   getDestinations,
   getEvents,
   getHomestays,
@@ -26,12 +27,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/motorcycle-tours", priority: 0.9 },
     { path: "/activities", priority: 0.8 },
     { path: "/homestays", priority: 0.8 },
+    { path: "/campsites", priority: 0.8 },
     { path: "/events", priority: 0.8 },
     { path: "/ilp", priority: 0.7 },
     { path: "/ilp/apply", priority: 0.5 },
     { path: "/rentals", priority: 0.5 },
     { path: "/journal", priority: 0.6 },
     { path: "/about", priority: 0.5 },
+    { path: "/partner", priority: 0.6 },
     { path: "/contact", priority: 0.5 },
     { path: "/faq", priority: 0.5 },
   ];
@@ -71,6 +74,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${base}/homestays/${stay.slug}`,
       lastModified: now,
       changeFrequency: "weekly" as const,
+      priority: 0.6,
+    })),
+    ...(await getCampsites()).map((campsite) => ({
+      url: `${base}/campsites/${campsite.slug}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
       priority: 0.6,
     })),
     ...(await getEvents()).map((event) => ({

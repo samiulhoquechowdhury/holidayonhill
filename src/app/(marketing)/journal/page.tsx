@@ -10,6 +10,7 @@ import { formatMedium } from "@/lib/date";
 import { journalShots } from "@/config/showcase";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/journal" },
   title: "Journal",
   description:
     "Writing about travelling in Northeast India — when to go, how permits work, and what a support truck actually carries.",

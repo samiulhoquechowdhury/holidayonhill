@@ -13,6 +13,7 @@ import { getDestinationName } from "@/content/destinations";
 import { stateColours } from "@/config/palette";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/homestays" },
   title: "Homestays in Guwahati",
   description:
     "Four family-run houses in and around Guwahati — an old town house in Uzan Bazar, a hill home above the Brahmaputra, a north-bank house reached by ferry, and a weaving household at Sualkuchi. The family sets the rate; we take a booking commission and nothing else.",

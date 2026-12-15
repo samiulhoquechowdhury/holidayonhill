@@ -11,6 +11,7 @@ import { getEventBySlug, getEvents, getEventsByState } from "@/lib/content-db";
 import { getDestinationName } from "@/content/destinations";
 import { getHomestaysByState } from "@/lib/content-db";
 import { formatRange } from "@/lib/date";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
 
 export async function generateStaticParams() {
   return (await getEvents()).map((event) => ({ slug: event.slug }));
@@ -24,7 +25,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const event = await getEventBySlug(slug);
   if (!event) return {};
-  return { title: event.name, description: event.intro.slice(0, 155) };
+  return {
+    alternates: { canonical: `/events/${slug}` },
+    title: event.name,
+    description: event.intro.slice(0, 155),
+  };
 }
 
 export default async function EventDetailPage({
@@ -43,6 +48,12 @@ export default async function EventDetailPage({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Events", path: "/events" },
+          { name: event.name, path: `/events/${slug}` },
+        ])}
+      />
       <DetailLayout
         seed={event.slug}
         region={event.region}

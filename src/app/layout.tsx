@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { fontVariables } from "./fonts";
 import { site } from "@/config/site";
+import { JsonLd, organisationSchema } from "@/components/seo/JsonLd";
 import { SmoothScroll } from "@/components/layout/SmoothScroll";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -34,6 +35,11 @@ export async function generateMetadata(): Promise<Metadata> {
       title: site.name,
       description: copy.description,
     },
+    // `summary_large_image` makes the 1200x630 card render full-width rather
+    // than as a thumbnail. Inherited by every page; the canonical URL is
+    // deliberately NOT set here, because a root-level canonical would cascade
+    // "/" onto any page that forgot to override it.
+    twitter: { card: "summary_large_image" },
     robots: { index: true, follow: true },
   };
 }
@@ -90,6 +96,9 @@ export default async function RootLayout({
           crossOrigin=""
         />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
+        {/* The business entity, site-wide. Every other schema on the site
+            references it by @id rather than repeating it. */}
+        <JsonLd data={organisationSchema()} />
       </head>
       <body>
         <CurrencyProvider rates={rates}>

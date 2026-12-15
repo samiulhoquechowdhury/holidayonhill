@@ -17,6 +17,7 @@ import { activityShots } from "@/config/showcase";
 import { formatINR } from "@/lib/currency";
 import { Price } from "@/components/currency/Price";
 import type { Activity } from "@/content/types";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
 
 export async function generateStaticParams() {
   return (await getActivities()).map((activity) => ({ slug: activity.slug }));
@@ -30,7 +31,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const activity = await getActivityBySlug(slug);
   if (!activity) return {};
-  return { title: activity.name, description: activity.intro.slice(0, 155) };
+  return {
+    alternates: { canonical: `/activities/${slug}` },
+    title: activity.name,
+    description: activity.intro.slice(0, 155),
+  };
 }
 
 /**
@@ -61,6 +66,12 @@ export default async function ActivityDetailPage({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Activities", path: "/activities" },
+          { name: activity.name, path: `/activities/${slug}` },
+        ])}
+      />
       <DetailLayout
         seed={activity.slug}
         region="assam"
