@@ -13,8 +13,8 @@ export const site = {
   tagline: "The eight states of Northeast India, properly travelled.",
   description:
     "Guided tours, motorcycle expeditions, homestays and events across Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura and Sikkim — with Inner Line Permits handled for you.",
-  /** TODO: replace with the final production domain before launch. */
-  url: "https://holidaysonwheels.example",
+  /** The registered production domain. `www` redirects here (see middleware.ts). */
+  url: "https://holidayonhill.com",
   locale: "en-IN",
   currency: "INR",
   logo: {

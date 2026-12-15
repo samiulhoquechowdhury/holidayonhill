@@ -36,6 +36,18 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/tours", destination: "/destinations", permanent: false },
+      /**
+       * `www` is a second certificate on the same Railway service, not a
+       * separate deployment, so without this both hostnames would serve the
+       * site and split its search ranking. The apex is canonical — see
+       * `site.url`. Permanent is correct here: this will not change again.
+       */
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.holidayonhill.com" }],
+        destination: "https://holidayonhill.com/:path*",
+        permanent: true,
+      },
     ];
   },
 
