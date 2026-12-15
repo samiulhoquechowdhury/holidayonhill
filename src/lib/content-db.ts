@@ -21,6 +21,7 @@ import type { TourSummary } from "@/content/tours";
 import { toTourSummary } from "@/content/tours";
 import type { Cafe } from "@/content/cafes";
 import type { DiningExperience } from "@/config/dining";
+import type { Campsite } from "@/content/campsites";
 /*
  * The bands are a product decision about how the day splits up, not data: the
  * boundaries are in the code and the admin does not edit them. Only the
@@ -659,6 +660,64 @@ export const getDiningExperiences = cache(
     }));
   },
 );
+
+/**
+ * Published campsites.
+ *
+ * These seed as drafts, so an empty list is the expected state until the
+ * office has checked each one. Both pages are written for that.
+ */
+export const getCampsites = cache(async (): Promise<Campsite[]> => {
+  const { rows } = await pool.query(
+    `
+    select c.slug, c.name, c.strapline, c.state::text as state, c.locality,
+           c.nearest_town, c.ground, c.altitude, c.access, c.intro,
+           c.facilities, c.bring, c.best_months, c.max_tents, c.from_price,
+           c.image, c.images, c.hero_alt
+    from campsites c
+    where c.status = 'published'
+    order by c.sort_order, c.name
+    `,
+  );
+  return rows.map(toCampsite);
+});
+
+export const getCampsiteBySlug = cache(
+  async (slug: string): Promise<Campsite | undefined> => {
+    const sites = await getCampsites();
+    return sites.find((c) => c.slug === slug);
+  },
+);
+
+export const getCampsitesByState = cache(
+  async (state: StateSlug): Promise<Campsite[]> => {
+    const sites = await getCampsites();
+    return sites.filter((c) => c.state === state);
+  },
+);
+
+function toCampsite(row: Record<string, unknown>): Campsite {
+  return {
+    slug: row.slug as string,
+    name: row.name as string,
+    strapline: row.strapline as string,
+    state: row.state as StateSlug,
+    locality: row.locality as string,
+    nearestTown: row.nearest_town as string,
+    ground: row.ground as string,
+    altitude: row.altitude === null ? null : Number(row.altitude),
+    access: row.access as string,
+    intro: row.intro as string,
+    facilities: (row.facilities ?? []) as string[],
+    bring: (row.bring ?? []) as string[],
+    bestMonths: (row.best_months ?? []) as string[],
+    maxTents: row.max_tents === null ? null : Number(row.max_tents),
+    fromPrice: row.from_price === null ? null : Number(row.from_price),
+    image: (row.image as string | null) ?? null,
+    images: (row.images ?? []) as string[],
+    heroAlt: row.hero_alt as string,
+  };
+}
 
 export const getCafeBySlug = cache(
   async (slug: string): Promise<Cafe | undefined> => {

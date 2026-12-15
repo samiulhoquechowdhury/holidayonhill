@@ -440,6 +440,42 @@ async function main() {
   }
   console.log(`[seed] dining: ${dining.length}`);
 
+  const campsites = arr<Json>(data.campsites as Json[]);
+  for (const [i, c] of campsites.entries()) {
+    const values = {
+      slug: c.slug as string,
+      name: c.name as string,
+      strapline: c.strapline as string,
+      state: c.state as never,
+      locality: c.locality as string,
+      nearestTown: (c.nearestTown as string) ?? "",
+      ground: c.ground as string,
+      altitude: (c.altitude as number | null) ?? null,
+      access: (c.access as string) ?? "",
+      intro: (c.intro as string) ?? "",
+      facilities: ((c.facilities as string[]) ?? []) as string[],
+      bring: ((c.bring as string[]) ?? []) as string[],
+      bestMonths: ((c.bestMonths as string[]) ?? []) as string[],
+      maxTents: (c.maxTents as number | null) ?? null,
+      fromPrice: (c.fromPrice as number | null) ?? null,
+      image: (c.image as string) ?? null,
+      images: ((c.images as string[]) ?? []) as string[],
+      heroAlt: (c.heroAlt as string) ?? "",
+      sortOrder: i,
+      /*
+       * Draft, unlike everything else seeded here. A campsite asserts that
+       * you may pitch on a real piece of ground; somebody who knows the
+       * place publishes it. See `src/content/campsites.ts`.
+       */
+      status: "draft" as const,
+    };
+    await db
+      .insert(s.campsites)
+      .values(values)
+      .onConflictDoUpdate({ target: s.campsites.slug, set: values });
+  }
+  console.log(`[seed] campsites: ${campsites.length} (as drafts)`);
+
   const posts = arr<Json>(data.journalPosts as Json[]);
   for (const p of posts) {
     const values = {

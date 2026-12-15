@@ -405,6 +405,26 @@ export const diningCreate = createInsertSchema(t.diningExperiences, {
   .strict();
 export const diningUpdate = diningCreate.partial();
 
+export const campsiteCreate = createInsertSchema(t.campsites, {
+  slug,
+  /*
+   * All three nullable, and all three meaning "we have not been told".
+   * Positive when set, so a zero cannot pass for free ground or for a site
+   * that takes no tents. The table carries the same CHECKs; these are what
+   * turn a violation into a 400 naming the field instead of a 500.
+   */
+  fromPrice: z.number().int().positive().nullable().optional(),
+  maxTents: z.number().int().positive().nullable().optional(),
+  altitude: z.number().int().nullable().optional(),
+  facilities: z.array(z.string()).default([]),
+  bring: z.array(z.string()).default([]),
+  bestMonths: z.array(z.string()).default([]),
+  images: z.array(z.string()).default([]),
+})
+  .omit(SERVER_OWNED)
+  .strict();
+export const campsiteUpdate = campsiteCreate.partial();
+
 export const journalCreate = createInsertSchema(t.journalPosts, {
   slug,
   publishedAt: isoDate,

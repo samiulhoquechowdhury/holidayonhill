@@ -617,3 +617,97 @@ describe("dining experiences", () => {
     expect(list.body.meta.total).toBe(0);
   });
 });
+
+/**
+ * Campsites.
+ *
+ * The three nullable columns are the point. Each means "we have not been
+ * told" and each must survive a round trip as null rather than becoming a
+ * zero — a campsite that takes 0 tents or costs ₹0 is a different and false
+ * claim. They also default to draft, unlike every other content table.
+ */
+describe("campsites", () => {
+  beforeEach(resetTables);
+
+  const make = (over: Record<string, unknown> = {}) => ({
+    slug: "test-ground",
+    name: "A test ground",
+    strapline: "Flat, and imaginary.",
+    state: "nagaland",
+    locality: "Nowhere",
+    ground: "Meadow",
+    ...over,
+  });
+
+  it("defaults to draft, so a new site is not public by accident", async () => {
+    const admin = await makeUser("admin");
+    const res = await api()
+      .post("/api/v1/campsites")
+      .set("Cookie", admin.auth)
+      .send(make())
+      .expect(201);
+
+    expect(res.body.data.status).toBe("draft");
+    const list = await api().get("/api/v1/campsites").expect(200);
+    expect(list.body.meta.total).toBe(0);
+  });
+
+  it("keeps price, tents and altitude null rather than zero", async () => {
+    const admin = await makeUser("admin");
+    const res = await api()
+      .post("/api/v1/campsites")
+      .set("Cookie", admin.auth)
+      .send(make())
+      .expect(201);
+
+    expect(res.body.data.fromPrice).toBeNull();
+    expect(res.body.data.maxTents).toBeNull();
+    expect(res.body.data.altitude).toBeNull();
+    /* Empty lists, not null — the page maps over them. */
+    expect(res.body.data.facilities).toEqual([]);
+    expect(res.body.data.bring).toEqual([]);
+  });
+
+  it("refuses a zero price or a site that takes no tents", async () => {
+    const admin = await makeUser("admin");
+    for (const body of [{ fromPrice: 0 }, { maxTents: 0 }]) {
+      const res = await api()
+        .post("/api/v1/campsites")
+        .set("Cookie", admin.auth)
+        .send(make({ slug: `bad-${Object.keys(body)[0]}`, ...body }))
+        .expect(400);
+      expect(res.body.error.details[Object.keys(body)[0]!]).toBeTruthy();
+    }
+  });
+
+  it("refuses a state that is not one of the eight", async () => {
+    const admin = await makeUser("admin");
+    await api()
+      .post("/api/v1/campsites")
+      .set("Cookie", admin.auth)
+      .send(make({ state: "rajasthan" }))
+      .expect(400);
+  });
+
+  it("shows a published site to everyone and filters by state", async () => {
+    const admin = await makeUser("admin");
+    await api()
+      .post("/api/v1/campsites")
+      .set("Cookie", admin.auth)
+      .send(make({ status: "published" }))
+      .expect(201);
+    await api()
+      .post("/api/v1/campsites")
+      .set("Cookie", admin.auth)
+      .send(make({ slug: "other", state: "sikkim", status: "published" }))
+      .expect(201);
+
+    const all = await api().get("/api/v1/campsites").expect(200);
+    expect(all.body.meta.total).toBe(2);
+
+    const one = await api().get("/api/v1/campsites?state=sikkim").expect(200);
+    expect(one.body.data.map((r: { slug: string }) => r.slug)).toEqual([
+      "other",
+    ]);
+  });
+});

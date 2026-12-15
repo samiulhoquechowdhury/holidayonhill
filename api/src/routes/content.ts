@@ -256,6 +256,28 @@ contentRouter.use(
 );
 
 contentRouter.use(
+  "/campsites",
+  resourceRouter({
+    name: "campsites",
+    table: t.campsites,
+    idColumn: t.campsites.id,
+    slugColumn: t.campsites.slug,
+    labelColumn: t.campsites.name,
+    statusColumn: t.campsites.status,
+    searchColumns: [
+      t.campsites.name,
+      t.campsites.slug,
+      t.campsites.locality,
+      t.campsites.strapline,
+    ],
+    filterColumns: { state: t.campsites.state },
+    defaultOrder: [asc(t.campsites.sortOrder), asc(t.campsites.name)],
+    createSchema: v.campsiteCreate,
+    updateSchema: v.campsiteUpdate,
+  }),
+);
+
+contentRouter.use(
   "/journal",
   resourceRouter({
     name: "journal_posts",

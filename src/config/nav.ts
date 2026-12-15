@@ -48,6 +48,7 @@ export const footerNav: NavGroup[] = [
       { label: "Things to do", href: "/activities" },
       { label: "Motorcycle tours", href: "/motorcycle-tours" },
       { label: "Homestays", href: "/homestays" },
+      { label: "Campsites", href: "/campsites" },
       { label: "Events", href: "/events" },
     ],
   },

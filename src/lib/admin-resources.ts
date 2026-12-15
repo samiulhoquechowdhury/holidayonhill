@@ -160,6 +160,20 @@ export const RESOURCES: ResourceDef[] = [
     publishable: true,
   },
   {
+    slug: "campsites",
+    title: "Campsites",
+    singular: "campsite",
+    blurb:
+      "Ground with permission to pitch on it. These arrive as drafts on purpose — publishing one says the place is real and that you may camp there. Leave facilities empty if there are none; the page says so in words.",
+    titleField: "name",
+    columns: [
+      { key: "state", label: "State" },
+      { key: "locality", label: "Where" },
+    ],
+    publishable: true,
+    publicPath: (slug: string) => `/campsites/${slug}`,
+  },
+  {
     slug: "dining",
     title: "Dining",
     singular: "evening",

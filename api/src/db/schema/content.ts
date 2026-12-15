@@ -684,6 +684,84 @@ export const diningExperiences = pgTable(
 );
 
 /* ======================================================================= */
+/* Campsites                                                               */
+/* ======================================================================= */
+
+/**
+ * Ground with permission to pitch on it.
+ *
+ * Not a homestay with a flag. A campsite has no rooms, no host living in it
+ * and no bed to count; `bedrooms`, `maxGuests` and the house rules all say
+ * nothing about a field on a ridge. What it has instead is ground, altitude,
+ * how far you carry your kit from the vehicle, and — the part that matters
+ * most — what is *not* there.
+ *
+ * `bring` is that last part, as a list. Most of these have no water on site
+ * and no toilet, and somebody finding that out when they arrive at dusk is
+ * the failure this column exists to prevent. `facilities` being empty is a
+ * legitimate and common state, and the page renders it in words rather than
+ * as a blank.
+ *
+ * `fromPrice` is nullable for the same reason it is on `homestays`: absent
+ * means "ask us", and it must never be defaulted to a number to keep a form
+ * happy.
+ *
+ * Rows default to `draft`, unlike every other content table here. A campsite
+ * is a factual claim about a real place — that you may pitch there, that the
+ * road reaches that far — and those should be looked at by somebody who
+ * knows before they are public.
+ */
+export const campsites = pgTable(
+  "campsites",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    strapline: text("strapline").notNull(),
+
+    state: stateSlug("state").notNull(),
+    locality: text("locality").notNull(),
+    /** Where you leave the vehicle. Often not the same place at all. */
+    nearestTown: text("nearest_town").notNull().default(""),
+
+    /** Riverbank, ridge, forest clearing, meadow, lakeside. */
+    ground: text("ground").notNull(),
+    altitude: integer("altitude"),
+    /** "Forty minutes on foot from the road head, uphill." */
+    access: text("access").notNull().default(""),
+
+    intro: text("intro").notNull().default(""),
+    facilities: text("facilities").array().notNull().default([]),
+    /** What is not there. Said outright rather than left to be discovered. */
+    bring: text("bring").array().notNull().default([]),
+    bestMonths: text("best_months").array().notNull().default([]),
+
+    /** How many tents the ground actually takes. */
+    maxTents: integer("max_tents"),
+    fromPrice: integer("from_price"),
+    /*
+     * No `requiresIlp`. Whether a permit is needed is a fact about the
+     * state and `destinations.requiresIlp` already holds it. A copy here
+     * is a second source of truth that drifts the first time one is edited
+     * and the other is not — which it did, in this file's first draft, for
+     * two of the six seeded sites.
+     */
+
+    image: text("image"),
+    images: text("images").array().notNull().default([]),
+    heroAlt: text("hero_alt").notNull().default(""),
+
+    status: publishState("status").notNull().default("draft"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    ...stamps(),
+  },
+  (t) => [
+    index("campsites_status_idx").on(t.status, t.sortOrder),
+    index("campsites_state_idx").on(t.state),
+  ],
+);
+
+/* ======================================================================= */
 /* The fleet                                                               */
 /* ======================================================================= */
 
