@@ -4,7 +4,6 @@
     "builder": "NIXPACKS"
   },
   "deploy": {
-    "preDeployCommand": "pnpm db:migrate",
     "startCommand": "pnpm start",
     "healthcheckPath": "/api/v1/health",
     "healthcheckTimeout": 300,
