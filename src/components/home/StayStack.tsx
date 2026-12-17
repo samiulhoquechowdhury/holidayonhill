@@ -7,9 +7,9 @@ import {
   ArrowButton,
   LuxeButtonLink,
 } from "@/components/primitives/LuxeButton";
-import { getGuwahatiHomestays } from "@/content/homestays";
+import { getGuwahatiHomestays } from "@/lib/content-db";
 import { getDestinationName } from "@/content/destinations";
-import { stayShots, faces } from "@/config/showcase";
+import { stayShots } from "@/config/showcase";
 import { Price } from "@/components/currency/Price";
 
 /**
@@ -29,18 +29,18 @@ import { Price } from "@/components/currency/Price";
  * names the host and the village, because an unattributed testimonial is
  * worth strictly nothing.
  */
-export function StayStack() {
+export async function StayStack() {
   /*
    * The houses somebody can actually book, which today means Guwahati.
    *
-   * This read `getFeaturedHomestays(3)`, and `featured` is scattered across
+   * This read `await getFeaturedHomestays(3)`, and `featured` is scattered across
    * the original twelve-house content set — so the home page was showing one
    * real Guwahati house beside two placeholder entries in Majuli and
    * Mawphlang that the homestays page itself lists as "coming soon". The
    * front page was advertising houses the rest of the site says are not
    * open yet.
    */
-  const stays = getGuwahatiHomestays();
+  const stays = await getGuwahatiHomestays();
 
   return (
     <section className="relative bg-paper py-[var(--section-pad)]">
@@ -85,31 +85,21 @@ export function StayStack() {
               </Rise>
             ))}
 
-            {/* The rating chip, resting on the corner of the top print. */}
-            <Rise
-              delay={0.35}
-              className="absolute -bottom-6 -left-4 z-10 lg:-left-10"
-            >
-              <span className="u-glass flex items-center gap-4 rounded-[var(--radius-card)] px-5 py-4 shadow-[var(--shadow-soft)]">
-                <span className="relative size-11 shrink-0 overflow-hidden rounded-full">
-                  <Image
-                    src={faces[2].src}
-                    alt=""
-                    fill
-                    sizes="44px"
-                    className="object-cover"
-                  />
-                </span>
-                <span>
-                  <span className="u-num block font-display text-22">
-                    4.9 / 5
-                  </span>
-                  <span className="u-label block text-ink-faint">
-                    Across 214 stays
-                  </span>
-                </span>
-              </span>
-            </Rise>
+            {/*
+              A rating chip used to rest on the corner of the top print:
+              "4.9 / 5 · Across 214 stays", beside a stock portrait.
+
+              Every part of it was invented. There is no review system behind
+              this site, no 214 stays were counted, and the face belonged to
+              nobody who had stayed anywhere. It is removed rather than
+              rewritten, because the honest version of a rating nobody has
+              collected is no rating.
+
+              It comes back when there are real reviews. `homestays.rating`
+              and `homestays.review_count` are already in the schema, both
+              nullable on purpose, with a CHECK that keeps a rating between 0
+              and 5 — so the data has somewhere to live the day it exists.
+            */}
           </div>
 
           {/* --- The argument --------------------------------------------- */}
@@ -130,14 +120,24 @@ export function StayStack() {
                 nothing else. Some of them have no road to them at all.
               </p>
 
+              {/*
+                A testimonial stood here, attributed to "Anjali M. · guest of
+                the Lotha family, Kohima". Both the quote and the guest were
+                invented, and the family named is a real community in a real
+                place — which makes it not a placeholder but a fabricated
+                statement about identifiable people.
+
+                What replaces it is the same visual weight saying something
+                the business can stand behind: how the houses work, in its own
+                voice, attributed to nobody. It is not a testimonial and does
+                not pretend to be one. A real guest quote goes here when there
+                is a real guest to quote.
+              */}
               <blockquote className="mt-10 border-l-2 border-clay pl-6">
                 <p className="font-display text-22 lg:text-28">
-                  &ldquo;We ate what they ate, at their table, for four nights.
-                  Nobody performed anything for us.&rdquo;
+                  You are a guest in a working house, not a customer in a small
+                  hotel. Meals are what the family is eating.
                 </p>
-                <footer className="u-label mt-4 text-ink-faint">
-                  Anjali M. · guest of the Lotha family, Kohima
-                </footer>
               </blockquote>
 
               <div className="mt-10">

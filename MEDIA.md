@@ -246,10 +246,10 @@ replace would punch holes through them.
 
 Two things still to settle:
 
-- **The wordmark disagrees with the site name.** The artwork reads "Holiday on
-  Hill — Northeast India"; `site.name` is "Holidays on Wheels". Whichever is
-  right, `site.logo.alt` follows `site.name`, so today the alt text does not
-  describe the image.
+- ~~**The wordmark disagrees with the site name.**~~ Settled 2026-12-17: the
+  registered domain `holidayonhill.com` confirmed the artwork was right, and
+  `site.name` was changed to "Holiday on Hill" to match. `site.logo.alt`
+  follows `site.name`, so the alt text now describes the image.
 - **A vector would be better.** The mark is line art with fine detail; at 240px
   tall it is 92kB of PNG doing an SVG's job. If an `.svg` or `.ai` exists, it
   should replace this.

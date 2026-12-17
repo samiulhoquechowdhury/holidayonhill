@@ -1,21 +1,34 @@
+import type { DayKey } from "@/content/day-library";
+import type { RouteLeg } from "@/content/routes";
+import type {
+  ActivityOption,
+  StayOption,
+  TransferOption,
+} from "@/content/day-options";
+import type { LocalPlace } from "@/content/local-guide";
+import {
+  getDestinationBySlug,
+  getEventsBetween,
+  getToursByState,
+  getQuoteTerms,
+} from "@/lib/content-db";
+/*
+ * Everything the planner reads now comes from Postgres, so the prices a
+ * traveller is quoted -- stay supplements, activity prices, vehicle
+ * surcharges, how long a route can fill -- are editable without a deploy.
+ * The types still come from the content files, which remain the schema.
+ */
 import {
   buildItinerary,
-  days as dayLibrary,
-  type DayKey,
-} from "@/content/day-library";
-import { getRoute, type RouteLeg } from "@/content/routes";
-import {
-  GATEWAY_POINTS,
+  getDayTemplates,
+  getRoute,
+  gatewayFor,
   vehiclesForParty,
   optionsForPlace,
-  type ActivityOption,
-  type StayOption,
-  type TransferOption,
-} from "@/content/day-options";
-import { getDestinationBySlug } from "@/content/destinations";
-import { getEventsBetween } from "@/content/events";
-import { localGuideFor, type LocalPlace } from "@/content/local-guide";
-import { getToursByState } from "@/content/tours";
+  localGuideFor,
+  getStayAmenities,
+  type StayAmenities,
+} from "@/lib/planner-db";
 import { matchesParty, type PartyType } from "./party";
 import { addDays, formatLong, nightsBetween, parseISO } from "./date";
 import { formatINR } from "./currency";
@@ -163,6 +176,24 @@ export type TripPlan = {
   /** Route days this length could not fit, by title. */
   notIncluded: string[];
   requiresILP: boolean;
+  /*
+   * What each class of room comes with, keyed by `StayOption["kind"]`.
+   *
+   * Carried on the plan rather than imported where it is shown, because the
+   * only place it is shown is a dialog three components deep inside the
+   * client planner, and a client bundle cannot read Postgres. The plan is
+   * already the one thing that crosses that boundary, so it carries this
+   * too -- which is what makes the copy editable at all.
+   */
+  stayAmenities: Record<string, StayAmenities>;
+  /**
+   * The standard inclusions and exclusions, shown under the vehicle.
+   *
+   * On the plan for the same reason as `stayAmenities`: the card is inside
+   * the client planner, and these are the client's commercial terms, so they
+   * belong in the database where the office can change them.
+   */
+  terms: { includes: string[]; excludes: string[] };
   /** One entry per day, in order, aligned with `days`. */
   dayOptions: DayOptions[];
   /** What the state's own road network is good for. From the route. */
@@ -338,8 +369,8 @@ function selectLegs(
  * traveller would recognise. If a state has no catalogue trips at all the
  * fallback is the region's floor, and the quote says "indicative" either way.
  */
-function nightlyRate(state: StateSlug): number {
-  const rates = getToursByState(state)
+async function nightlyRate(state: StateSlug): Promise<number> {
+  const rates = (await getToursByState(state))
     .map((tour) => tour.fromPrice / tour.nights)
     .sort((a, b) => a - b);
   if (rates.length === 0) return 9000;
@@ -367,7 +398,7 @@ const PARTY_MULTIPLIER: Record<PartyType, number> = {
   solo: 1,
 };
 
-function buildPlanQuote({
+async function buildPlanQuote({
   state,
   party,
   nights,
@@ -379,10 +410,10 @@ function buildPlanQuote({
   nights: number;
   adults: number;
   children: number;
-}): PlanQuote {
+}): Promise<PlanQuote> {
   const heads = adults + children;
   const perAdult = round500(
-    nightlyRate(state) *
+    (await nightlyRate(state)) *
       nights *
       PARTY_MULTIPLIER[party] *
       headcountRatio(heads),
@@ -459,9 +490,16 @@ function referenceFor(input: PlanInput): string {
   return `HOW-P${serial}`;
 }
 
-export function planTrip(input: PlanInput): TripPlan {
-  const route = getRoute(input.state);
-  const destination = getDestinationBySlug(input.state);
+export async function planTrip(input: PlanInput): Promise<TripPlan> {
+  const route = await getRoute(input.state);
+  /*
+   * A state with no published route cannot be planned. It is a content
+   * error rather than bad input, so it throws instead of returning a plan
+   * with no days in it -- the server action turns it into a message.
+   */
+  if (!route) throw new Error(`No published route for state "${input.state}"`);
+  const destination = await getDestinationBySlug(input.state);
+  const dayLibrary = await getDayTemplates();
   const nights = nightsBetween(input.startDate, input.endDate);
   const dayCount = nights + 1;
   const avoidDemanding = input.children > 0;
@@ -485,7 +523,7 @@ export function planTrip(input: PlanInput): TripPlan {
     ...chosen.map((leg) => leg.key),
     route.depart,
   ];
-  const itinerary = buildItinerary(keys);
+  const itinerary = await buildItinerary(keys);
   const days: PlannedDay[] = itinerary.map((day, index) => ({
     ...day,
     date: addDays(input.startDate, index),
@@ -523,65 +561,68 @@ export function planTrip(input: PlanInput): TripPlan {
     places.push(literal ?? places[index - 1] ?? null);
   });
 
-  const gateway = GATEWAY_POINTS[input.state];
-  const dayOptions: DayOptions[] = days.map((day, index) => {
-    const isFirst = index === 0;
-    const isLast = index === days.length - 1;
-    const place = places[index];
+  const gateway = await gatewayFor(input.state);
+  const dayOptions: DayOptions[] = await Promise.all(
+    days.map(async (day, index) => {
+      const isFirst = index === 0;
+      const isLast = index === days.length - 1;
+      const place = places[index];
 
-    let transfer: DayOptions["transfer"] = null;
-    if (isFirst) {
-      transfer = {
-        legend: "Where shall we meet you?",
-        note: "None of these changes the price. It changes which building we are standing outside, which is the part we actually need.",
-        options: gateway.pickups,
-        defaultId: gateway.pickups[0].id,
+      let transfer: DayOptions["transfer"] = null;
+      if (isFirst) {
+        transfer = {
+          legend: "Where shall we meet you?",
+          note: "None of these changes the price. It changes which building we are standing outside, which is the part we actually need.",
+          options: gateway.pickups,
+          defaultId: gateway.pickups[0].id,
+        };
+      } else if (isLast) {
+        transfer = {
+          legend: "Where shall we leave you?",
+          note: "Tell us the flight or the train and we will build the last morning backwards from it.",
+          options: gateway.drops,
+          defaultId: gateway.drops[0].id,
+        };
+      }
+      /*
+       * No vehicle question on the long middle days any more.
+       *
+       * Every day over `TRANSFER_DAY_KM` used to offer the fleet again, so a
+       * nine-day trip asked which car you wanted five separate times — and each
+       * answer was independent, which meant a traveller could end up having
+       * silently ordered a tempo traveller on day three and a sedan on day six.
+       * The vehicle is one decision about the whole trip, so it is asked once.
+       * `vehicle` below carries it on the last day, and the itinerary renders
+       * it as its own section beneath every day rather than inside one.
+       */
+
+      /*
+       * Sized off the whole party, children included. A four-year-old occupies
+       * a seat and their bag occupies boot space, so counting adults only is
+       * how a family of five gets sent a sedan.
+       */
+      const heads = input.adults + input.children;
+      const fleet = await vehiclesForParty(heads);
+      const vehicle: DayOptions["vehicle"] = isLast
+        ? {
+            legend: "Choose your vehicle",
+            note: `For ${heads} ${heads === 1 ? "traveller" : "travellers"} with luggage. The first is the one we would send, and it is already in the price.`,
+            options: fleet,
+            defaultId: fleet[0].id,
+          }
+        : null;
+
+      const options = await optionsForPlace(place);
+      return {
+        day: day.day,
+        place,
+        transfer,
+        vehicle,
+        stays: isLast ? [] : options.stays,
+        activities: options.activities,
       };
-    } else if (isLast) {
-      transfer = {
-        legend: "Where shall we leave you?",
-        note: "Tell us the flight or the train and we will build the last morning backwards from it.",
-        options: gateway.drops,
-        defaultId: gateway.drops[0].id,
-      };
-    }
-    /*
-     * No vehicle question on the long middle days any more.
-     *
-     * Every day over `TRANSFER_DAY_KM` used to offer the fleet again, so a
-     * nine-day trip asked which car you wanted five separate times — and each
-     * answer was independent, which meant a traveller could end up having
-     * silently ordered a tempo traveller on day three and a sedan on day six.
-     * The vehicle is one decision about the whole trip, so it is asked once.
-     * `vehicle` below carries it on the last day, and the itinerary renders
-     * it as its own section beneath every day rather than inside one.
-     */
-
-    /*
-     * Sized off the whole party, children included. A four-year-old occupies
-     * a seat and their bag occupies boot space, so counting adults only is
-     * how a family of five gets sent a sedan.
-     */
-    const heads = input.adults + input.children;
-    const vehicle: DayOptions["vehicle"] = isLast
-      ? {
-          legend: "Choose your vehicle",
-          note: `For ${heads} ${heads === 1 ? "traveller" : "travellers"} with luggage. The first is the one we would send, and it is already in the price.`,
-          options: vehiclesForParty(heads),
-          defaultId: vehiclesForParty(heads)[0].id,
-        }
-      : null;
-
-    const options = optionsForPlace(place);
-    return {
-      day: day.day,
-      place,
-      transfer,
-      vehicle,
-      stays: isLast ? [] : options.stays,
-      activities: options.activities,
-    };
-  });
+    }),
+  );
 
   /* --- What we did, and why ------------------------------------------- */
 
@@ -645,7 +686,7 @@ export function planTrip(input: PlanInput): TripPlan {
 
   /* --- Catalogue trips close to this ---------------------------------- */
 
-  const matches: PlanMatch[] = getToursByState(input.state)
+  const matches: PlanMatch[] = (await getToursByState(input.state))
     .filter((tour) => matchesParty(tour, input.party))
     .map((tour) => ({
       slug: tour.slug,
@@ -688,9 +729,11 @@ export function planTrip(input: PlanInput): TripPlan {
       .filter((leg) => leg.key !== "restDay")
       .map((leg) => dayLibrary[leg.key].title),
     requiresILP: Boolean(destination?.requiresILP),
+    stayAmenities: await getStayAmenities(),
+    terms: await getQuoteTerms(),
     dayOptions,
     routeNote: route.note,
-    quote: buildPlanQuote({
+    quote: await buildPlanQuote({
       state: input.state,
       party: input.party,
       nights: plannedNights,
@@ -698,7 +741,7 @@ export function planTrip(input: PlanInput): TripPlan {
       children: input.children,
     }),
     matches,
-    localPicks: buildLocalPicks(input.state, input.startDate, plannedEnd),
+    localPicks: await buildLocalPicks(input.state, input.startDate, plannedEnd),
   };
 }
 
@@ -713,14 +756,14 @@ export function planTrip(input: PlanInput): TripPlan {
  * Nagaland during a Meghalaya week is true and useless: it is four hundred
  * kilometres and a permit away from where this traveller will be standing.
  */
-function buildLocalPicks(
+async function buildLocalPicks(
   state: StateSlug,
   startDate: string,
   endDate: string,
-): TripPlan["localPicks"] {
-  const guide = localGuideFor(state);
+): Promise<TripPlan["localPicks"]> {
+  const guide = await localGuideFor(state);
 
-  const events = getEventsBetween(startDate, endDate)
+  const events = (await getEventsBetween(startDate, endDate))
     .filter((event) => event.state === state)
     .slice(0, 3)
     .map((event) => ({

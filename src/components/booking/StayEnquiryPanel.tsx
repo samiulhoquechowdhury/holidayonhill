@@ -1,8 +1,8 @@
 import Link from "next/link";
+import { getSiteCopy } from "@/lib/content-db";
 import { cn } from "@/lib/cn";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { ButtonLink } from "@/components/primitives/Button";
-import { site } from "@/config/site";
 import type { Homestay } from "@/content/types";
 
 /**
@@ -26,14 +26,15 @@ import type { Homestay } from "@/content/types";
  * again with no change here — see the branch in
  * `app/(browse)/homestays/[slug]/page.tsx`.
  */
-export function StayEnquiryPanel({
+export async function StayEnquiryPanel({
   stay,
   className,
 }: {
   stay: Homestay;
   className?: string;
 }) {
-  const tel = site.contact.phone.replace(/\s+/g, "");
+  const copy = await getSiteCopy();
+  const tel = copy.contact.phone.replace(/\s+/g, "");
 
   return (
     <section
@@ -70,7 +71,7 @@ export function StayEnquiryPanel({
             href={`tel:${tel}`}
             className="u-num text-ink underline underline-offset-4"
           >
-            {site.contact.phone}
+            {copy.contact.phone}
           </a>
         </p>
       </div>

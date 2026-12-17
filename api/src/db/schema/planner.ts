@@ -112,14 +112,42 @@ export const dayTemplates = pgTable("day_templates", {
  */
 export const routes = pgTable("routes", {
   state: stateSlug("state").primaryKey(),
+  /**
+   * The first and last day of every trip through this state: the transfer in
+   * from the gateway airport, and the transfer out.
+   *
+   * These are `DayKey`s into `day_templates`, and the planner cannot build an
+   * itinerary without them -- it numbers arrive, then the chosen legs, then
+   * depart. The table shipped without them, which made a route in the
+   * database unusable; they are the whole frame the legs hang in.
+   */
+  arrive: text("arrive").notNull(),
+  depart: text("depart").notNull(),
   /** `RouteLeg[]`, in order. */
   legs: jsonb("legs")
     .notNull()
     .default(sql`'[]'::jsonb`),
-  maxDays: integer("max_days").notNull(),
+  /**
+   * The shortest length the route is worth flying for. A shorter trip is
+   * still planned -- refusing to plan is worse than planning with a warning
+   * -- but the traveller is told.
+   */
+  minDays: integer("min_days").notNull(),
+  /** What the state's own road network is good for, before combining. */
+  note: text("note").notNull().default(""),
   status: publishState("status").notNull().default("published"),
   ...stamps(),
 });
+
+/*
+ * There is deliberately no `max_days` column.
+ *
+ * The longest a route can fill is arrival, every leg, departure -- so it is
+ * `legs.length + 2`, computed where it is read. It was stored, and a stored
+ * copy of a derived number is a number that goes stale the first time an
+ * admin adds a leg, in the direction that matters: the planner would cap a
+ * trip one day short of the route it just gained.
+ */
 
 /**
  * The "while you are there" panel: markets, viewpoints, places to eat.
@@ -129,9 +157,24 @@ export const routes = pgTable("routes", {
  */
 export const localGuides = pgTable("local_guides", {
   state: stateSlug("state").primaryKey(),
-  intro: text("intro"),
+  /** The city these belong to, named on the cards. */
+  city: text("city").notNull(),
+  /*
+   * Two lists, not one.
+   *
+   * The columns were `intro` and `places`, which matched nothing the domain
+   * type has -- a guide is a city with cafés and somewhere to eat dinner, and
+   * the panel renders those under two separate headings. The importer read
+   * fields that were never written, so every row arrived empty and the guides
+   * were silently lost. Splitting them here is what the reader and the panel
+   * both already expect.
+   */
   /** `LocalPlace[]`. */
-  places: jsonb("places")
+  cafes: jsonb("cafes")
+    .notNull()
+    .default(sql`'[]'::jsonb`),
+  /** `LocalPlace[]`. */
+  dinners: jsonb("dinners")
     .notNull()
     .default(sql`'[]'::jsonb`),
   status: publishState("status").notNull().default("published"),
@@ -170,6 +213,19 @@ export const amenities = pgTable("amenities", {
   label: text("label").notNull(),
   /** Matches an `IconName` in `src/components/homestays/amenity-icons.tsx`. */
   icon: text("icon"),
+  /*
+   * What this class of room comes with, and the line under it.
+   *
+   * The table held only `label`, which is the heading -- the five bullet
+   * points and the paragraph beneath them, which are the whole substance of
+   * the panel, had nowhere to go and were dropped on import.
+   *
+   * These are deliberately not invented facilities: each line is something
+   * the planner already commits to elsewhere. A guessed amenity is the one
+   * kind of placeholder a traveller can be let down by on arrival.
+   */
+  items: text("items").array().notNull().default([]),
+  note: text("note").notNull().default(""),
   group: text("group").notNull().default("general"),
   sortOrder: integer("sort_order").notNull().default(0),
   ...stamps(),

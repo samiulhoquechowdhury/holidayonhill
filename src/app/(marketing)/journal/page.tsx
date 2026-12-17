@@ -4,18 +4,20 @@ import { PageHero } from "@/components/layout/PageHero";
 import { SectionShell } from "@/components/layout/SectionShell";
 import { Reveal } from "@/components/layout/Reveal";
 import { Media } from "@/components/primitives/Media";
-import { getJournalPosts } from "@/content/journal";
+
+import { getJournalPosts } from "@/lib/content-db";
 import { formatMedium } from "@/lib/date";
 import { journalShots } from "@/config/showcase";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/journal" },
   title: "Journal",
   description:
     "Writing about travelling in Northeast India — when to go, how permits work, and what a support truck actually carries.",
 };
 
-export default function JournalPage() {
-  const [lead, ...rest] = getJournalPosts();
+export default async function JournalPage() {
+  const [lead, ...rest] = await getJournalPosts();
 
   return (
     <>

@@ -6,11 +6,7 @@ import { SectionShell } from "@/components/layout/SectionShell";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { Accent } from "@/components/primitives/Accent";
 import { LuxeButtonLink } from "@/components/primitives/LuxeButton";
-import {
-  getAllStays,
-  getStayById,
-  STAY_AMENITIES,
-} from "@/content/day-options";
+import { getAllStays, getStayById, getStayAmenities } from "@/lib/planner-db";
 import { formatINR } from "@/lib/currency";
 
 const KIND_LABEL: Record<string, string> = {
@@ -22,8 +18,8 @@ const KIND_LABEL: Record<string, string> = {
   camp: "Tented camp",
 };
 
-export function generateStaticParams() {
-  return getAllStays()
+export async function generateStaticParams() {
+  return (await getAllStays())
     .filter((entry) => !entry.stay.homestaySlug)
     .map((entry) => ({ id: entry.stay.id }));
 }
@@ -34,7 +30,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const entry = getStayById(id);
+  const entry = await getStayById(id);
   if (!entry) return {};
   return {
     title: entry.stay.name,
@@ -68,13 +64,17 @@ export default async function StayPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const entry = getStayById(id);
+  const entry = await getStayById(id);
   if (!entry) notFound();
 
   const { stay, place } = entry;
   if (stay.homestaySlug) redirect(`/homestays/${stay.homestaySlug}`);
 
-  const amenities = STAY_AMENITIES[stay.kind];
+  const amenities = (await getStayAmenities())[stay.kind] ?? {
+    label: "What this room comes with",
+    items: [],
+    note: "",
+  };
 
   return (
     <>

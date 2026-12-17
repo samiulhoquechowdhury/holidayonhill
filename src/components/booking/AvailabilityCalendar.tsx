@@ -35,12 +35,22 @@ export function AvailabilityCalendar({
   selected,
   onSelect,
   name = "departure",
+  showPrices = true,
   className,
 }: {
   departures: Departure[];
   selected?: string;
   onSelect: (date: string) => void;
   name?: string;
+  /**
+   * Whether each date carries its own per-person rate.
+   *
+   * Off for motorcycle expeditions, which are quoted on reply. A date list
+   * is still exactly the right control there — the departure *is* the
+   * product — but a figure beside each one would be the price the rest of
+   * that page deliberately does not give.
+   */
+  showPrices?: boolean;
   className?: string;
 }) {
   if (departures.length === 0) {
@@ -102,16 +112,18 @@ export function AvailabilityCalendar({
                       : `${STATUS_LABEL[departure.status]} · ${departure.seatsLeft} left · ${relativeToNow(departure.date)}`}
                   </span>
                 </span>
-                <span className="shrink-0 text-right">
-                  {departure.wasPerPerson ? (
-                    <span className="u-num block text-12 text-ink-faint line-through">
-                      {formatINR(departure.wasPerPerson)}
+                {showPrices ? (
+                  <span className="shrink-0 text-right">
+                    {departure.wasPerPerson ? (
+                      <span className="u-num block text-12 text-ink-faint line-through">
+                        {formatINR(departure.wasPerPerson)}
+                      </span>
+                    ) : null}
+                    <span className="u-num block text-16">
+                      {formatINR(departure.perPerson)}
                     </span>
-                  ) : null}
-                  <span className="u-num block text-16">
-                    {formatINR(departure.perPerson)}
                   </span>
-                </span>
+                ) : null}
               </label>
             </li>
           );

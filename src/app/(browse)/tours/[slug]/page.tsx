@@ -12,17 +12,18 @@ import { BookingWidget } from "@/components/booking/BookingWidget";
 import { ItineraryTimeline } from "@/components/booking/ItineraryTimeline";
 import { TourCard, StayCard } from "@/components/cards/ResultCard";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
+import { toTourSummary } from "@/content/tours";
 import {
+  getHomestaysNear,
+  getRelatedTours,
   getTourBySlug,
   getTours,
-  getRelatedTours,
-  toTourSummary,
-} from "@/content/tours";
+} from "@/lib/content-db";
 import { getDestinationName } from "@/content/destinations";
-import { getHomestaysNear } from "@/content/homestays";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
 
-export function generateStaticParams() {
-  return getTours().map((tour) => ({ slug: tour.slug }));
+export async function generateStaticParams() {
+  return (await getTours()).map((tour) => ({ slug: tour.slug }));
 }
 
 export async function generateMetadata({
@@ -31,9 +32,10 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const tour = getTourBySlug(slug);
+  const tour = await getTourBySlug(slug);
   if (!tour) return {};
   return {
+    alternates: { canonical: `/tours/${slug}` },
     title: tour.title,
     description: tour.intro.slice(0, 155),
   };
@@ -51,14 +53,20 @@ export default async function TourDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const tour = getTourBySlug(slug);
+  const tour = await getTourBySlug(slug);
   if (!tour) notFound();
 
-  const related = getRelatedTours(slug, 3);
-  const stays = getHomestaysNear(tour.states, 2);
+  const related = await getRelatedTours(slug, 3);
+  const stays = await getHomestaysNear(tour.states, 2);
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Tours", path: "/tours" },
+          { name: tour.title, path: `/tours/${slug}` },
+        ])}
+      />
       <DetailLayout
         seed={tour.slug}
         region={tour.region}
@@ -89,8 +97,8 @@ export default async function TourDetailPage({
             priceBands={tour.priceBands}
             singleSupplement={tour.singleSupplement}
             maxPax={tour.groupSizeMax}
-            checkoutSlug={tour.slug}
-            checkoutKind="tour"
+            productSlug={tour.slug}
+            productKind="tour"
             requiresILP={tour.requiresILP}
           />
         }

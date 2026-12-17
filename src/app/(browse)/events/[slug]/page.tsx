@@ -6,13 +6,15 @@ import { SectionHeader } from "@/components/layout/SectionHeader";
 import { Reveal } from "@/components/layout/Reveal";
 import { TicketPicker } from "@/components/booking/TicketPicker";
 import { EventCard, StayCard } from "@/components/cards/ResultCard";
-import { getEventBySlug, getEvents, getEventsByState } from "@/content/events";
-import { getDestinationName } from "@/content/destinations";
-import { getHomestaysByState } from "@/content/homestays";
-import { formatRange } from "@/lib/date";
 
-export function generateStaticParams() {
-  return getEvents().map((event) => ({ slug: event.slug }));
+import { getEventBySlug, getEvents, getEventsByState } from "@/lib/content-db";
+import { getDestinationName } from "@/content/destinations";
+import { getHomestaysByState } from "@/lib/content-db";
+import { formatRange } from "@/lib/date";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
+
+export async function generateStaticParams() {
+  return (await getEvents()).map((event) => ({ slug: event.slug }));
 }
 
 export async function generateMetadata({
@@ -21,9 +23,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const event = getEventBySlug(slug);
+  const event = await getEventBySlug(slug);
   if (!event) return {};
-  return { title: event.name, description: event.intro.slice(0, 155) };
+  return {
+    alternates: { canonical: `/events/${slug}` },
+    title: event.name,
+    description: event.intro.slice(0, 155),
+  };
 }
 
 export default async function EventDetailPage({
@@ -32,14 +38,22 @@ export default async function EventDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const event = getEventBySlug(slug);
+  const event = await getEventBySlug(slug);
   if (!event) notFound();
 
-  const stays = getHomestaysByState(event.state).slice(0, 3);
-  const others = getEventsByState(event.state).filter((e) => e.slug !== slug);
+  const stays = (await getHomestaysByState(event.state)).slice(0, 3);
+  const others = (await getEventsByState(event.state)).filter(
+    (e) => e.slug !== slug,
+  );
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Events", path: "/events" },
+          { name: event.name, path: `/events/${slug}` },
+        ])}
+      />
       <DetailLayout
         seed={event.slug}
         region={event.region}

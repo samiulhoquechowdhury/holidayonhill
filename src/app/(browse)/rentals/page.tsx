@@ -1,3 +1,4 @@
+import { getFeaturedMotorcycleTours } from "@/lib/content-db";
 import type { Metadata } from "next";
 import { PageHero } from "@/components/layout/PageHero";
 import { SectionShell } from "@/components/layout/SectionShell";
@@ -8,10 +9,11 @@ import { MotoCard } from "@/components/cards/ResultCard";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { OutboundLink } from "@/components/primitives/OutboundLink";
 import { BEEPDRIVE_URL } from "@/config/external";
-import { getFeaturedMotorcycleTours } from "@/content/motorcycle-tours";
+
 import { journeyShots } from "@/config/showcase";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/rentals" },
   title: "Bike, scooter and car hire",
   description:
     "Self-drive scooter, motorcycle and car hire across Northeast India, operated by our partner Beep Drive.",
@@ -25,8 +27,8 @@ export const metadata: Metadata = {
  * expedition from clicking out by mistake. That distinction is the reason the
  * page is longer than a single link.
  */
-export default function RentalsPage() {
-  const motos = getFeaturedMotorcycleTours(3);
+export default async function RentalsPage() {
+  const motos = await getFeaturedMotorcycleTours(3);
 
   return (
     <>

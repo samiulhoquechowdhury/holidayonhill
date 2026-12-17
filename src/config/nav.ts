@@ -35,6 +35,7 @@ export const secondaryNav: NavLink[] = [
   { label: "Rentals", href: "/rentals" },
   { label: "Journal", href: "/journal" },
   { label: "About", href: "/about" },
+  { label: "Partner with us", href: "/partner" },
   { label: "Contact", href: "/contact" },
 ];
 
@@ -47,6 +48,7 @@ export const footerNav: NavGroup[] = [
       { label: "Things to do", href: "/activities" },
       { label: "Motorcycle tours", href: "/motorcycle-tours" },
       { label: "Homestays", href: "/homestays" },
+      { label: "Campsites", href: "/campsites" },
       { label: "Events", href: "/events" },
     ],
   },
@@ -64,6 +66,11 @@ export const footerNav: NavGroup[] = [
     links: [
       { label: "About us", href: "/about" },
       { label: "Journal", href: "/journal" },
+      /*
+       * In "Company" rather than "Travel": this one is addressed to people
+       * who live where we send travellers, not to travellers.
+       */
+      { label: "Partner with us", href: "/partner" },
       { label: "Contact", href: "/contact" },
     ],
   },

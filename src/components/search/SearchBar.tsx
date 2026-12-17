@@ -4,6 +4,11 @@ import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/primitives/Button";
+/*
+ * This is a client component, so the eight states come from the content
+ * file rather than Postgres -- see the note in
+ * src/content/destinations.ts.
+ */
 import { getDestinations } from "@/content/destinations";
 
 /**

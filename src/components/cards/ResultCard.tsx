@@ -70,6 +70,22 @@ const DEFAULT_UNIT: Record<ResultCardVariant, string> = {
   activity: "per person",
 };
 
+/**
+ * What the price slot says when there is no price.
+ *
+ * A house we have not been given a rate for is a gap in our information, so
+ * "Rate on request" is right. An expedition has no rate to be given: it is
+ * quoted per group once the bikes and the permits are known, so "Priced on
+ * request" says a deliberate thing rather than an apologetic one.
+ */
+const NO_PRICE: Record<ResultCardVariant, string> = {
+  tour: "Rate on request",
+  moto: "Priced on request",
+  stay: "Rate on request",
+  event: "Entry on request",
+  activity: "Rate on request",
+};
+
 export function ResultCard({
   variant,
   href,
@@ -200,7 +216,7 @@ export function ResultCard({
           {/* A free event says "free", not "from ₹0"; a house whose rate we
               have not been given says so rather than showing a number. */}
           {price === undefined ? (
-            <p className={cn("text-16", soft)}>Rate on request</p>
+            <p className={cn("text-16", soft)}>{NO_PRICE[variant]}</p>
           ) : price === 0 ? (
             <p
               className={cn(
@@ -366,7 +382,7 @@ export function MotoCard({
       title={tour.title}
       strapline={tour.strapline}
       eyebrow={`${tour.distanceKm.toLocaleString("en-IN")} km · ${tour.maxAltitude.toLocaleString("en-IN")} m`}
-      price={tour.fromPrice}
+      /* No price. Expeditions are quoted on reply — see `MotoBooking`. */
       imageAlt={tour.heroAlt}
       imageSrc={tour.image}
       region={tour.region}

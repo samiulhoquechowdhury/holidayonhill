@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/currency";
 import { Price } from "@/components/currency/Price";
@@ -11,6 +10,7 @@ import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
 import { StickyBookingBar } from "./StickyBookingBar";
 import { buildQuote, type BookingLine } from "@/lib/quote";
+import { BookingRequestDialog } from "./BookingRequestDialog";
 import type { Departure, PriceBand } from "@/content/types";
 
 /**
@@ -30,10 +30,10 @@ export function BookingWidget({
   priceBands,
   singleSupplement = 0,
   maxPax,
-  /** Where the CTA goes. Slug is appended as a query param. */
-  checkoutSlug,
-  checkoutKind,
+  productSlug,
+  productKind,
   requiresILP = false,
+  quoteOnRequest = false,
   className,
 }: {
   title: string;
@@ -41,12 +41,23 @@ export function BookingWidget({
   priceBands: PriceBand[];
   singleSupplement?: number;
   maxPax: number;
-  checkoutSlug: string;
-  checkoutKind: "tour" | "moto";
+  /** The product this widget books. */
+  productSlug: string;
+  productKind: "tour" | "moto";
   requiresILP?: boolean;
+  /**
+   * Show no figures and ask for a quote instead of quoting.
+   *
+   * Motorcycle expeditions are priced per group once the bikes, the pillion
+   * places and the permits are settled, so there is no per-person rate to
+   * put at the top of this panel. The dates, the party size and the request
+   * itself all still work — only the money is withheld, because the office
+   * is the thing that produces it.
+   */
+  quoteOnRequest?: boolean;
   className?: string;
 }) {
-  const router = useRouter();
+  const [requesting, setRequesting] = useState(false);
   const firstAvailable = departures.find((d) => d.status !== "sold-out");
   const [date, setDate] = useState(firstAvailable?.date ?? "");
   const [pax, setPax] = useState(2);
@@ -66,15 +77,16 @@ export function BookingWidget({
 
   const canBook = Boolean(departure) && pax > 0;
 
-  function goToCheckout() {
+  /*
+   * Opens the request dialog. This pushed to `/checkout`, which is not a
+   * route in this application and returned 404 in production — the Book
+   * button on every tour page led to an error. There is no payment provider
+   * to build a real checkout against, so the request goes to the office,
+   * which is what confirms a departure anyway.
+   */
+  function requestToBook() {
     if (!departure) return;
-    const params = new URLSearchParams({
-      kind: checkoutKind,
-      slug: checkoutSlug,
-      date: departure.date,
-      pax: String(pax),
-    });
-    router.push(`/checkout?${params.toString()}`);
+    setRequesting(true);
   }
 
   return (
@@ -90,13 +102,25 @@ export function BookingWidget({
           Book {title}
         </h2>
 
-        <div className="flex items-baseline justify-between gap-3">
-          <Eyebrow>From</Eyebrow>
-          <p className="u-num font-display text-28 leading-none">
-            <Price rupees={quote.perPerson} variant="stacked" />
-          </p>
-        </div>
-        <p className="u-label mt-1 text-right text-ink-soft">per person</p>
+        {quoteOnRequest ? (
+          <>
+            <Eyebrow>Priced on request</Eyebrow>
+            <p className="mt-2 text-16 text-ink-soft">
+              Pick your dates and party and we will send a price. It depends on
+              the bike you ride and how many of you are coming.
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="flex items-baseline justify-between gap-3">
+              <Eyebrow>From</Eyebrow>
+              <p className="u-num font-display text-28 leading-none">
+                <Price rupees={quote.perPerson} variant="stacked" />
+              </p>
+            </div>
+            <p className="u-label mt-1 text-right text-ink-soft">per person</p>
+          </>
+        )}
 
         <div className="mt-7">
           <Eyebrow className="mb-3">Choose a departure</Eyebrow>
@@ -104,6 +128,7 @@ export function BookingWidget({
             departures={departures}
             selected={date}
             onSelect={setDate}
+            showPrices={!quoteOnRequest}
           />
         </div>
 
@@ -124,7 +149,9 @@ export function BookingWidget({
           ) : null}
         </div>
 
-        <PriceBreakdown lines={quote.lines} total={quote.total} />
+        {quoteOnRequest ? null : (
+          <PriceBreakdown lines={quote.lines} total={quote.total} />
+        )}
 
         <Button
           variant="primary"
@@ -132,14 +159,19 @@ export function BookingWidget({
           block
           className="mt-6"
           disabled={!canBook}
-          onClick={goToCheckout}
+          onClick={requestToBook}
         >
-          {canBook ? "Continue to booking" : "Choose a date to continue"}
+          {!canBook
+            ? "Choose a date to continue"
+            : quoteOnRequest
+              ? "Request a price"
+              : "Request to book"}
         </Button>
 
         <p className="mt-4 text-14 text-ink-soft">
-          A 25% deposit confirms your place. The balance is due 60 days before
-          departure.
+          {quoteOnRequest
+            ? "We reply within a day with a price and what is included. Nothing is charged until you accept it."
+            : "A 25% deposit confirms your place. The balance is due 60 days before departure."}
           {requiresILP
             ? " Inner Line Permits for every traveller are processed by us at no charge."
             : ""}
@@ -152,13 +184,43 @@ export function BookingWidget({
             ? formatRange(departure.date, departure.endDate)
             : "Select a date"
         }
-        amount={quote.total}
-        amountLabel={`${pax} ${pax === 1 ? "traveller" : "travellers"}, total`}
-        ctaLabel="Book"
-        onCta={goToCheckout}
+        amount={quoteOnRequest ? undefined : quote.total}
+        amountLabel={
+          quoteOnRequest
+            ? "Priced on request"
+            : `${pax} ${pax === 1 ? "traveller" : "travellers"}, total`
+        }
+        ctaLabel="Request"
+        onCta={requestToBook}
         disabled={!canBook}
         watchId="booking-heading"
       />
+
+      {departure ? (
+        <BookingRequestDialog
+          open={requesting}
+          onClose={() => setRequesting(false)}
+          summary={[
+            {
+              label: "Dates",
+              value: formatRange(departure.date, departure.endDate),
+            },
+            {
+              label: "Travellers",
+              value: `${pax} ${pax === 1 ? "traveller" : "travellers"}`,
+            },
+          ]}
+          request={{
+            kind: productKind,
+            title,
+            slug: productSlug,
+            date: departure.date,
+            endDate: departure.endDate,
+            pax,
+            total: quoteOnRequest ? undefined : quote.total,
+          }}
+        />
+      ) : null}
     </>
   );
 }

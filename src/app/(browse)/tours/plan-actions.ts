@@ -1,8 +1,9 @@
 "use server";
 
+import { getDestinationBySlug } from "@/lib/content-db";
 import { planTrip, type PlanInput, type TripPlan } from "@/lib/plan";
 import { isPartyType } from "@/lib/party";
-import { getDestinationBySlug } from "@/content/destinations";
+
 import { nightsBetween, toISO } from "@/lib/date";
 import { saveTrip, type SaveTripResult } from "@/lib/trips";
 import type { StateSlug } from "@/content/types";
@@ -36,7 +37,7 @@ const MAX_LEAD_DAYS = 540;
 const MAX_TRIP_DAYS = 21;
 
 export async function planTripAction(raw: PlanInput): Promise<PlanResponse> {
-  const destination = getDestinationBySlug(raw.state as StateSlug);
+  const destination = await getDestinationBySlug(raw.state as StateSlug);
   if (!destination) {
     return { ok: false, error: "We do not run trips in that state." };
   }
@@ -79,7 +80,7 @@ export async function planTripAction(raw: PlanInput): Promise<PlanResponse> {
 
   return {
     ok: true,
-    plan: planTrip({
+    plan: await planTrip({
       state: destination.slug,
       party: raw.party,
       startDate: raw.startDate,

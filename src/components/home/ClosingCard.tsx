@@ -1,11 +1,11 @@
 import Image from "next/image";
+import { getSiteCopy } from "@/lib/content-db";
 import { SplitReveal } from "@/components/motion/SplitReveal";
 import { Rise } from "@/components/motion/Rise";
 import { ParallaxMedia } from "@/components/motion/Parallax";
 import { Accent } from "@/components/primitives/Accent";
 import { LuxeButtonLink } from "@/components/primitives/LuxeButton";
 import { editorial } from "@/config/showcase";
-import { site } from "@/config/site";
 
 /**
  * The last thing on the page.
@@ -22,7 +22,8 @@ import { site } from "@/config/site";
  * phone number is in plain text underneath because some people would simply
  * rather ring.
  */
-export function ClosingCard() {
+export async function ClosingCard() {
+  const copy = await getSiteCopy();
   return (
     <section className="bg-paper pb-[var(--section-pad)]">
       <div className="u-container-wide">
@@ -84,7 +85,7 @@ export function ClosingCard() {
             </div>
 
             <p className="u-label mt-10 text-night-text-soft">
-              Or call {site.contact.phone} · {site.contact.address}
+              Or call {copy.contact.phone} · {copy.contact.address}
             </p>
           </Rise>
         </div>

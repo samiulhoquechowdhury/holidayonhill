@@ -1,3 +1,4 @@
+import { getMotorcycleTours } from "@/lib/content-db";
 import type { Metadata } from "next";
 import { SectionShell } from "@/components/layout/SectionShell";
 import { SectionHeader } from "@/components/layout/SectionHeader";
@@ -5,9 +6,9 @@ import { Reveal } from "@/components/layout/Reveal";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { MotoBanner } from "@/components/moto/MotoBanner";
 import { MotoBooking } from "@/components/moto/MotoBooking";
-import { getMotorcycleTours } from "@/content/motorcycle-tours";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/motorcycle-tours" },
   title: "Motorcycle expeditions",
   description:
     "Guided motorcycle tours across Northeast India, with a support truck carrying a mechanic, spares, fuel and luggage on every departure.",
@@ -32,8 +33,8 @@ const SUPPORT_FACTS = [
   },
 ];
 
-export default function MotorcycleToursPage() {
-  const tours = getMotorcycleTours();
+export default async function MotorcycleToursPage() {
+  const tours = await getMotorcycleTours();
 
   return (
     <>

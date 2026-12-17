@@ -9,17 +9,17 @@ import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { LuxeButtonLink } from "@/components/primitives/LuxeButton";
 import { ActivityCard } from "@/components/cards/ResultCard";
 import {
-  ACTIVITY_BANDS,
-  ACTIVITY_CATEGORIES,
   getActivities,
   getActivitiesByBand,
   getActivityRange,
-} from "@/content/activities";
+} from "@/lib/content-db";
+import { ACTIVITY_BANDS, ACTIVITY_CATEGORIES } from "@/content/activities";
 import { activityShots } from "@/config/showcase";
 import { paletteCycle } from "@/config/palette";
 import { Price } from "@/components/currency/Price";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/activities" },
   title: "Things to do around Guwahati",
   description:
     "Eleven half-days and evenings within reach of Guwahati — a sunset cruise on the Brahmaputra, rhino at Pobitora, the silk village at Sualkuchi, the market food walk. Priced per person, transport and guide included.",
@@ -53,16 +53,20 @@ export const metadata: Metadata = {
  * and price on one line, sortable by eye, is the fastest way to answer "which
  * of these fits" — and it is the only view that shows all eleven at once.
  */
-export default function ActivitiesPage() {
-  const range = getActivityRange();
-  const all = getActivities();
+export default async function ActivitiesPage() {
+  const range = await getActivityRange();
+  const all = await getActivities();
   const lead = all.find((a) => a.featured) ?? all[0];
 
-  const bands = ACTIVITY_BANDS.map((band, index) => ({
-    ...band,
-    colour: paletteCycle[index % paletteCycle.length],
-    items: getActivitiesByBand(band.id),
-  })).filter((band) => band.items.length > 0);
+  const bands = (
+    await Promise.all(
+      ACTIVITY_BANDS.map(async (band, index) => ({
+        ...band,
+        colour: paletteCycle[index % paletteCycle.length],
+        items: await getActivitiesByBand(band.id),
+      })),
+    )
+  ).filter((band) => band.items.length > 0);
 
   return (
     <>

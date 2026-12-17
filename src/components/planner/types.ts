@@ -24,7 +24,6 @@ export type PlannerState = {
   requiresILP: boolean;
   region: WeaveRegion;
   /** Catalogue trips that visit this state, for the card's meta line. */
-  tripCount: number;
   minDays: number;
   maxDays: number;
   /** One line on what the state's road network is good for. From the route. */

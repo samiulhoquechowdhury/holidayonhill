@@ -1,9 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { apiFetch } from "@/lib/api";
 import { requireOffice, requireOfficeAdmin } from "@/lib/office-session";
+import { RESOURCES } from "@/lib/admin-resources";
+import { getFields, readForm } from "@/lib/admin-fields";
 
 /**
  * The office's mutations.
@@ -253,21 +256,21 @@ export async function setUserDisabled(
  * post `resource=../users/<id>` and reach an endpoint this action was never
  * meant to expose.
  */
-const RESOURCES = [
-  "tours",
-  "homestays",
-  "motorcycle-tours",
-  "events",
-  "activities",
-  "cafes",
-  "journal",
-  "destinations",
-  "faqs",
-  "policies",
-] as const;
+/*
+ * Derived from the resource table rather than written out again.
+ *
+ * This was a second hand-kept list and it had already drifted: it was missing
+ * `vehicles`, which is publishable, so the publish button on the fleet would
+ * have been rejected here before it ever reached the API. One list cannot
+ * disagree with itself.
+ */
+const RESOURCE_SLUGS = RESOURCES.map((r) => r.slug) as [string, ...string[]];
+const PUBLISHABLE_SLUGS = RESOURCES.filter((r) => r.publishable).map(
+  (r) => r.slug,
+) as [string, ...string[]];
 
 const publishSchema = z.object({
-  resource: z.enum(RESOURCES),
+  resource: z.enum(PUBLISHABLE_SLUGS),
   id: z.string().uuid(),
   action: z.enum(["publish", "unpublish", "archive"]),
 });
@@ -432,4 +435,246 @@ export async function setTripNotes(
 
   revalidatePath("/admin/trips");
   return { ok: true };
+}
+
+/* ===================================================================== */
+/* Creating and editing records                                          */
+/* ===================================================================== */
+
+/**
+ * The two halves of a write, sharing everything but the verb.
+ *
+ * ## Why the field list is fetched on every submit
+ *
+ * A form post is attacker-controlled: the names, the values and the count of
+ * them. So the types used to parse it come from the API — the same
+ * descriptors that produced the form — rather than from anything the browser
+ * sends alongside. A key not on that list is dropped before the request is
+ * built.
+ *
+ * It costs one extra call per save. That is the right trade for an operation
+ * an operator performs a few times a day, and it also means a schema change
+ * cannot leave a stale parser behind.
+ *
+ * ## Why this is a thin wrapper and not a validator
+ *
+ * It coerces types and refuses obviously empty required fields, because those
+ * are the errors worth catching before a round trip. Everything that is
+ * actually a *rule* — that a tour's days is its nights plus one, that a
+ * price is not negative, that a departure window is the right length — is
+ * checked by the API's schemas against the merged record. Re-implementing any
+ * of it here would be a second opinion that can disagree with the one that
+ * decides.
+ */
+const writeSchema = z.object({
+  resource: z.enum(RESOURCE_SLUGS),
+  /*
+   * Not a UUID. The planner and copy tables are keyed by a text key -- a
+   * state slug, a day-template name -- so this is only ever checked for
+   * being a single harmless path segment. The API resolves it.
+   */
+  id: z
+    .string()
+    .min(1)
+    .max(200)
+    .regex(/^[A-Za-z0-9._-]+$/, "That is not a valid identifier."),
+});
+
+/**
+ * An API field error, said in a way that names the field.
+ *
+ * `failed()` above shows the detail message alone, which is right for the
+ * booking actions: theirs are whole sentences ("The amount paid cannot be
+ * more than the total"). A write to a content record is different, because
+ * the validators are generated and their messages are often one word. The
+ * API replies `{"priceBands.0.fromPax": "Required"}` — accurate, and
+ * "Required" on its own tells an operator nothing.
+ *
+ * So the path is put back in front of the message, but only where that
+ * helps: a single-word message, or a nested path. A detail that is already a
+ * sentence about a top-level field is left exactly as it is.
+ */
+function writeFailed(error: {
+  message: string;
+  details?: Record<string, string>;
+}): WriteResult {
+  const key = error.details ? Object.keys(error.details)[0] : undefined;
+  if (!key || !error.details) return { ok: false, error: error.message };
+
+  const detail = error.details[key]!;
+  const nested = key.includes(".");
+  const terse = !/\s/.test(detail.trim());
+
+  return {
+    ok: false,
+    error: nested || terse ? `${fieldPath(key)}: ${detail}` : detail,
+    /* Only the leading segment is a form field; the rest is inside its JSON. */
+    field: key.split(".")[0],
+  };
+}
+
+/** `priceBands.0.fromPax` -> `Price bands, entry 1, from pax`. */
+function fieldPath(key: string): string {
+  const parts = key.split(".").map((part, index) => {
+    /* Array indices are zero-based in the payload and one-based to a reader. */
+    if (/^\d+$/.test(part)) return `entry ${Number(part) + 1}`;
+    const spaced = part
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+      .toLowerCase();
+    return index === 0
+      ? spaced.charAt(0).toUpperCase() + spaced.slice(1)
+      : spaced;
+  });
+  return parts.join(", ");
+}
+
+export type WriteResult =
+  { ok: true; slug?: string } | { ok: false; error: string; field?: string };
+
+export async function createRecord(
+  _prev: WriteResult | null,
+  formData: FormData,
+): Promise<WriteResult> {
+  await requireOfficeAdmin();
+
+  const parsed = z
+    .object({ resource: z.enum(RESOURCE_SLUGS) })
+    .safeParse({ resource: formData.get("resource") });
+  if (!parsed.success) {
+    return { ok: false, error: "That is not something this can create." };
+  }
+  const { resource } = parsed.data;
+
+  const described = await getFields(resource);
+  if (!described.ok) return writeFailed(described.error);
+
+  const read = readForm(described.data.create, formData);
+  if (!read.ok) return { ok: false, error: read.error, field: read.field };
+
+  const result = await apiFetch<{ slug?: string; id?: string }>(
+    `/${resource}`,
+    {
+      method: "POST",
+      body: JSON.stringify(read.values),
+    },
+  );
+  if (!result.ok) return writeFailed(result.error);
+
+  revalidatePath(`/admin/content/${resource}`);
+  revalidatePath("/admin");
+  return { ok: true, slug: result.data.slug ?? result.data.id };
+}
+
+export async function updateRecord(
+  _prev: WriteResult | null,
+  formData: FormData,
+): Promise<WriteResult> {
+  await requireOfficeAdmin();
+
+  const parsed = writeSchema.safeParse({
+    resource: formData.get("resource"),
+    id: formData.get("id"),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "That is not something this can change." };
+  }
+  const { resource, id } = parsed.data;
+
+  const described = await getFields(resource);
+  if (!described.ok) return writeFailed(described.error);
+
+  const read = readForm(described.data.update, formData);
+  if (!read.ok) return { ok: false, error: read.error, field: read.field };
+
+  const result = await apiFetch(`/${resource}/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(read.values),
+  });
+  if (!result.ok) return writeFailed(result.error);
+
+  revalidatePath(`/admin/content/${resource}`);
+  revalidatePath(`/admin/content/${resource}/${id}`);
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+/**
+ * Delete one record, permanently.
+ *
+ * ## Why this is not the same as unpublishing
+ *
+ * Unpublish and archive take a record off the site and keep it. This removes
+ * the row. The office needs it for the things that should never have existed
+ * — a draft begun twice, a café that turned out to be closed, a test row —
+ * and for nothing else. Everything that *did* exist and no longer runs should
+ * be archived, because its bookings, its audit history and its slug all still
+ * mean something.
+ *
+ * ## What survives it
+ *
+ * The audit entry the API writes carries the whole row in `before`, so a
+ * delete is recoverable by an administrator reading the audit log. That is a
+ * recovery path, not an undo button: it is worth saying in the confirm, and
+ * not worth relying on.
+ *
+ * ## Why it redirects instead of returning `{ ok: true }`
+ *
+ * The page this is called from renders the record. Once the row is gone that
+ * page is a 404, so there is nowhere to show a success message; the operator
+ * belongs back on the list, which now has one fewer line in it. `redirect`
+ * throws, so nothing after it runs.
+ */
+export async function deleteRecord(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  await requireOfficeAdmin();
+
+  const parsed = writeSchema.safeParse({
+    resource: formData.get("resource"),
+    id: formData.get("id"),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "That is not something this can delete." };
+  }
+  const { resource, id } = parsed.data;
+
+  /*
+   * The typed-back name must match the record's own. It is checked here as
+   * well as in the browser because the browser's copy of it is a hidden
+   * field and a crafted post can set both sides of the comparison. The
+   * value compared against is the one the API holds.
+   */
+  const record = await apiFetch<Record<string, unknown>>(`/${resource}/${id}`);
+  if (!record.ok) return { ok: false, error: record.error.message };
+
+  const def = RESOURCES.find((r) => r.slug === resource)!;
+  const expected = String(record.data[def.titleField] ?? "");
+  const typed = String(formData.get("confirm") ?? "").trim();
+
+  if (expected && typed.toLowerCase() !== expected.trim().toLowerCase()) {
+    return {
+      ok: false,
+      field: "confirm",
+      error: `Type the ${def.singular}'s name exactly to confirm: ${expected}`,
+    };
+  }
+
+  const result = await apiFetch(`/${resource}/${id}`, { method: "DELETE" });
+  /*
+   * The message, not `failed()`.
+   *
+   * A delete sends no fields, so there is no field for a detail to be
+   * about, and `failed()` prefers the first detail over the message. The
+   * refusal worth reading here is the top-level sentence — "3 bookings refer
+   * to this tour, so it cannot be deleted. Archive it instead".
+   */
+  if (!result.ok) return { ok: false, error: result.error.message };
+
+  revalidatePath(`/admin/content/${resource}`);
+  revalidatePath("/admin");
+  redirect(
+    `/admin/content/${resource}?deleted=${encodeURIComponent(expected)}`,
+  );
 }

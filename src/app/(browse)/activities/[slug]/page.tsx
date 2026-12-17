@@ -8,18 +8,19 @@ import { ActivityCard } from "@/components/cards/ResultCard";
 import { LuxeButtonLink } from "@/components/primitives/LuxeButton";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import {
-  ACTIVITY_CATEGORIES,
   getActivities,
   getActivityBySlug,
   getRelatedActivities,
-} from "@/content/activities";
+} from "@/lib/content-db";
+import { ACTIVITY_CATEGORIES } from "@/content/activities";
 import { activityShots } from "@/config/showcase";
 import { formatINR } from "@/lib/currency";
 import { Price } from "@/components/currency/Price";
 import type { Activity } from "@/content/types";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
 
-export function generateStaticParams() {
-  return getActivities().map((activity) => ({ slug: activity.slug }));
+export async function generateStaticParams() {
+  return (await getActivities()).map((activity) => ({ slug: activity.slug }));
 }
 
 export async function generateMetadata({
@@ -28,9 +29,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const activity = getActivityBySlug(slug);
+  const activity = await getActivityBySlug(slug);
   if (!activity) return {};
-  return { title: activity.name, description: activity.intro.slice(0, 155) };
+  return {
+    alternates: { canonical: `/activities/${slug}` },
+    title: activity.name,
+    description: activity.intro.slice(0, 155),
+  };
 }
 
 /**
@@ -51,16 +56,22 @@ export default async function ActivityDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const activity = getActivityBySlug(slug);
+  const activity = await getActivityBySlug(slug);
   if (!activity) notFound();
 
-  const related = getRelatedActivities(slug, 3);
+  const related = await getRelatedActivities(slug, 3);
   const categoryLabel =
     ACTIVITY_CATEGORIES.find((c) => c.id === activity.category)?.label ??
     activity.category;
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Activities", path: "/activities" },
+          { name: activity.name, path: `/activities/${slug}` },
+        ])}
+      />
       <DetailLayout
         seed={activity.slug}
         region="assam"

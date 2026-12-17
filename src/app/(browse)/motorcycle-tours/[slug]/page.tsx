@@ -12,16 +12,17 @@ import { BookingWidget } from "@/components/booking/BookingWidget";
 import { ItineraryTimeline } from "@/components/booking/ItineraryTimeline";
 import { MotoCard } from "@/components/cards/ResultCard";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
-import { formatINR } from "@/lib/currency";
 import {
   getMotorcycleTourBySlug,
   getMotorcycleTours,
   getRelatedMotorcycleTours,
-} from "@/content/motorcycle-tours";
-import { getDestinationName } from "@/content/destinations";
+} from "@/lib/content-db";
 
-export function generateStaticParams() {
-  return getMotorcycleTours().map((tour) => ({ slug: tour.slug }));
+import { getDestinationName } from "@/content/destinations";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
+
+export async function generateStaticParams() {
+  return (await getMotorcycleTours()).map((tour) => ({ slug: tour.slug }));
 }
 
 export async function generateMetadata({
@@ -30,9 +31,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const tour = getMotorcycleTourBySlug(slug);
+  const tour = await getMotorcycleTourBySlug(slug);
   if (!tour) return {};
-  return { title: tour.title, description: tour.intro.slice(0, 155) };
+  return {
+    alternates: { canonical: `/motorcycle-tours/${slug}` },
+    title: tour.title,
+    description: tour.intro.slice(0, 155),
+  };
 }
 
 const DIFFICULTY_LABEL = {
@@ -47,13 +52,19 @@ export default async function MotorcycleTourDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const tour = getMotorcycleTourBySlug(slug);
+  const tour = await getMotorcycleTourBySlug(slug);
   if (!tour) notFound();
 
-  const related = getRelatedMotorcycleTours(slug, 3);
+  const related = await getRelatedMotorcycleTours(slug, 3);
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Expeditions", path: "/motorcycle-tours" },
+          { name: tour.title, path: `/motorcycle-tours/${slug}` },
+        ])}
+      />
       <DetailLayout
         seed={tour.slug}
         region={tour.region}
@@ -79,11 +90,17 @@ export default async function MotorcycleTourDetailPage({
           <BookingWidget
             title={tour.title}
             departures={tour.departures}
+            /*
+             * Expeditions are quoted on reply, so no figure is shown. The
+             * band is still passed because the widget computes a party size
+             * from it; `quoteOnRequest` is what withholds the money.
+             */
             priceBands={[{ fromPax: 1, perPerson: tour.fromPrice }]}
             singleSupplement={0}
+            quoteOnRequest
             maxPax={tour.groupSizeMax}
-            checkoutSlug={tour.slug}
-            checkoutKind="moto"
+            productSlug={tour.slug}
+            productKind="moto"
             requiresILP={tour.requiresILP}
           />
         }
@@ -159,20 +176,20 @@ export default async function MotorcycleTourDetailPage({
                               {bike.engineCc}cc
                             </span>
                           </span>
-                          <span className="u-num shrink-0 text-14">
-                            {bike.surcharge === 0
-                              ? "Included"
-                              : bike.surcharge > 0
-                                ? `+${formatINR(bike.surcharge)}`
-                                : `−${formatINR(Math.abs(bike.surcharge))}`}
-                          </span>
+                          {/*
+                           * No surcharge figures. The expedition is quoted
+                           * as a whole and the bike is part of that quote;
+                           * a "+₹12,000" here would be an itemised price on
+                           * a page that shows no price to add it to.
+                           */}
                         </li>
                       ))}
                     </ul>
                     <p className="mt-5 text-14 text-ink-soft">
-                      Riding pillion instead of taking a bike costs{" "}
-                      {formatINR(tour.pillionPrice)}. Pillion places are limited
-                      by the number of bikes in the group.
+                      Tell us which bike you want when you ask for a price.
+                      Riding pillion instead of taking a bike costs less;
+                      pillion places are limited by the number of bikes in the
+                      group.
                     </p>
                   </div>
                 </div>

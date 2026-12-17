@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getSiteCopy } from "@/lib/content-db";
 import { site } from "@/config/site";
 import { footerNav, legalNav } from "@/config/nav";
 import { CurrencyNote } from "@/components/currency/CurrencySwitcher";
@@ -23,7 +24,8 @@ import { Eyebrow } from "@/components/primitives/Eyebrow";
  * containers are identical — only the gutter applies — so this was invisible
  * on every phone and laptop and 190px out on a 1728px display.
  */
-export function Footer() {
+export async function Footer() {
+  const copy = await getSiteCopy();
   const year = new Date().getFullYear();
 
   return (
@@ -34,7 +36,7 @@ export function Footer() {
           <div>
             <Eyebrow tone="onDark">Northeast India</Eyebrow>
             <p className="mt-8 max-w-2xl font-display text-36 leading-[var(--leading-display)] tracking-[var(--tracking-display)] lg:text-48">
-              {site.tagline}
+              {copy.tagline}
             </p>
           </div>
           <div className="flex flex-wrap gap-3 lg:justify-end lg:pb-2">
@@ -67,21 +69,21 @@ export function Footer() {
              */}
             <Logo tone="paper" surface="plate" />
             <address className="mt-8 space-y-2 text-14 text-night-text-soft not-italic">
-              <p>{site.contact.address}</p>
+              <p>{copy.contact.address}</p>
               <p>
                 <a
-                  href={`mailto:${site.contact.email}`}
+                  href={`mailto:${copy.contact.email}`}
                   className="inline-flex min-h-9 items-center transition-colors duration-[var(--dur-micro)] hover:text-night-text"
                 >
-                  {site.contact.email}
+                  {copy.contact.email}
                 </a>
               </p>
               <p>
                 <a
-                  href={`tel:${site.contact.phone.replace(/\s/g, "")}`}
+                  href={`tel:${copy.contact.phone.replace(/\s/g, "")}`}
                   className="u-num inline-flex min-h-9 items-center transition-colors duration-[var(--dur-micro)] hover:text-night-text"
                 >
-                  {site.contact.phone}
+                  {copy.contact.phone}
                 </a>
               </p>
             </address>
@@ -149,7 +151,7 @@ export function Footer() {
             ))}
           </ul>
           <ul className="flex gap-x-7">
-            {site.social.map((link) => (
+            {copy.social.map((link) => (
               <li key={link.label}>
                 <OutboundLink
                   href={link.href}

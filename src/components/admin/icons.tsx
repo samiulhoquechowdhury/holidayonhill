@@ -30,6 +30,7 @@ export type IconName =
   | "layers"
   | "users"
   | "external"
+  | "pencil"
   | "logout"
   | "search"
   | "chevron"
@@ -89,6 +90,14 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M3.5 20a6 6 0 0 1 12 0" />
       <path d="M16.5 5.2a3.25 3.25 0 0 1 0 5.6" />
       <path d="M18 14.3a6 6 0 0 1 2.5 4.9" />
+    </>
+  ),
+  pencil: (
+    <>
+      {/* A nib and its stroke. Distinguishable from the others in greyscale,
+          which the icon-only action column depends on. */}
+      <path d="M4 20h4L19.5 8.5a2.12 2.12 0 0 0-3-3L5 17v3Z" />
+      <path d="M15 6.5 18 9.5" />
     </>
   ),
   external: (

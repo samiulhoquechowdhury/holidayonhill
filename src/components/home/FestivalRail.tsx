@@ -7,7 +7,8 @@ import {
   ArrowButton,
   LuxeButtonLink,
 } from "@/components/primitives/LuxeButton";
-import { getFeaturedEvents } from "@/content/events";
+
+import { getFeaturedEvents } from "@/lib/content-db";
 import { getDestinationName } from "@/content/destinations";
 import { eventShots } from "@/config/showcase";
 import { colourFor } from "@/config/palette";
@@ -26,8 +27,8 @@ import { formatMedium } from "@/lib/date";
  * about people rather than landscape, and a 4:5 frame holds a crowd where a
  * 3:2 turns it into scenery.
  */
-export function FestivalRail() {
-  const events = getFeaturedEvents(3);
+export async function FestivalRail() {
+  const events = await getFeaturedEvents(3);
 
   return (
     <section className="relative bg-blush py-[var(--section-pad)]">

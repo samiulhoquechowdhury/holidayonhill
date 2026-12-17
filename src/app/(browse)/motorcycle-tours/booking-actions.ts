@@ -33,7 +33,6 @@ export async function submitExpeditionBooking(input: {
   riders: number;
   pillions: number;
   days: number;
-  total: number;
   notes: string;
 }): Promise<SaveResult> {
   /*
@@ -51,7 +50,13 @@ export async function submitExpeditionBooking(input: {
     `Duration   : ${input.days} days`,
     `Riders     : ${input.riders}`,
     `Pillions   : ${input.pillions}`,
-    `Quoted     : ₹${input.total.toLocaleString("en-IN")} total, as shown to the rider`,
+    /*
+     * No quoted figure. Expeditions are priced on reply, so the rider was
+     * shown no total and the office must not read one here as though they
+     * had been — an enquiry that says "Quoted" is a number somebody will
+     * feel bound by.
+     */
+    `Price      : to be quoted — no figure was shown to the rider`,
     ``,
     input.notes.trim() ? `Their note : ${input.notes.trim()}` : `No note left.`,
   ];
@@ -61,5 +66,7 @@ export async function submitExpeditionBooking(input: {
     email: input.email,
     phone: input.phone,
     message: lines.join("\n"),
+    /* Was defaulting to "contact", which hid these among general questions. */
+    source: "expedition",
   });
 }

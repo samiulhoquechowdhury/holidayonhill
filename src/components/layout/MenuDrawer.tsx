@@ -9,7 +9,6 @@ import { CurrencySwitcher } from "@/components/currency/CurrencySwitcher";
 import { ButtonLink } from "@/components/primitives/Button";
 import { OutboundLink } from "@/components/primitives/OutboundLink";
 import { BEEPDRIVE_URL } from "@/config/external";
-import { site } from "@/config/site";
 import { EASE, DUR_MICRO } from "@/lib/motion";
 
 /** Everything focusable inside the panel, in document order. */
@@ -30,11 +29,14 @@ export function MenuDrawer({
   open,
   onClose,
   returnFocusTo,
+  contact,
 }: {
   open: boolean;
   onClose: () => void;
   /** Focus goes back here on close, so the tab order is never lost. */
   returnFocusTo: RefObject<HTMLButtonElement | null>;
+  /** Editable site copy, handed down from the root layout. */
+  contact: { email: string; phone: string; address: string };
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -243,22 +245,22 @@ export function MenuDrawer({
                     18px their type would give them. */}
                 <address className="mt-10 text-14 text-ink-soft not-italic">
                   <p className="flex min-h-11 items-center">
-                    {site.contact.address}
+                    {contact.address}
                   </p>
                   <p>
                     <a
-                      href={`mailto:${site.contact.email}`}
+                      href={`mailto:${contact.email}`}
                       className="flex min-h-11 items-center underline decoration-[var(--ink-hairline-strong)] underline-offset-4 hover:decoration-current"
                     >
-                      {site.contact.email}
+                      {contact.email}
                     </a>
                   </p>
                   <p>
                     <a
-                      href={`tel:${site.contact.phone.replace(/\s/g, "")}`}
+                      href={`tel:${contact.phone.replace(/\s/g, "")}`}
                       className="flex min-h-11 items-center underline decoration-[var(--ink-hairline-strong)] underline-offset-4 hover:decoration-current"
                     >
-                      {site.contact.phone}
+                      {contact.phone}
                     </a>
                   </p>
                 </address>

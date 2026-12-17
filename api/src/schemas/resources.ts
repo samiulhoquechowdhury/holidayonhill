@@ -391,6 +391,40 @@ export const cafeCreate = createInsertSchema(t.cafes, { slug })
   .strict();
 export const cafeUpdate = cafeCreate.partial();
 
+export const diningCreate = createInsertSchema(t.diningExperiences, {
+  slug,
+  /*
+   * Nullable, and that is the point: null means "not priced yet" and the
+   * card then shows no price. Positive when set, so a zero cannot pass for
+   * a free dinner and a negative cannot pass at all -- the table has the
+   * same CHECK, this is what turns it into a 400 with a field name.
+   */
+  fromPrice: z.number().int().positive().nullable().optional(),
+})
+  .omit(SERVER_OWNED)
+  .strict();
+export const diningUpdate = diningCreate.partial();
+
+export const campsiteCreate = createInsertSchema(t.campsites, {
+  slug,
+  /*
+   * All three nullable, and all three meaning "we have not been told".
+   * Positive when set, so a zero cannot pass for free ground or for a site
+   * that takes no tents. The table carries the same CHECKs; these are what
+   * turn a violation into a 400 naming the field instead of a 500.
+   */
+  fromPrice: z.number().int().positive().nullable().optional(),
+  maxTents: z.number().int().positive().nullable().optional(),
+  altitude: z.number().int().nullable().optional(),
+  facilities: z.array(z.string()).default([]),
+  bring: z.array(z.string()).default([]),
+  bestMonths: z.array(z.string()).default([]),
+  images: z.array(z.string()).default([]),
+})
+  .omit(SERVER_OWNED)
+  .strict();
+export const campsiteUpdate = campsiteCreate.partial();
+
 export const journalCreate = createInsertSchema(t.journalPosts, {
   slug,
   publishedAt: isoDate,
@@ -444,7 +478,7 @@ export const gatewayCreate = createInsertSchema(t.gatewayPoints)
 export const gatewayUpdate = gatewayCreate.partial().omit({ key: true });
 
 export const routeCreate = createInsertSchema(t.routes, {
-  maxDays: z.number().int().positive(),
+  minDays: z.number().int().positive(),
 })
   .omit({ createdAt: true, updatedAt: true })
   .strict();

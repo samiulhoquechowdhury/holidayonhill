@@ -1,10 +1,11 @@
+import { getILPStates } from "@/lib/content-db";
 import Image from "next/image";
 import { SplitReveal } from "@/components/motion/SplitReveal";
 import { Rise } from "@/components/motion/Rise";
 import { ParallaxMedia } from "@/components/motion/Parallax";
 import { Accent } from "@/components/primitives/Accent";
 import { LuxeButtonLink } from "@/components/primitives/LuxeButton";
-import { getILPStates } from "@/content/destinations";
+
 import { editorial } from "@/config/showcase";
 
 /**
@@ -19,8 +20,8 @@ import { editorial } from "@/config/showcase";
  * The one photograph is pushed to the edge of the frame and parallaxed
  * slowly. It is there to stop the section reading as a form.
  */
-export function PermitPanel() {
-  const states = getILPStates();
+export async function PermitPanel() {
+  const states = await getILPStates();
 
   return (
     <section className="relative bg-paper py-[var(--section-pad)]">

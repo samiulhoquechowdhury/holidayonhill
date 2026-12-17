@@ -6,7 +6,6 @@ import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/currency";
 import { roomGalleries } from "@/config/showcase";
-import { STAY_AMENITIES } from "@/content/day-options";
 import type { StayOption } from "@/content/day-options";
 
 const KIND_LABEL: Record<StayOption["kind"], string> = {
@@ -218,11 +217,20 @@ function AmenityIcon({ name }: { name: IconName }) {
  * here *is* the backdrop, and marking that would hand the page's scroll back
  * to the wheel the moment the pointer left the panel.
  */
-export function StayDetailsDialog({ stay }: { stay: StayOption }) {
+export function StayDetailsDialog({
+  stay,
+  amenities,
+}: {
+  stay: StayOption;
+  /*
+   * Passed in rather than looked up here: the copy lives in Postgres so the
+   * office can edit it, and this is a client component. See `TripPlan`.
+   */
+  amenities: { label: string; items: string[]; note: string };
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [frame, setFrame] = useState(0);
-  const amenities = STAY_AMENITIES[stay.kind];
 
   /*
    * The hero photograph first, then the rest of the set.

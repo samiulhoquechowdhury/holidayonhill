@@ -6,10 +6,12 @@ import { Reveal } from "@/components/layout/Reveal";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { ButtonLink } from "@/components/primitives/Button";
 import { Chip } from "@/components/primitives/Chip";
-import { getDestinations } from "@/content/destinations";
-import { getFaqs } from "@/content/site-content";
+
+import { getDestinations } from "@/lib/content-db";
+import { getFaqs } from "@/lib/content-db";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/ilp" },
   title: "Inner Line Permits",
   description:
     "Which Northeast states need an Inner Line Permit, how long they take, and how we process them for every traveller at no charge.",
@@ -34,9 +36,9 @@ const STEPS = [
   },
 ];
 
-export default function ILPPage() {
-  const destinations = getDestinations();
-  const permitFaqs = getFaqs().filter((f) => f.topic === "permits");
+export default async function ILPPage() {
+  const destinations = await getDestinations();
+  const permitFaqs = (await getFaqs()).filter((f) => f.topic === "permits");
 
   return (
     <>

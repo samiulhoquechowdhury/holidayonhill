@@ -33,9 +33,49 @@ const nextConfig: NextConfig = {
    * Only the index moves. The forty-seven trips at `/tours/[slug]` stay where
    * they are, and this rule does not touch them.
    */
+  /**
+   * Uploaded photographs.
+   *
+   * They live on a Railway volume attached to the API, not in this build:
+   * the two services have separate, ephemeral filesystems, so anything the
+   * API writes is invisible here and anything written here is lost on the
+   * next deploy. The rewrite lets the stored paths stay origin-relative
+   * (`/media/x.webp`), which is what `src/lib/image-loader.ts` and every
+   * `image` column already assume — no absolute URLs in the database, and
+   * swapping the API host is a variable change rather than a migration.
+   *
+   * `afterFiles` is the important part: anything genuinely present in
+   * `public/media/` still wins, so local development keeps working against
+   * files on disk and only falls through to the API for what is not there.
+   */
+  async rewrites() {
+    const api = process.env.NEXT_PUBLIC_API_URL;
+    if (!api) return [];
+    const origin = api.replace(/\/api\/v1\/?$/, "");
+    return {
+      beforeFiles: [],
+      afterFiles: [
+        { source: "/media/:path*", destination: `${origin}/media/:path*` },
+      ],
+      fallback: [],
+    };
+  },
+
   async redirects() {
     return [
       { source: "/tours", destination: "/destinations", permanent: false },
+      /**
+       * `www` is a second certificate on the same Railway service, not a
+       * separate deployment, so without this both hostnames would serve the
+       * site and split its search ranking. The apex is canonical — see
+       * `site.url`. Permanent is correct here: this will not change again.
+       */
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.holidayonhill.com" }],
+        destination: "https://holidayonhill.com/:path*",
+        permanent: true,
+      },
     ];
   },
 

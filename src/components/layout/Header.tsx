@@ -51,7 +51,16 @@ const TIGHT_BAR = {
  * when you scroll down past the first screen, returning the moment you scroll
  * back up. Both stand down under reduced motion.
  */
-export function Header() {
+export function Header({
+  contact,
+}: {
+  /*
+   * Only passed through, to `MenuDrawer`. The contact details are editable
+   * rows now, and everything from the header down is a client component, so
+   * the root layout reads them and they travel as props.
+   */
+  contact: { email: string; phone: string; address: string };
+}) {
   const pathname = usePathname();
   const reduced = useReducedMotion();
   const [open, setOpen] = useState(false);
@@ -209,7 +218,12 @@ export function Header() {
        * fixed` descendants — nested, the drawer would be trapped inside the
        * 80px header box instead of spanning the viewport.
        */}
-      <MenuDrawer open={open} onClose={close} returnFocusTo={toggleRef} />
+      <MenuDrawer
+        open={open}
+        onClose={close}
+        returnFocusTo={toggleRef}
+        contact={contact}
+      />
     </>
   );
 }

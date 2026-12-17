@@ -8,7 +8,6 @@ import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { Chip } from "@/components/primitives/Chip";
 import { LuxeButton } from "@/components/primitives/LuxeButton";
 import { Button } from "@/components/primitives/Button";
-import { Price } from "@/components/currency/Price";
 import { Field, TextInput, TextArea } from "@/components/primitives/Field";
 import { cn } from "@/lib/cn";
 import { formatMedium, addDays } from "@/lib/date";
@@ -85,11 +84,6 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
   const tour = tours.find((t) => t.slug === slug);
   const departure = tour?.departures.find((d) => d.date === date);
 
-  const total = useMemo(() => {
-    if (!tour || !departure) return 0;
-    return departure.perPerson * riders + tour.pillionPrice * pillions;
-  }, [tour, departure, riders, pillions]);
-
   /** The tour's own itinerary, with the chosen departure's dates on it. */
   const dated = useMemo(() => {
     if (!tour || !departure) return [];
@@ -125,7 +119,6 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
       riders,
       pillions,
       days: tour.days,
-      total,
       notes,
     }).catch(() => ({ ok: false, reason: "failed" }) as const);
     setSending(false);
@@ -301,6 +294,8 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
             selected={date}
             onSelect={setDate}
             name={`departure-${tour.slug}`}
+            /* Expeditions are quoted on reply; see the note at step three. */
+            showPrices={false}
             className="mt-8"
           />
 
@@ -353,11 +348,18 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
             />
           </div>
 
-          <p className="mt-8 flex flex-wrap items-baseline gap-x-4 border-t border-[var(--ink-hairline)] pt-6">
-            <span className="u-label text-ink-faint">Total</span>
-            <span className="u-num font-display text-28">
-              <Price rupees={total} />
-            </span>
+          {/*
+           * No total.
+           *
+           * An expedition is quoted, not priced off a table: the bike, the
+           * pillion places, the permits and how far the support truck has to
+           * come all move it. A figure here would be a promise made before
+           * anybody had read the request, and the office would then have to
+           * take it back. The reply carries the price.
+           */}
+          <p className="mt-8 border-t border-[var(--ink-hairline)] pt-6 text-16 text-ink-soft">
+            We will send a price with your dates confirmed — it depends on the
+            bike you ride and how many of you are coming.
           </p>
 
           <Actions
@@ -444,11 +446,8 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
               · {tour.days} days · {riders} {riders === 1 ? "rider" : "riders"}
               {pillions > 0 ? `, ${pillions} pillion` : ""}
             </p>
-            <p className="mt-4 flex flex-wrap items-baseline gap-x-3 border-t border-[var(--ink-hairline)] pt-4">
-              <span className="u-label text-ink-faint">Total</span>
-              <span className="u-num font-display text-22">
-                <Price rupees={total} />
-              </span>
+            <p className="mt-4 border-t border-[var(--ink-hairline)] pt-4 text-14 text-ink-soft">
+              We will reply with a price for these dates.
             </p>
           </div>
 

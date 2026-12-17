@@ -183,6 +183,26 @@ const destinations: Destination[] = [
 
 const bySlug = new Map(destinations.map((d) => [d.slug, d]));
 
+/*
+ * Why this module still has callers.
+ *
+ * The editable half of a destination -- tagline, intro, body, best months --
+ * is read from Postgres by `@/lib/content-db`, so an admin edit shows on the
+ * page. Two things deliberately still come from here:
+ *
+ *  1. `getDestinationName`, a state slug to its label. It is called from
+ *     twenty-odd components, several inside render helpers that build
+ *     strings, and the answer for "assam" is "Assam" in every future this
+ *     business has. Making all of those async to look up a word nobody will
+ *     edit buys nothing.
+ *
+ *  2. The eight-state list, where a *client* component needs it to fill a
+ *     <select>: a client bundle cannot query Postgres, and threading the
+ *     list through as props to populate a fixed dropdown is churn for no
+ *     gain. Those three call sites are SearchBar, ContactForm and ILPForm.
+ *
+ * Everything else that reads destinations goes through content-db.
+ */
 export function getDestinations(): Destination[] {
   return destinations;
 }

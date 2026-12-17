@@ -25,7 +25,8 @@ export function StickyBookingBar({
   watchId,
 }: {
   label: string;
-  amount: number;
+  /** Omitted where the product is quoted on reply rather than priced. */
+  amount?: number;
   amountLabel: string;
   ctaLabel: string;
   onCta: () => void;
@@ -62,10 +63,16 @@ export function StickyBookingBar({
           <div className="u-container flex items-center justify-between gap-4 py-3">
             <div className="min-w-0">
               <p className="u-label truncate text-ink-soft">{label}</p>
-              <p className="u-num mt-0.5 font-display text-22 leading-none">
-                <Price rupees={amount} />
-              </p>
-              <p className="u-sr-only">{amountLabel}</p>
+              {amount === undefined ? (
+                <p className="mt-0.5 text-14 text-ink-soft">{amountLabel}</p>
+              ) : (
+                <>
+                  <p className="u-num mt-0.5 font-display text-22 leading-none">
+                    <Price rupees={amount} />
+                  </p>
+                  <p className="u-sr-only">{amountLabel}</p>
+                </>
+              )}
             </div>
             <Button
               variant="primary"
