@@ -165,7 +165,14 @@ export function createApp() {
     express.static(mediaRoot(), {
       index: false,
       dotfiles: "ignore",
-      fallthrough: false,
+      /*
+       * Fall through rather than throw. `fallthrough: false` hands a missing
+       * file to the error handler, which does not recognise serve-static's
+       * error and reports it as a 500 — so a mistyped path looked like a
+       * broken server. Falling through reaches `notFoundHandler` and the
+       * ordinary 404 instead.
+       */
+      fallthrough: true,
       maxAge: "1y",
       immutable: true,
       setHeaders: (res) => {

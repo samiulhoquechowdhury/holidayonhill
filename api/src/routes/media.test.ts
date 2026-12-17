@@ -150,6 +150,33 @@ describe("media upload", () => {
   });
 });
 
+describe("serving the files", () => {
+  beforeEach(resetTables);
+
+  it("404s a path that is not on disk, rather than erroring", async () => {
+    // serve-static's own error is not an ApiError, so throwing it reached the
+    // error handler and reported a mistyped path as a broken server.
+    await api().get("/media/nope.webp").expect(404);
+  });
+
+  it("serves an uploaded file and its variants", async () => {
+    const staff = await makeUser("staff");
+    const created = await api()
+      .post("/api/v1/media?alt=x&filename=served.png")
+      .set("Cookie", staff.auth)
+      .set("Content-Type", "image/png")
+      .send(await png(1000, 700))
+      .expect(201);
+
+    const stored = created.body.data.path as string;
+    const canonical = await api().get(stored).expect(200);
+    expect(canonical.headers["content-type"]).toMatch(/image\/webp/);
+    await api()
+      .get(stored.replace(/\.webp$/, "-400.webp"))
+      .expect(200);
+  });
+});
+
 describe("media library", () => {
   beforeEach(resetTables);
 
