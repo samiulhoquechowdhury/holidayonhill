@@ -123,7 +123,8 @@ export async function resetTables() {
       ${t.auditLog}, ${t.sessions}, ${t.accounts},
       ${t.tours}, ${t.motorcycleTours}, ${t.homestays}, ${t.events},
       ${t.activities}, ${t.cafes}, ${t.journalPosts}, ${t.faqs},
-      ${t.policies}, ${t.diningExperiences}, ${t.campsites}, ${t.users}
+      ${t.policies}, ${t.diningExperiences}, ${t.campsites},
+      ${t.destinations}, ${t.users}
     restart identity cascade
   `);
 }

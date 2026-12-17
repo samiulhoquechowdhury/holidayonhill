@@ -431,7 +431,15 @@ export function resourceRouter(cfg: ResourceConfig): Router {
      * ordinary request `GET /tours/the-tawang-run`.
      */
     if (UUID_RE.test(key)) matchers.push(eq(idColumn, key as never));
-    if (slugColumn) matchers.push(eq(slugColumn, key as never));
+    /*
+     * ...and the mirror of it, which bit `GET /destinations/<uuid>`: that
+     * table's slug column is the `state_slug` *enum*, so comparing a uuid
+     * against it raised the same 22P02 and 500ed a request whose id column
+     * would have matched perfectly well. A uuid is never a slug, so when the
+     * key looks like one there is nothing to gain by trying the slug column.
+     */
+    if (slugColumn && !UUID_RE.test(key))
+      matchers.push(eq(slugColumn, key as never));
     if (!matchers.length) return undefined;
 
     const rows = await db

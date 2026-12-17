@@ -711,3 +711,49 @@ describe("campsites", () => {
     ]);
   });
 });
+
+/**
+ * Looking a record up by uuid when the table also has a slug.
+ *
+ * `findOne` tries the id column and the slug column. Both comparisons are
+ * typed, so handing either one a value of the wrong shape makes Postgres
+ * raise 22P02 and the request 500s. The slug guard was already there; the
+ * uuid guard was not, and `destinations.slug` is the `state_slug` *enum*,
+ * so every `GET /destinations/<uuid>` failed — which is exactly the URL the
+ * admin edit screen links to.
+ */
+describe("lookup by uuid on a table with an enum slug", () => {
+  beforeEach(resetTables);
+
+  it("finds a destination by its uuid, not only by its slug", async () => {
+    const [destination] = await db
+      .insert(t.destinations)
+      .values({
+        slug: "meghalaya",
+        name: "Meghalaya",
+        tagline: "The abode of clouds",
+        intro: "Living root bridges and a great deal of rain.",
+        region: "central",
+        tint: "moss",
+        gateway: "Shillong",
+        heroAlt: "Cloud over a limestone valley",
+      })
+      .returning();
+
+    const bySlug = await api()
+      .get("/api/v1/destinations/meghalaya")
+      .expect(200);
+    expect(bySlug.body.data.slug).toBe("meghalaya");
+
+    const byId = await api()
+      .get(`/api/v1/destinations/${destination.id}`)
+      .expect(200);
+    expect(byId.body.data.slug).toBe("meghalaya");
+  });
+
+  it("still 404s an unknown uuid rather than erroring", async () => {
+    await api()
+      .get("/api/v1/destinations/8682883a-c432-4e6f-bec4-dd1d988b5f2a")
+      .expect(404);
+  });
+});
