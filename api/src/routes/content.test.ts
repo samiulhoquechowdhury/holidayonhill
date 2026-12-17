@@ -739,6 +739,7 @@ describe("lookup by uuid on a table with an enum slug", () => {
         heroAlt: "Cloud over a limestone valley",
       })
       .returning();
+    if (!destination) throw new Error("destination insert returned no row");
 
     const bySlug = await api()
       .get("/api/v1/destinations/meghalaya")
