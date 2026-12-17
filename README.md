@@ -1,4 +1,4 @@
-# Holidays on Wheels
+# Holiday on Hill
 
 Frontend for a Northeast India travel platform — guided tours, motorcycle
 expeditions, homestays, events and Inner Line Permit assistance across Assam,
@@ -349,10 +349,10 @@ disallow direct pushes.
    and one itinerary through before this is treated as working. Until then the
    forms refuse to acknowledge anything, which is correct but is not the same
    as being finished.
-1. Final domain — `site.url` is a placeholder.
-2. **Which wordmark is correct.** The supplied logo reads "Holiday on Hill —
-   Northeast India"; `site.name` is "Holidays on Wheels". The logo is wired in
-   and rendering, but the two disagree. See MEDIA.md § Brand.
+1. ~~Final domain~~ — settled: `holidayonhill.com`, live.
+2. ~~Which wordmark is correct~~ — settled 2026-12-17. The domain decided it:
+   the logo was right and the name was wrong, so `site.name` is now "Holiday
+   on Hill". See MEDIA.md § Brand.
 3. Real photography and video (see MEDIA.md). Highest risk.
 4. Whether `beepdrive.com` accepts deep links. Until confirmed, `rentalUrl()`
    in `config/external.ts` drops all context and returns the homepage rather

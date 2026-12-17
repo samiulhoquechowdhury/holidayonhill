@@ -263,10 +263,12 @@ Guwahati", "Shillong trips". Thin, templated city pages are a liability.
 
 ---
 
-## 7. The brand-name conflict
+## 7. The brand-name conflict — resolved
 
-Currently the domain and logo say **Holiday on Hill**, while the site copy,
-`site.name` and the seeded content say **Holidays on Wheels**.
+**Settled 2026-12-17.** The domain and logo both said _Holiday on Hill_ while
+the site copy said _Holidays on Wheels_; the name was changed to **Holiday on
+Hill** across the site. The rest of this section is kept because it explains
+why the consistency matters for everything in §4.1 and §6.
 
 This is an SEO problem, not only a design one. Brand search is usually the
 highest-converting traffic a travel business gets, and it cannot accrue to two

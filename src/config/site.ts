@@ -7,9 +7,9 @@
  */
 
 export const site = {
-  name: "Holidays on Wheels",
+  name: "Holiday on Hill",
   /** Short form for tight spaces (mobile header, footer meta). */
-  shortName: "HOW",
+  shortName: "HOH",
   tagline: "The eight states of Northeast India, properly travelled.",
   description:
     "Guided tours, motorcycle expeditions, homestays and events across Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura and Sikkim — with Inner Line Permits handled for you.",
@@ -43,17 +43,18 @@ export const site = {
      *     magick public/brand/logo.png -resize 320x -strip \
      *       -define webp:method=6 -quality 90 public/brand/logo.webp
      *
-     * NOTE: the supplied artwork reads "Holiday on Hill — Northeast India",
-     * which is not `site.name`. Confirm which wordmark is correct before
-     * launch; `alt` below follows `name`, so today they disagree.
+     * The artwork reads "Holiday on Hill — Northeast India" and agrees with
+     * `site.name`. It was the name that was wrong, not the logo: the domain
+     * holidayonhill.com settled it, and the site was renamed to match on
+     * 2026-12-17.
      */
     src: "/brand/logo.webp",
     width: 320,
     height: 124,
-    alt: "Holidays on Wheels",
+    alt: "Holiday on Hill",
   },
   contact: {
-    email: "hello@holidaysonwheels.example",
+    email: "hello@holidayonhill.example",
     phone: "+91 98640 00000",
     address: "Guwahati, Assam, India",
   },
