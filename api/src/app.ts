@@ -11,6 +11,8 @@ import { contentRouter } from "./routes/content";
 import { bookingsRouter } from "./routes/bookings";
 import { usersRouter } from "./routes/users";
 import { officeRouter } from "./routes/office";
+import { mediaRouter } from "./routes/media";
+import { mediaRoot } from "./lib/media-store";
 import { accountRouter } from "./routes/account";
 import { intakeRouter } from "./routes/intake";
 
@@ -131,6 +133,7 @@ export function createApp() {
    */
   app.use("/api/v1", intakeRouter);
 
+  app.use("/api/v1/media", mediaRouter);
   app.use("/api/v1/bookings", bookingsRouter);
   app.use("/api/v1/users", usersRouter);
   app.use("/api/v1/account", accountRouter);
@@ -141,6 +144,36 @@ export function createApp() {
    * one of those names would shadow it, which is why they are listed here.
    */
   app.use("/api/v1", officeRouter);
+
+  /* --- Uploaded files --------------------------------------------------- */
+
+  /*
+   * The images themselves, served from the volume rather than from the Next
+   * build. They are public on purpose: they are photographs on a public
+   * website, and the site reaches them through a rewrite that keeps the
+   * `/media/...` paths in the database origin-relative.
+   *
+   * Deliberately outside `/api/v1`: these are files, not an API, and the
+   * paths are stored in content rows that would otherwise have to change if
+   * the API were ever versioned again.
+   *
+   * `immutable` is safe because a stored name is a fresh uuid that is never
+   * rewritten — an edited photograph is a new upload with a new name.
+   */
+  app.use(
+    "/media",
+    express.static(mediaRoot(), {
+      index: false,
+      dotfiles: "ignore",
+      fallthrough: false,
+      maxAge: "1y",
+      immutable: true,
+      setHeaders: (res) => {
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+      },
+    }),
+  );
 
   /* --- Tail ------------------------------------------------------------ */
 

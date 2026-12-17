@@ -1,4 +1,5 @@
 import type { FieldDescriptor } from "@/lib/admin-fields";
+import { ImageField } from "./ImageField";
 
 /**
  * One control per field, from the descriptors the API sent.
@@ -49,6 +50,9 @@ export function RecordFields({
   );
 }
 
+/* Single-image columns. `images` is a list and keeps its text area. */
+const IMAGE_FIELD = /^(image|heroImage|thumbnail)$/;
+
 const LABEL = "text-13 block font-medium text-ink";
 const HINT = "text-12 mt-1 block text-ink-faint";
 const BOX =
@@ -68,6 +72,26 @@ function Field({
   const { key, label, kind, required, options } = field;
   const box = invalid ? `${BOX} ${INVALID}` : BOX;
   const id = `field-${key}`;
+
+  /*
+   * Image paths get a picker rather than a bare text box.
+   *
+   * Matched on the field name rather than a new kind from the API, because
+   * the column really is `text` and the path really is typeable — the picker
+   * writes the same string a person would. Keeping it out of the descriptor
+   * means the admin can gain this without the API having to agree first.
+   */
+  if (kind === "text" && IMAGE_FIELD.test(key)) {
+    return (
+      <ImageField
+        name={key}
+        label={label}
+        required={required}
+        defaultValue={str(value)}
+        hint="Upload a photograph, choose one already in the library, or paste a path."
+      />
+    );
+  }
 
   if (kind === "boolean") {
     return (
