@@ -140,8 +140,7 @@ const payload = {
    * where to follow it, and the one-line and one-paragraph descriptions that
    * go into page metadata.
    *
-   * Every one of these ships as a placeholder -- "hello@holidaysonwheels
-   * .example", "+91 98640 00000" -- so they are also the rows that have to be
+   * Every one of these ships as a placeholder -- "hello@holidayonhill.example", "+91 98640 00000" -- so they are also the rows that have to be
    * right before launch, and the reason this table existing but being empty
    * was worse than not existing.
    */
