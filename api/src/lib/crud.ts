@@ -432,14 +432,18 @@ export function resourceRouter(cfg: ResourceConfig): Router {
      */
     if (UUID_RE.test(key)) matchers.push(eq(idColumn, key as never));
     /*
-     * ...and the mirror of it, which bit `GET /destinations/<uuid>`: that
-     * table's slug column is the `state_slug` *enum*, so comparing a uuid
-     * against it raised the same 22P02 and 500ed a request whose id column
-     * would have matched perfectly well. A uuid is never a slug, so when the
-     * key looks like one there is nothing to gain by trying the slug column.
+     * The slug side has the same hazard, and `destinations` is where it bites:
+     * that table's slug column is the `state_slug` *enum*, so Postgres parses
+     * the value before it compares. Any string that is not one of the eight
+     * states reaches `enum_in` and raises 22P02 — a 500 for what should be a
+     * plain 404, whether the caller passed a uuid or simply guessed wrong.
+     *
+     * Comparing as text sidesteps the parse entirely and behaves identically
+     * for the ordinary `text` slug columns. It does forgo an index on the
+     * slug, which is irrelevant at these table sizes (the largest is 47 rows)
+     * and would be worth an expression index long before it mattered.
      */
-    if (slugColumn && !UUID_RE.test(key))
-      matchers.push(eq(slugColumn, key as never));
+    if (slugColumn) matchers.push(sql`${slugColumn}::text = ${key}`);
     if (!matchers.length) return undefined;
 
     const rows = await db

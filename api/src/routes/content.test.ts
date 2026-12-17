@@ -757,4 +757,11 @@ describe("lookup by uuid on a table with an enum slug", () => {
       .get("/api/v1/destinations/8682883a-c432-4e6f-bec4-dd1d988b5f2a")
       .expect(404);
   });
+
+  it("404s a slug that is not one of the enum's values", async () => {
+    // `enum_in` rejects anything outside the eight states, so this 500ed
+    // too: an ordinary wrong guess, or a crawler, could error the API.
+    await api().get("/api/v1/destinations/not-a-real-state").expect(404);
+    await api().get("/api/v1/destinations/../../etc").expect(404);
+  });
 });
