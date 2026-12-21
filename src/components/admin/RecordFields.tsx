@@ -5,6 +5,7 @@ import {
   type FieldGuide,
 } from "@/lib/admin-form-guide";
 import { ImageField } from "./ImageField";
+import { SlugField } from "./SlugField";
 
 /**
  * The fields of a record, in sections, with the wording a person can follow.
@@ -42,12 +43,15 @@ import { ImageField } from "./ImageField";
 export function RecordFields({
   resource,
   fields,
+  mode,
   values,
   /** The field the last submit failed on, so it can be marked. */
   errorField,
 }: {
   resource: string;
   fields: FieldDescriptor[];
+  /** The web address only follows the name on a new record. See `SlugField`. */
+  mode: "create" | "edit";
   /** Current values, when editing. Empty when creating. */
   values?: Record<string, unknown>;
   errorField?: string;
@@ -97,6 +101,7 @@ export function RecordFields({
                     resource={resource}
                     field={field}
                     guide={guide}
+                    mode={mode}
                     value={values?.[field.key]}
                     invalid={errorField === field.key}
                   />
@@ -124,12 +129,14 @@ function Field({
   resource,
   field,
   guide,
+  mode,
   value,
   invalid,
 }: {
   resource: string;
   field: FieldDescriptor;
   guide: FieldGuide;
+  mode: "create" | "edit";
   value: unknown;
   invalid: boolean;
 }) {
@@ -165,6 +172,38 @@ function Field({
           hint ??
           "Upload a photograph, choose one already in the library, or paste a path."
         }
+      />
+    );
+  }
+
+  /*
+   * The web address writes itself from the name, on a new record only.
+   *
+   * Matched on the field name for the same reason the image picker is: the
+   * column is an ordinary text one and the value stays typeable, so this is
+   * the admin presenting a text field more helpfully rather than a new kind
+   * the API has to agree to.
+   */
+  if (kind === "text" && key === "slug" && mode === "create") {
+    return (
+      <SlugField
+        name={key}
+        id={id}
+        label={label}
+        required={required}
+        hint={hint}
+        defaultValue={str(value)}
+        /*
+         * Whichever of these the resource has: tours and expeditions call it
+         * `title`, everything else calls it `name`. Both are listed rather
+         * than resolved per resource, because only one of them is ever on the
+         * form and a resource that grows the other should not need an edit
+         * here. `SlugField` ignores the ids it cannot find.
+         */
+        sourceIds={["field-title", "field-name"]}
+        className={box}
+        labelClassName={LABEL}
+        hintClassName={HINT}
       />
     );
   }

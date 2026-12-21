@@ -82,6 +82,7 @@ export function RecordForm({
         <RecordFields
           resource={resource}
           fields={fields}
+          mode={mode}
           values={values}
           errorField={failedField}
         />
