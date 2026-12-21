@@ -56,7 +56,7 @@ export function Nav() {
 
   return (
     <header className="pointer-events-none sticky top-0 z-50 px-3 pt-3 sm:px-5 sm:pt-5">
-      <div className="pointer-events-auto mx-auto max-w-6xl">
+      <div className="pointer-events-auto relative mx-auto max-w-6xl">
         <div className="float-card border-line/80 flex items-center gap-2 rounded-[var(--radius-pill)] border bg-paper/85 p-1.5 backdrop-blur-xl sm:gap-3">
           {/* Mark */}
           <Link
@@ -145,7 +145,12 @@ export function Nav() {
         <div
           id="nav-panel"
           className={[
-            "grid overflow-hidden transition-all duration-[var(--t-med)] ease-[var(--ease-out)] lg:hidden",
+            /*
+             * Absolute, under the bar, so opening it covers the hero
+             * rather than shoving the whole page down — an in-flow panel
+             * moved everything beneath it on every tap.
+             */
+            "absolute inset-x-0 top-full grid overflow-hidden transition-all duration-[var(--t-med)] ease-[var(--ease-out)] lg:hidden",
             open
               ? "visible mt-2 grid-rows-[1fr] opacity-100"
               : "invisible mt-0 grid-rows-[0fr] opacity-0",

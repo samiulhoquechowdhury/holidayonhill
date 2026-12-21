@@ -33,6 +33,9 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const result = await getFleet();
   const fleet = result.ok ? result.data : [];
+  const categories = CATEGORIES.filter((c) =>
+    fleet.some((b) => b.category === c.value),
+  );
 
   /* Featured if the office said so, else the four cheapest. */
   const flagged = fleet.filter((b) => b.featured);
@@ -90,34 +93,36 @@ export default async function HomePage() {
         </Section>
       </Reveal>
 
-      {/* --- Categories ----------------------------------------------- */}
-      <Reveal as="section" className="border-line border-y bg-shell">
-        <div className="mx-auto max-w-6xl px-5 py-14">
-          <h2 className="text-28 font-semibold">Not sure what you want?</h2>
-          <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {CATEGORIES.filter((c) =>
-              fleet.some((b) => b.category === c.value),
-            ).map((c) => {
-              const inCategory = fleet.filter((b) => b.category === c.value);
-              const from = Math.min(...inCategory.map((b) => b.pricePerDay));
-              return (
-                <Link
-                  key={c.value}
-                  href={`/fleet?kind=${c.value}`}
-                  className="lift border-line hover:border-line-strong rounded-[var(--radius-card)] border bg-paper p-5"
-                >
-                  <h3 className="text-16 font-semibold">{c.label}</h3>
-                  <p className="mt-1 text-14 text-ink-soft">{c.blurb}</p>
-                  <p className="text-13 tnum mt-3 text-[var(--color-beep-ink)]">
-                    From {rupees(from)} a day · {inCategory.length}{" "}
-                    {inCategory.length === 1 ? "model" : "models"}
-                  </p>
-                </Link>
-              );
-            })}
+      {/* --- Categories -----------------------------------------------
+          Only with something to sort. An empty fleet left a heading over
+          an empty grey band — a question the page then did not answer. */}
+      {categories.length > 0 ? (
+        <Reveal as="section" className="border-line border-y bg-shell">
+          <div className="mx-auto max-w-6xl px-5 py-14">
+            <h2 className="text-28 font-semibold">Not sure what you want?</h2>
+            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {categories.map((c) => {
+                const inCategory = fleet.filter((b) => b.category === c.value);
+                const from = Math.min(...inCategory.map((b) => b.pricePerDay));
+                return (
+                  <Link
+                    key={c.value}
+                    href={`/fleet?kind=${c.value}`}
+                    className="lift border-line hover:border-line-strong rounded-[var(--radius-card)] border bg-paper p-5"
+                  >
+                    <h3 className="text-16 font-semibold">{c.label}</h3>
+                    <p className="mt-1 text-14 text-ink-soft">{c.blurb}</p>
+                    <p className="text-13 tnum mt-3 text-[var(--color-beep-ink)]">
+                      From {rupees(from)} a day · {inCategory.length}{" "}
+                      {inCategory.length === 1 ? "model" : "models"}
+                    </p>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </Reveal>
+        </Reveal>
+      ) : null}
 
       {/* --- How it works ---------------------------------------------- */}
       <Reveal>

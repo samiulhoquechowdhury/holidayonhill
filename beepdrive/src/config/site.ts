@@ -51,11 +51,17 @@ export const site = {
  * moment a real number is set in `contact` above. Nothing else needs
  * changing, and nobody has to remember to re-enable them.
  *
- * The test is deliberately crude — any digit that is not a zero. A real
- * Indian mobile cannot be all zeros, and a cleverer check would be a second
- * thing that can be wrong.
+ * The test: does the *national* number — the ten digits after `+91` — have
+ * a digit that is not zero? A real Indian mobile cannot be all zeros.
+ *
+ * The country code has to come off first. The first version of this tested
+ * the whole string for any non-zero digit, and the 9 and the 1 in `+91`
+ * satisfied it — so the placeholder passed as real and the live site showed
+ * Call and WhatsApp buttons dialling `+910000000000`.
  */
-export const hasRealPhone = /[1-9]/.test(site.contact.phone);
+export const hasRealPhone = /[1-9]/.test(
+  site.contact.phone.replace(/[^\d]/g, "").replace(/^91(?=\d{10}$)/, ""),
+);
 
 /** Digits only, for `tel:` and `wa.me`. */
 export const phoneHref = `tel:${site.contact.phone.replace(/[^+\d]/g, "")}`;
