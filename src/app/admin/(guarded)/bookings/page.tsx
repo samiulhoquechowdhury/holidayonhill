@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { formatINR } from "@/lib/currency";
 import { formatRange } from "@/lib/date";
@@ -48,6 +49,44 @@ const STATUSES = [
 ] as const;
 
 /**
+ * What was booked. The labels are the office's words, not the enum's: the
+ * column stores "moto" and "stay", and nobody says either out loud.
+ */
+const KINDS = [
+  { value: "tour", label: "Tours" },
+  { value: "moto", label: "Expeditions" },
+  { value: "stay", label: "Homestays" },
+  { value: "event", label: "Events" },
+] as const;
+
+type Filters = {
+  status?: string;
+  q?: string;
+  kind?: string;
+  from?: string;
+  to?: string;
+  on?: string;
+};
+
+/**
+ * A URL for this page with one filter changed and the rest kept.
+ *
+ * Every filter used to be written as `?status=x`, which silently dropped
+ * whatever else was set — picking a status threw away the search, and with
+ * dates and kinds in the mix that would have been four ways to lose your
+ * place. Passing `undefined` clears a single filter.
+ */
+function filterHref(current: Filters, change: Partial<Filters>): string {
+  const next = { ...current, ...change };
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(next)) {
+    if (value) params.set(key, value);
+  }
+  const query = params.toString();
+  return query ? `/admin/bookings?${query}` : "/admin/bookings";
+}
+
+/**
  * Every booking, with what has been paid against it.
  *
  * ## Why the totals come from the API and not from this page
@@ -68,14 +107,22 @@ const STATUSES = [
 export default async function AdminBookingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string; kind?: string }>;
+  searchParams: Promise<Filters>;
 }) {
-  const { status, q, kind } = await searchParams;
+  const filters = await searchParams;
+  const { status, q, kind, from, to } = filters;
+  /* Only the two the API knows; anything else would be a silent no-op. */
+  const on = filters.on === "booked" ? "booked" : "start";
 
   const params = new URLSearchParams({ limit: "100" });
   if (status) params.set("status", status);
   if (q) params.set("q", q);
   if (kind) params.set("kind", kind);
+  if (from) params.set("from", from);
+  if (to) params.set("to", to);
+  if (from || to) params.set("on", on);
+
+  const anyFilter = Boolean(status || q || kind || from || to);
 
   const result = await apiFetch<Booking[]>(`/bookings?${params}`);
 
@@ -130,14 +177,18 @@ export default async function AdminBookingsPage({
       </div>
 
       <SectionLabel>All bookings</SectionLabel>
+
       <FilterBar>
-        <FilterLink href="/admin/bookings" active={!status}>
-          All
+        <FilterLink
+          href={filterHref(filters, { status: undefined })}
+          active={!status}
+        >
+          Any status
         </FilterLink>
         {STATUSES.map((s) => (
           <FilterLink
             key={s}
-            href={`/admin/bookings?status=${s}`}
+            href={filterHref(filters, { status: s })}
             active={status === s}
           >
             {s.replace(/-/g, " ")}
@@ -147,9 +198,103 @@ export default async function AdminBookingsPage({
           action="/admin/bookings"
           defaultValue={q}
           placeholder="reference, name, email"
-          hidden={{ status }}
+          /* Everything else, so searching does not drop the other filters. */
+          hidden={{ status, kind, from, to, on: from || to ? on : undefined }}
         />
       </FilterBar>
+
+      <FilterBar>
+        <FilterLink
+          href={filterHref(filters, { kind: undefined })}
+          active={!kind}
+        >
+          Everything
+        </FilterLink>
+        {KINDS.map((k) => (
+          <FilterLink
+            key={k.value}
+            href={filterHref(filters, { kind: k.value })}
+            active={kind === k.value}
+          >
+            {k.label}
+          </FilterLink>
+        ))}
+
+        {/*
+          A GET form, so the range lands in the URL like every other filter
+          and the view stays bookmarkable. `on` is a select rather than two
+          more links because it qualifies the dates beside it — "between
+          these dates" is meaningless until you say which date.
+        */}
+        <form
+          method="GET"
+          action="/admin/bookings"
+          className="ml-auto flex flex-wrap items-center gap-1.5"
+        >
+          {status ? <input type="hidden" name="status" value={status} /> : null}
+          {kind ? <input type="hidden" name="kind" value={kind} /> : null}
+          {q ? <input type="hidden" name="q" value={q} /> : null}
+
+          <label htmlFor="on" className="sr-only">
+            Which date to filter on
+          </label>
+          <select
+            id="on"
+            name="on"
+            defaultValue={on}
+            className="text-13 min-h-8 rounded-md border border-[var(--office-line)] bg-[var(--office-field)] px-2"
+          >
+            <option value="start">Travelling</option>
+            <option value="booked">Booked</option>
+          </select>
+
+          <label htmlFor="from" className="sr-only">
+            From date
+          </label>
+          <input
+            id="from"
+            type="date"
+            name="from"
+            defaultValue={from ?? ""}
+            className="text-13 min-h-8 rounded-md border border-[var(--office-line)] bg-[var(--office-field)] px-2"
+          />
+          <span className="text-13 text-[var(--office-faint)]">to</span>
+          <label htmlFor="to" className="sr-only">
+            To date
+          </label>
+          <input
+            id="to"
+            type="date"
+            name="to"
+            defaultValue={to ?? ""}
+            className="text-13 min-h-8 rounded-md border border-[var(--office-line)] bg-[var(--office-field)] px-2"
+          />
+          <button
+            type="submit"
+            className="text-13 min-h-8 rounded-md border border-[var(--office-line)] px-2.5"
+          >
+            Apply
+          </button>
+          {from || to ? (
+            <FilterLink
+              href={filterHref(filters, { from: undefined, to: undefined })}
+              active={false}
+            >
+              Clear dates
+            </FilterLink>
+          ) : null}
+        </form>
+      </FilterBar>
+
+      {anyFilter ? (
+        <p className="text-13 -mt-2 mb-4 text-[var(--office-faint)]">
+          Showing {meta.total ?? rows.length} of all bookings.{" "}
+          <Link href="/admin/bookings" className="underline">
+            Clear every filter
+          </Link>
+          .
+        </p>
+      ) : null}
 
       <DataTable
         columns={[
@@ -162,10 +307,10 @@ export default async function AdminBookingsPage({
           { label: "Status" },
         ]}
         empty={
-          q || status
+          anyFilter
             ? {
-                title: "No bookings match that filter.",
-                hint: "Try another status, or clear the search.",
+                title: "No bookings match these filters.",
+                hint: "Widen the dates, choose another type, or clear them.",
               }
             : {
                 title: "No bookings yet.",

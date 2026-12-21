@@ -114,6 +114,45 @@ export async function makeTour(
  * content would start failing for a reason nowhere in its own file. Listing
  * the tables keeps the blast radius visible.
  */
+/**
+ * A published expedition, for tests that need a booking that is not a tour.
+ *
+ * Every not-null column without a default is filled, so a test asks for an
+ * expedition rather than for a column list — and a new required column is
+ * one edit here instead of one per test.
+ */
+export async function makeMotorcycleTour(overrides: { slug?: string } = {}) {
+  const slug =
+    overrides.slug ?? `test-moto-${Math.random().toString(36).slice(2, 9)}`;
+
+  const [tour] = await db
+    .insert(t.motorcycleTours)
+    .values({
+      slug,
+      title: `Test expedition ${slug}`,
+      strapline: "s",
+      states: ["arunachal-pradesh"],
+      region: "arunachal",
+      nights: 4,
+      days: 5,
+      distanceKm: 900,
+      maxAltitude: 4000,
+      fromPrice: 95_000,
+      pillionPrice: 60_000,
+      intro: "i",
+      difficulty: "moderate",
+      groupSizeMax: 8,
+      startsAt: "Guwahati",
+      endsAt: "Guwahati",
+      ridingExperience: "Comfortable on loose surfaces.",
+      heroAlt: "A road in the hills",
+      status: "published",
+    })
+    .returning();
+
+  return tour!;
+}
+
 export async function resetTables() {
   await db.execute(sql`
     truncate table
