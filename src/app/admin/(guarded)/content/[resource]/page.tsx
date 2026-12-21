@@ -101,6 +101,7 @@ export default async function AdminResourceListPage({
         <LoadError
           what={def.title.toLowerCase()}
           message={result.error.message}
+          details={result.error.details}
         />
       </>
     );

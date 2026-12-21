@@ -26,11 +26,12 @@ import {
   accounts,
   sessions,
   verificationTokens,
+  auditLog,
 } from "../src/lib/db/schema";
 
 const { Pool } = pg;
 
-const TABLES = [users, accounts, sessions, verificationTokens];
+const TABLES = [users, accounts, sessions, verificationTokens, auditLog];
 
 type DbColumn = { name: string; nullable: boolean; type: string };
 

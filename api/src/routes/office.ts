@@ -17,7 +17,7 @@ import { db } from "../db/client";
 import * as t from "../db/schema/index";
 import { ApiError, asyncHandler, pagination, parseOr400 } from "../lib/http";
 import { recordAudit } from "../lib/audit";
-import { requireStaff } from "../middleware/session";
+import { requireAdmin, requireStaff } from "../middleware/session";
 
 /**
  * The office's inbox: enquiries and planner requests, and the figures above
@@ -469,3 +469,160 @@ officeRouter.get(
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/* ===================================================================== */
+/* The audit log                                                         */
+/* ===================================================================== */
+
+/**
+ * Who did what, and who signed in.
+ *
+ * ## Administrators only
+ *
+ * The rest of this router is `requireStaff`. This one is not, and the reason
+ * is that the log is a record *of* the staff: it names who changed a price
+ * and whose sign-in failed four times last night. Letting every staff account
+ * read it makes the thing that is supposed to hold people to account into
+ * something they can watch each other with, and makes a compromised staff
+ * account a way to learn which administrator to target next.
+ *
+ * It is mounted on this router rather than its own so it inherits the session
+ * middleware, with the role tightened per-route.
+ *
+ * ## Nothing writes here
+ *
+ * There is no POST, PATCH or DELETE, deliberately. An audit log an
+ * administrator can edit is not one, and the usual argument for a delete —
+ * that the table grows for ever — is answered by a retention job, not by a
+ * button. If one is ever needed it belongs in a migration somebody has to
+ * review.
+ */
+const auditQuery = z
+  .object({
+    /** Free text over the actor's email and the thing acted on. */
+    q: z.string().trim().max(200).optional(),
+    /** Comma-separated. `login` and `login-failed` are the sign-in ones. */
+    action: z.string().trim().max(200).optional(),
+    /** The table acted on: `tours`, `bookings`, `users`. */
+    entity: z.string().trim().max(60).optional(),
+    /** Inclusive, as YYYY-MM-DD, over the day the entry was written. */
+    from: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-21.")
+      .optional(),
+    to: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-21.")
+      .optional(),
+
+    /*
+     * Declared, not used: `pagination(req)` reads these off the request
+     * itself. They are listed so that `.strict()` keeps its point — an
+     * unknown parameter is still a 400 rather than a filter silently doing
+     * nothing — without rejecting the two every list in the API accepts.
+     */
+    limit: z.string().optional(),
+    offset: z.string().optional(),
+  })
+  .strict()
+  .refine((v) => !v.from || !v.to || v.from <= v.to, {
+    path: ["to"],
+    message: "The end of the range is before its start.",
+  });
+
+officeRouter.get(
+  "/audit",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const { limit, offset } = pagination(req);
+    const query = parseOr400(auditQuery, req.query);
+
+    const filters: SQL[] = [];
+
+    if (query.q) {
+      const like = `%${query.q}%`;
+      filters.push(
+        or(
+          ilike(t.auditLog.actorEmail, like),
+          ilike(t.auditLog.entityLabel, like),
+        )!,
+      );
+    }
+
+    if (query.action) {
+      const actions = query.action
+        .split(",")
+        .map((a) => a.trim())
+        .filter(Boolean);
+      if (actions.length > 0) filters.push(inArray(t.auditLog.action, actions));
+    }
+
+    if (query.entity) filters.push(eq(t.auditLog.entity, query.entity));
+
+    if (query.from)
+      filters.push(gte(t.auditLog.createdAt, new Date(query.from)));
+    /*
+     * `createdAt` is a timestamp and the filter is a date, so the end of the
+     * range has to be midnight on the *following* day. Comparing against the
+     * given date directly would exclude everything that happened after
+     * midnight on the last day of the range, which is all of it.
+     */
+    if (query.to) {
+      const after = new Date(query.to);
+      after.setUTCDate(after.getUTCDate() + 1);
+      filters.push(lt(t.auditLog.createdAt, after));
+    }
+
+    const where = filters.length > 0 ? and(...filters) : undefined;
+
+    const [rows, counted, actions] = await Promise.all([
+      db
+        .select({
+          id: t.auditLog.id,
+          action: t.auditLog.action,
+          entity: t.auditLog.entity,
+          entityId: t.auditLog.entityId,
+          entityLabel: t.auditLog.entityLabel,
+          actorEmail: t.auditLog.actorEmail,
+          actorUserId: t.auditLog.actorUserId,
+          before: t.auditLog.before,
+          after: t.auditLog.after,
+          ipAddress: t.auditLog.ipAddress,
+          userAgent: t.auditLog.userAgent,
+          createdAt: t.auditLog.createdAt,
+        })
+        .from(t.auditLog)
+        .where(where)
+        .orderBy(desc(t.auditLog.createdAt))
+        .limit(limit)
+        .offset(offset),
+
+      db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(t.auditLog)
+        .where(where),
+
+      /*
+       * The actions actually present, for the filter buttons. Hard-coding the
+       * list would mean a new kind of entry being recorded and never being
+       * filterable until somebody noticed — and the whole point of the log is
+       * the entries nobody was expecting.
+       */
+      db
+        .select({ action: t.auditLog.action, n: sql<number>`count(*)::int` })
+        .from(t.auditLog)
+        .groupBy(t.auditLog.action)
+        .orderBy(desc(sql`count(*)`)),
+    ]);
+
+    res.json({
+      data: rows,
+      meta: {
+        total: counted[0]?.n ?? 0,
+        limit,
+        offset,
+        actions,
+      },
+    });
+  }),
+);

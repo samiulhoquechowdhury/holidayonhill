@@ -5,6 +5,7 @@ import { verify } from "@node-rs/argon2";
 import { eq, and, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { recordSignIn } from "@/lib/sign-in-audit";
 import { users, accounts, sessions, verificationTokens } from "@/lib/db/schema";
 
 /**
@@ -133,18 +134,33 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
            * the screen.
            */
           await verify(DUMMY_HASH, parsed.data.password).catch(() => false);
+          /*
+           * Recorded with a null actor when the address matches no account.
+           * That is the entry that makes somebody working through a list of
+           * addresses visible; without it the log shows nothing at all.
+           */
+          await recordSignIn({
+            userId: user?.id ?? null,
+            email,
+            outcome: "failed",
+          });
           return null;
         }
 
         const ok = await verify(user.passwordHash, parsed.data.password).catch(
           () => false,
         );
-        if (!ok) return null;
+        if (!ok) {
+          await recordSignIn({ userId: user.id, email, outcome: "failed" });
+          return null;
+        }
 
         await db
           .update(users)
           .set({ lastLoginAt: new Date() })
           .where(eq(users.id, user.id));
+
+        await recordSignIn({ userId: user.id, email, outcome: "ok" });
 
         return {
           id: user.id,

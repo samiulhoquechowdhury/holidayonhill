@@ -84,7 +84,11 @@ export default async function EnquiriesPage({
     return (
       <>
         <PageHeading title="Client enquiries" />
-        <LoadError what="enquiries" message={result.error.message} />
+        <LoadError
+          what="enquiries"
+          message={result.error.message}
+          details={result.error.details}
+        />
       </>
     );
   }

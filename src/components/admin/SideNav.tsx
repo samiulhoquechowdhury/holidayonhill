@@ -109,7 +109,15 @@ const SECTIONS: NavSection[] = [
   {
     heading: "People",
     adminOnly: true,
-    items: [{ href: "/admin/users", label: "Accounts", icon: "users" }],
+    items: [
+      { href: "/admin/users", label: "Accounts", icon: "users" },
+      /*
+       * Hidden from staff because the log is a record *of* them. The hiding
+       * is tidiness; the API refuses the endpoint to a staff account, which
+       * is the actual control — a nav item nobody can see protects nothing.
+       */
+      { href: "/admin/audit", label: "Activity log", icon: "eye" },
+    ],
   },
 ];
 

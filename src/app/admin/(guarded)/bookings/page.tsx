@@ -130,7 +130,11 @@ export default async function AdminBookingsPage({
     return (
       <>
         <PageHeading title="Bookings" />
-        <LoadError what="bookings" message={result.error.message} />
+        <LoadError
+          what="bookings"
+          message={result.error.message}
+          details={result.error.details}
+        />
       </>
     );
   }
