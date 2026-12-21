@@ -67,7 +67,7 @@ const SECTIONS: NavSection[] = [
     items: [
       { href: "/admin/bookings", label: "Bookings", icon: "receipt" },
       { href: "/admin/trips", label: "Itineraries", icon: "route" },
-      { href: "/admin/enquiries", label: "Enquiries", icon: "inbox" },
+      { href: "/admin/enquiries", label: "Client enquiries", icon: "inbox" },
     ],
   },
   {

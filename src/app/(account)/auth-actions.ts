@@ -6,6 +6,7 @@ import { hash } from "@node-rs/argon2";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { signIn, signOut } from "@/auth";
+import { isSafePath } from "@/lib/safe-path";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 
@@ -223,15 +224,10 @@ export async function signOutAction(): Promise<void> {
 /**
  * Only same-site paths may be redirected to after sign-in.
  *
- * `?redirectTo=https://example.com` on a sign-in link is an open redirect: it
- * makes a link that genuinely starts on this site and lands on somebody
- * else's, which is what makes a phishing page plausible. Anything not
- * beginning with a single `/` is discarded, and `//host` is rejected too
- * because a protocol-relative URL is absolute.
+ * The rule, and why, is in `isSafePath`. This only supplies the fallback and
+ * copes with `FormData` handing back a `File`.
  */
 function safeRedirect(value: FormDataEntryValue | null): string {
-  const fallback = "/account";
-  if (typeof value !== "string" || !value) return fallback;
-  if (!value.startsWith("/") || value.startsWith("//")) return fallback;
-  return value;
+  if (typeof value !== "string") return "/account";
+  return isSafePath(value) ? value : "/account";
 }
