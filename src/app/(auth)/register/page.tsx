@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { registerAccount } from "../auth-actions";
+import { registerAccount } from "@/app/(account)/auth-actions";
 import { AuthForm } from "@/components/account/AuthForm";
-import { SectionShell } from "@/components/layout/SectionShell";
-import { Eyebrow } from "@/components/primitives/Eyebrow";
 
 export const metadata: Metadata = {
   title: "Create an account",
@@ -39,42 +37,34 @@ export default async function RegisterPage({
   }
 
   return (
-    <SectionShell>
-      <div className="u-container-wide py-16 lg:py-24">
-        <div className="max-w-xl">
-          <Eyebrow rule>Your account</Eyebrow>
-          <h1 className="lg:text-44 text-32 mt-3 text-ink">
-            Create an account
-          </h1>
+    <div className="mt-10">
+      <h1 className="text-center text-28 text-ink">Create an account</h1>
 
-          <p className="mt-4 text-16 text-ink-soft">
-            So your trips, permits and payments are waiting for you when you
-            come back. You do not need one to enquire or to plan a trip.
-          </p>
+      <p className="mt-3 text-center text-14 text-ink-soft">
+        So your trips, permits and payments are waiting when you come back.
+      </p>
 
-          <AuthForm
-            mode="register"
-            action={registerAccount}
-            redirectTo={redirectTo}
-          />
+      <AuthForm
+        mode="register"
+        action={registerAccount}
+        redirectTo={redirectTo}
+      />
 
-          <p className="mt-8 text-14 text-ink-soft">
-            Already have one?{" "}
-            <Link
-              href={
-                redirectTo
-                  ? `/sign-in?redirectTo=${encodeURIComponent(safePath(redirectTo))}`
-                  : "/sign-in"
-              }
-              className="underline decoration-[var(--ink-hairline-strong)] underline-offset-4 hover:decoration-ink"
-            >
-              Sign in
-            </Link>
-            .
-          </p>
-        </div>
-      </div>
-    </SectionShell>
+      <p className="mt-8 text-center text-14 text-ink-soft">
+        Already have one?{" "}
+        <Link
+          href={
+            redirectTo
+              ? `/sign-in?redirectTo=${encodeURIComponent(safePath(redirectTo))}`
+              : "/sign-in"
+          }
+          className="underline decoration-[var(--ink-hairline-strong)] underline-offset-4 hover:decoration-ink"
+        >
+          Sign in
+        </Link>
+        .
+      </p>
+    </div>
   );
 }
 

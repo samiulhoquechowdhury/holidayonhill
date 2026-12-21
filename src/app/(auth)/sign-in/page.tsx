@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { signInWithPassword } from "../auth-actions";
+import { signInWithPassword } from "@/app/(account)/auth-actions";
 import { AuthForm } from "@/components/account/AuthForm";
-import { SectionShell } from "@/components/layout/SectionShell";
-import { Eyebrow } from "@/components/primitives/Eyebrow";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -40,59 +38,50 @@ export default async function SignInPage({
   }
 
   return (
-    <SectionShell>
-      <div className="u-container-wide py-16 lg:py-24">
-        <div className="max-w-xl">
-          <Eyebrow rule>Your account</Eyebrow>
-          <h1 className="lg:text-44 text-32 mt-3 text-ink">Sign in</h1>
+    <div className="mt-10">
+      <h1 className="text-center text-28 text-ink">Sign in</h1>
 
-          <p className="mt-4 text-16 text-ink-soft">
-            Your trips, your paperwork and what is still to pay, in one place.
-          </p>
+      {registered ? (
+        <p
+          role="status"
+          className="mt-6 rounded-[var(--radius-input)] border border-[var(--ink-hairline-strong)] bg-shell px-4 py-3 text-center text-14 text-ink-soft"
+        >
+          Your account is ready. Sign in to continue.
+        </p>
+      ) : null}
 
-          {registered ? (
-            <p
-              role="status"
-              className="mt-6 rounded-[var(--radius-input)] border border-[var(--ink-hairline-strong)] bg-shell px-4 py-3 text-14 text-ink-soft"
-            >
-              Your account is ready. Sign in to continue.
-            </p>
-          ) : null}
+      <AuthForm
+        mode="sign-in"
+        action={signInWithPassword}
+        redirectTo={redirectTo}
+      />
 
-          <AuthForm
-            mode="sign-in"
-            action={signInWithPassword}
-            redirectTo={redirectTo}
-          />
+      <p className="mt-8 text-center text-14 text-ink-soft">
+        No account yet?{" "}
+        <Link
+          href={
+            redirectTo
+              ? `/register?redirectTo=${encodeURIComponent(safePath(redirectTo))}`
+              : "/register"
+          }
+          className="underline decoration-[var(--ink-hairline-strong)] underline-offset-4 hover:decoration-ink"
+        >
+          Create one
+        </Link>
+        .
+      </p>
 
-          <p className="mt-8 text-14 text-ink-soft">
-            No account yet?{" "}
-            <Link
-              href={
-                redirectTo
-                  ? `/register?redirectTo=${encodeURIComponent(safePath(redirectTo))}`
-                  : "/register"
-              }
-              className="underline decoration-[var(--ink-hairline-strong)] underline-offset-4 hover:decoration-ink"
-            >
-              Create one
-            </Link>
-            .
-          </p>
-
-          {/*
+      {/*
             No "forgot your password" link, because there is no reset flow
             yet — it needs a transactional email provider, which this project
             does not have. A link to a page that cannot help is worse than
             its absence; the office can set a password from the admin in the
             meantime.
           */}
-          <p className="text-13 text-ink-softer mt-3">
-            Locked out? Email the office and we will reset it for you.
-          </p>
-        </div>
-      </div>
-    </SectionShell>
+      <p className="text-13 text-ink-softer mt-3 text-center">
+        Locked out? Email the office and we will reset it for you.
+      </p>
+    </div>
   );
 }
 

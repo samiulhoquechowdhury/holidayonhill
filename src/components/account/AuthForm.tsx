@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import type { AuthResult } from "@/app/(account)/auth-actions";
 
@@ -152,6 +152,15 @@ function Field({
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
 
+  /*
+   * Only password fields get the reveal, and it starts hidden. The control
+   * is a real button so it is reachable by keyboard and announced; its label
+   * changes with the state rather than staying "Show password" while the
+   * password is on screen.
+   */
+  const isPassword = type === "password";
+  const [revealed, setRevealed] = useState(false);
+
   return (
     <div className={className}>
       <label htmlFor={id} className="u-label block text-ink-soft">
@@ -161,23 +170,41 @@ function Field({
         )}
       </label>
 
-      <input
-        id={id}
-        name={name}
-        type={type}
-        required={required}
-        autoFocus={autoFocus}
-        autoComplete={autoComplete}
-        /*
-         * Both ids, so a field with a hint and an error reads out both rather
-         * than the error replacing the rule it broke.
-         */
-        aria-describedby={
-          [hintId, errorId].filter(Boolean).join(" ") || undefined
-        }
-        aria-invalid={error ? true : undefined}
-        className="mt-2 min-h-12 w-full rounded-[var(--radius-input)] border border-[var(--ink-hairline-strong)] bg-paper px-4 text-16 text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-      />
+      <div className="relative">
+        <input
+          id={id}
+          name={name}
+          type={isPassword && revealed ? "text" : type}
+          required={required}
+          autoFocus={autoFocus}
+          autoComplete={autoComplete}
+          /*
+           * Both ids, so a field with a hint and an error reads out both
+           * rather than the error replacing the rule it broke.
+           */
+          aria-describedby={
+            [hintId, errorId].filter(Boolean).join(" ") || undefined
+          }
+          aria-invalid={error ? true : undefined}
+          className={`mt-2 min-h-12 w-full rounded-[var(--radius-input)] border border-[var(--ink-hairline-strong)] bg-paper text-16 text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
+            isPassword ? "pr-12 pl-4" : "px-4"
+          }`}
+        />
+
+        {isPassword ? (
+          <button
+            type="button"
+            onClick={() => setRevealed((v) => !v)}
+            aria-pressed={revealed}
+            aria-controls={id}
+            aria-label={revealed ? "Hide password" : "Show password"}
+            title={revealed ? "Hide password" : "Show password"}
+            className="absolute inset-y-0 right-0 mt-2 grid w-12 place-items-center rounded-r-[var(--radius-input)] text-ink-soft hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+          >
+            <EyeIcon off={revealed} />
+          </button>
+        ) : null}
+      </div>
 
       {hint ? (
         <p id={hintId} className="text-13 text-ink-softer mt-2">
@@ -191,6 +218,33 @@ function Field({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Open eye for "show", struck-through eye for "hide".
+ *
+ * Inline rather than from an icon set: the admin's `Icon` component is not
+ * used on the public side, and two paths are not worth coupling the two.
+ * `aria-hidden` because the button beside it already carries the label.
+ */
+function EyeIcon({ off }: { off: boolean }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M1.8 12S5.4 5.5 12 5.5 22.2 12 22.2 12 18.6 18.5 12 18.5 1.8 12 1.8 12Z" />
+      <circle cx="12" cy="12" r="3.2" />
+      {off ? <path d="M4 20 20 4" /> : null}
+    </svg>
   );
 }
 
