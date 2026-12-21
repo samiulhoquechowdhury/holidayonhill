@@ -28,6 +28,20 @@ import { rentalBikes } from "./schema/rentals";
  * the fleet is a decision for the admin, where the rentals that reference it
  * are visible.
  *
+ * ## Running it against production
+ *
+ * Not with `railway run`. That injects the api service's variables but runs
+ * the process on your machine, and its `DATABASE_URL` is
+ * `postgres.railway.internal` — a name that only resolves inside Railway's
+ * private network, so it fails with ENOTFOUND. Either:
+ *
+ *   - open a shell on the api service from the Railway dashboard and run
+ *     `pnpm db:seed:fleet` there, where the private hostname resolves; or
+ *   - take `DATABASE_PUBLIC_URL` from the Postgres service's variables and
+ *     run it locally with that as `DATABASE_URL`, over the public TCP proxy.
+ *
+ * Locally, the development database needs neither:
+ *
  *     DATABASE_URL=… pnpm db:seed:fleet
  */
 async function main() {
