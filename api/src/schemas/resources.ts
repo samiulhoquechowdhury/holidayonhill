@@ -517,3 +517,122 @@ export const vehicleCreate = createInsertSchema(t.vehicles, {
   .omit(SERVER_OWNED)
   .strict();
 export const vehicleUpdate = vehicleCreate.partial();
+
+/* ---------------------------------------------------------------------- */
+/* BeepDrive                                                              */
+/* ---------------------------------------------------------------------- */
+
+/**
+ * The rental fleet.
+ *
+ * The table carries CHECKs for all of these. What the zod layer adds is the
+ * *message*: a violated CHECK is a Postgres 23514 and a 500, whereas a zod
+ * failure is a 400 that names the field — which is the difference between
+ * the admin marking the price box and the admin saying "something went
+ * wrong".
+ *
+ * The kilometre pair is refined rather than left to the database for the same
+ * reason, and because the rule is not obvious from either field alone: null
+ * means unlimited, and one of the two set without the other is a promise with
+ * no consequence or a charge against nothing.
+ */
+export const rentalBikeCreate = createInsertSchema(t.rentalBikes, {
+  slug,
+  engineCc: z.number().int().positive().max(2500),
+  seats: z.number().int().positive().max(3),
+  mileageKmpl: z.number().int().positive().max(200).nullable().optional(),
+
+  pricePerDay: z.number().int().positive(),
+  pricePerHour: z.number().int().positive().nullable().optional(),
+  pricePerWeek: z.number().int().positive().nullable().optional(),
+  pricePerMonth: z.number().int().positive().nullable().optional(),
+  deposit: z.number().int().nonnegative(),
+
+  kmPerDayIncluded: z.number().int().positive().nullable().optional(),
+  excessKmCharge: z.number().int().positive().nullable().optional(),
+
+  minimumAge: z.number().int().min(16).max(99).default(18),
+  helmetsIncluded: z.number().int().nonnegative().max(4).default(2),
+  unitsTotal: z.number().int().positive().max(500).default(1),
+
+  features: z.array(z.string()).default([]),
+  gallery: z.array(z.string()).default([]),
+})
+  .omit(SERVER_OWNED)
+  .strict()
+  .superRefine((v, ctx) => {
+    const allowance = v.kmPerDayIncluded ?? null;
+    const excess = v.excessKmCharge ?? null;
+    if ((allowance === null) !== (excess === null)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [allowance === null ? "kmPerDayIncluded" : "excessKmCharge"],
+        message:
+          "Set both the daily kilometre allowance and the charge per extra kilometre, or neither — leaving both empty means unlimited.",
+      });
+    }
+  });
+
+/*
+ * `.partial()` cannot be called on a schema that has been refined, so the
+ * update schema is built from the unrefined object and refined again. The
+ * duplication is two lines; the alternative is a PATCH that silently accepts
+ * an allowance with no excess charge.
+ */
+const rentalBikeFields = createInsertSchema(t.rentalBikes, {
+  slug,
+  engineCc: z.number().int().positive().max(2500),
+  seats: z.number().int().positive().max(3),
+  mileageKmpl: z.number().int().positive().max(200).nullable().optional(),
+
+  pricePerDay: z.number().int().positive(),
+  pricePerHour: z.number().int().positive().nullable().optional(),
+  pricePerWeek: z.number().int().positive().nullable().optional(),
+  pricePerMonth: z.number().int().positive().nullable().optional(),
+  deposit: z.number().int().nonnegative(),
+
+  kmPerDayIncluded: z.number().int().positive().nullable().optional(),
+  excessKmCharge: z.number().int().positive().nullable().optional(),
+
+  minimumAge: z.number().int().min(16).max(99),
+  helmetsIncluded: z.number().int().nonnegative().max(4),
+  unitsTotal: z.number().int().positive().max(500),
+
+  features: z.array(z.string()).default([]),
+  gallery: z.array(z.string()).default([]),
+})
+  .omit(SERVER_OWNED)
+  .strict();
+
+export const rentalBikeUpdate = rentalBikeFields
+  .partial()
+  .superRefine((v, ctx) => {
+    /*
+     * Only checked when the PATCH touches one of the two. A request that
+     * mentions neither leaves whatever the row already has, and the pair is
+     * already consistent there — enforcing it on every PATCH would make
+     * editing a bike's colour fail because its kilometres are unlimited.
+     */
+    const touchesAllowance = "kmPerDayIncluded" in v;
+    const touchesExcess = "excessKmCharge" in v;
+    if (!touchesAllowance && !touchesExcess) return;
+    if (!touchesAllowance || !touchesExcess) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [touchesAllowance ? "excessKmCharge" : "kmPerDayIncluded"],
+        message:
+          "Change the kilometre allowance and the charge per extra kilometre together — the two have to agree.",
+      });
+      return;
+    }
+    if ((v.kmPerDayIncluded === null) !== (v.excessKmCharge === null)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [
+          v.kmPerDayIncluded === null ? "kmPerDayIncluded" : "excessKmCharge",
+        ],
+        message:
+          "Set both the daily kilometre allowance and the charge per extra kilometre, or neither — leaving both empty means unlimited.",
+      });
+    }
+  });

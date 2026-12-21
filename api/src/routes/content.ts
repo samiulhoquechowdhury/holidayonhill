@@ -479,3 +479,37 @@ contentRouter.use(
     updateSchema: v.vehicleUpdate,
   }),
 );
+
+contentRouter.use(
+  "/rental-bikes",
+  resourceRouter({
+    name: "rental_bikes",
+    table: t.rentalBikes,
+    idColumn: t.rentalBikes.id,
+    slugColumn: t.rentalBikes.slug,
+    labelColumn: t.rentalBikes.name,
+    statusColumn: t.rentalBikes.status,
+    searchColumns: [t.rentalBikes.name, t.rentalBikes.slug],
+    filterColumns: { category: t.rentalBikes.category },
+    /*
+     * Cheapest first within the manual order. The BeepDrive fleet page sorts
+     * by price, and a fleet list in the admin that disagrees with the one on
+     * the site is a list somebody has to translate in their head.
+     */
+    defaultOrder: [
+      asc(t.rentalBikes.sortOrder),
+      asc(t.rentalBikes.pricePerDay),
+      asc(t.rentalBikes.name),
+    ],
+    createSchema: v.rentalBikeCreate,
+    updateSchema: v.rentalBikeUpdate,
+    blockedBy: [
+      {
+        table: t.rentals,
+        column: t.rentals.bikeId,
+        one: "rental",
+        many: "rentals",
+      },
+    ],
+  }),
+);

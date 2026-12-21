@@ -11,6 +11,7 @@ import { contentRouter } from "./routes/content";
 import { bookingsRouter } from "./routes/bookings";
 import { usersRouter } from "./routes/users";
 import { officeRouter } from "./routes/office";
+import { rentalsRouter } from "./routes/rentals";
 import { mediaRouter } from "./routes/media";
 import { mediaRoot } from "./lib/media-store";
 import { accountRouter } from "./routes/account";
@@ -135,6 +136,11 @@ export function createApp() {
 
   app.use("/api/v1/media", mediaRouter);
   app.use("/api/v1/bookings", bookingsRouter);
+  /*
+   * BeepDrive. Its availability check and its booking POST are open, like the
+   * intake router's; everything else on it is staff-only, guarded per route.
+   */
+  app.use("/api/v1/rentals", rentalsRouter);
   app.use("/api/v1/users", usersRouter);
   app.use("/api/v1/account", accountRouter);
   /*

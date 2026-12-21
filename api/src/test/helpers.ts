@@ -159,6 +159,7 @@ export async function resetTables() {
       ${t.payments}, ${t.bookings}, ${t.permits},
       ${t.enquiries}, ${t.tripRequests},
       ${t.departures}, ${t.homestayRooms}, ${t.eventTicketTiers},
+      ${t.rentals}, ${t.rentalBikes},
       ${t.auditLog}, ${t.sessions}, ${t.accounts},
       ${t.tours}, ${t.motorcycleTours}, ${t.homestays}, ${t.events},
       ${t.activities}, ${t.cafes}, ${t.journalPosts}, ${t.faqs},
@@ -166,6 +167,40 @@ export async function resetTables() {
       ${t.destinations}, ${t.users}
     restart identity cascade
   `);
+}
+
+/** A published rental bike, for the BeepDrive tests. */
+export async function makeRentalBike(
+  overrides: {
+    slug?: string;
+    unitsTotal?: number;
+    pricePerDay?: number;
+    pricePerWeek?: number | null;
+    pricePerMonth?: number | null;
+    deposit?: number;
+  } = {},
+) {
+  const slug =
+    overrides.slug ?? `bike-${Math.random().toString(36).slice(2, 9)}`;
+  const [bike] = await db
+    .insert(t.rentalBikes)
+    .values({
+      slug,
+      name: "Royal Enfield Classic 350",
+      strapline: "The one everybody pictures.",
+      category: "cruiser",
+      engineCc: 349,
+      heroAlt: "A Classic 350 parked on a hill road",
+      pricePerDay: overrides.pricePerDay ?? 1400,
+      pricePerWeek: overrides.pricePerWeek ?? null,
+      pricePerMonth: overrides.pricePerMonth ?? null,
+      deposit: overrides.deposit ?? 3000,
+      unitsTotal: overrides.unitsTotal ?? 1,
+      status: "published",
+    })
+    .returning();
+
+  return bike!;
 }
 
 export { db, pool, t };

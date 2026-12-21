@@ -71,6 +71,13 @@
       "when": 1797200000000,
       "tag": "0009_campsites",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797286400000,
+      "tag": "0010_beepdrive_rentals",
+      "breakpoints": true
     }
   ]
 }
