@@ -79,6 +79,19 @@ const GROUPS: Group[] = [
     keys: ["name", "title", "strapline", "intro", "slug"],
   },
   {
+    id: "machine",
+    title: "The machine",
+    blurb: "What a rider wants to know before they pick this one.",
+    keys: [
+      "engineCc",
+      "transmission",
+      "fuel",
+      "mileageKmpl",
+      "seats",
+      "helmetsIncluded",
+    ],
+  },
+  {
     id: "where",
     title: "Where is it?",
     blurb: "Used for the map, the filters, and the breadcrumbs.",
@@ -115,7 +128,19 @@ const GROUPS: Group[] = [
     title: "What does it cost?",
     blurb:
       "Everything here is in rupees. Type it however you like — 85000 or 85,000.",
-    keys: ["fromPrice", "pillionPrice", "singleSupplement", "priceBands"],
+    keys: [
+      "fromPrice",
+      "pillionPrice",
+      "singleSupplement",
+      "priceBands",
+      "pricePerDay",
+      "pricePerHour",
+      "pricePerWeek",
+      "pricePerMonth",
+      "deposit",
+      "kmPerDayIncluded",
+      "excessKmCharge",
+    ],
   },
   {
     id: "suits",
@@ -124,6 +149,8 @@ const GROUPS: Group[] = [
       "category",
       "types",
       "difficulty",
+      "minimumAge",
+      "experienceNote",
       "ridingExperience",
       "groupSizeMax",
       "maxGuests",
@@ -150,6 +177,7 @@ const GROUPS: Group[] = [
       "bikes",
       "lineup",
       "itinerary",
+      "features",
     ],
   },
   {
@@ -175,6 +203,7 @@ const GROUPS: Group[] = [
       "sortOrder",
       "rating",
       "reviewCount",
+      "unitsTotal",
     ],
   },
 ];
@@ -438,6 +467,100 @@ const FIELDS: Record<string, FieldGuide> = {
     half: true,
   },
   reviewCount: { label: "Number of reviews", half: true },
+
+  /* — BeepDrive: the machine — */
+  engineCc: {
+    label: "Engine size",
+    help: "In cc. A scooter is around 110, a Classic 350 is 349, a Himalayan 450.",
+    placeholder: "349",
+    half: true,
+  },
+  transmission: {
+    label: "Gears or twist-and-go",
+    help: "Automatic means a scooter — no clutch, no gear lever.",
+    half: true,
+  },
+  fuel: { label: "Petrol or electric", half: true },
+  mileageKmpl: {
+    label: "Mileage",
+    help: "Kilometres per litre, as the manufacturer states it. Leave empty for an electric.",
+    placeholder: "35",
+    half: true,
+  },
+  seats: {
+    label: "Riders",
+    help: "Including the pillion. Two for almost everything.",
+    half: true,
+  },
+  helmetsIncluded: {
+    label: "Helmets supplied",
+    help: "How many go out with the bike. Two for a motorcycle, often one with a scooter.",
+    half: true,
+  },
+
+  /* — BeepDrive: money — */
+  pricePerDay: {
+    label: "Price per day",
+    help: "The headline rate, and the one the fleet page sorts by.",
+    prefix: "₹",
+    half: true,
+  },
+  pricePerHour: {
+    label: "Price per hour",
+    help: "For a half-day hire. Leave empty if this one goes out by the day only.",
+    prefix: "₹",
+    half: true,
+  },
+  pricePerWeek: {
+    label: "Price per week",
+    help: "Leave empty for no weekly discount. A week priced above seven days is ignored rather than charged.",
+    prefix: "₹",
+    half: true,
+  },
+  pricePerMonth: {
+    label: "Price per month",
+    help: "Thirty days. Leave empty for no monthly rate.",
+    prefix: "₹",
+    half: true,
+  },
+  deposit: {
+    label: "Refundable deposit",
+    help: "Held against damage and traffic fines, and returned when the bike comes back.",
+    prefix: "₹",
+    half: true,
+  },
+  kmPerDayIncluded: {
+    label: "Kilometres included a day",
+    help: "Leave this and the next box empty for unlimited. Fill in both, or neither.",
+    placeholder: "150",
+    half: true,
+  },
+  excessKmCharge: {
+    label: "Charge per extra kilometre",
+    help: "What a rider pays over the daily allowance.",
+    prefix: "₹",
+    half: true,
+  },
+
+  /* — BeepDrive: riding it — */
+  minimumAge: {
+    label: "Minimum age",
+    help: "The youngest the insurer accepts for this class of machine.",
+    half: true,
+  },
+  experienceNote: {
+    label: "Experience needed",
+    help: "Say so plainly if this is not a first bike. Shown as a warning on its page.",
+  },
+  features: {
+    label: "What it has",
+    help: "One per line — disc brakes, ABS, a phone mount, panniers.",
+  },
+  unitsTotal: {
+    label: "How many you have",
+    help: "Used to work out how many are free for a rider's dates. Two bookings can never be taken against one machine.",
+    half: true,
+  },
 };
 
 /**
@@ -473,6 +596,32 @@ const BY_RESOURCE: Record<string, Record<string, FieldGuide>> = {
       help: "Year-month-day, like 2027-02-14.",
       placeholder: "2027-02-14",
       half: true,
+    },
+  },
+  "rental-bikes": {
+    name: {
+      label: "Model",
+      help: "As the manufacturer writes it, because that is what a rider searches for.",
+      placeholder: "Royal Enfield Classic 350",
+    },
+    strapline: {
+      label: "One-line summary",
+      help: "A single sentence under the name. What it is like to ride, not what it is.",
+      placeholder: "The one everybody pictures. Heavy, steady, happy at 60.",
+    },
+    category: {
+      label: "Kind of two-wheeler",
+      help: "How a rider shops: something automatic for the city, or something that will get to Tawang.",
+      half: true,
+    },
+    status: {
+      label: "Is it on the site?",
+      help: "Draft keeps it off beepdrive.in. Nothing can be hired until this says published.",
+      half: true,
+    },
+    featured: {
+      label: "Show on the BeepDrive homepage",
+      help: "Only a few at a time, or none of them stand out.",
     },
   },
   activities: {

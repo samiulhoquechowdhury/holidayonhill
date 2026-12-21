@@ -94,6 +94,28 @@ const SECTIONS: NavSection[] = [
     ],
   },
   {
+    /*
+     * The second brand. Its own section rather than rows inside Today and
+     * Catalogue, because somebody working BeepDrive is working BeepDrive —
+     * the hires and the fleet behind them are one job, and scattering them
+     * between the trip screens means two searches to answer one question.
+     *
+     * The rentals screen is staff-visible (they hand the keys over); the
+     * fleet behind it is `adminOnly` like the rest of the catalogue, so the
+     * section itself is not marked and each row carries its own rule.
+     */
+    heading: "BeepDrive",
+    items: [
+      { href: "/admin/rentals", label: "Rentals", icon: "receipt" },
+      {
+        href: "/admin/content/rental-bikes",
+        label: "Fleet",
+        icon: "bike",
+        adminOnly: true,
+      },
+    ],
+  },
+  {
     heading: "Planner",
     adminOnly: true,
     items: [

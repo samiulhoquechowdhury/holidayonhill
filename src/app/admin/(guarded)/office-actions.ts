@@ -678,3 +678,87 @@ export async function deleteRecord(
     `/admin/content/${resource}?deleted=${encodeURIComponent(expected)}`,
   );
 }
+
+/* ===================================================================== */
+/* BeepDrive                                                             */
+/* ===================================================================== */
+
+const rentalStatusSchema = z.object({
+  reference: z.string().min(1),
+  status: z.enum([
+    "pending-payment",
+    "confirmed",
+    "out",
+    "returned",
+    "cancelled",
+  ]),
+});
+
+/**
+ * Move a rental along.
+ *
+ * The API derives the collection and return stamps from the status, so the
+ * office sets one thing and gets both — there is no separate "mark collected"
+ * button to forget. See the PATCH handler in `api/src/routes/rentals.ts`.
+ */
+export async function setRentalStatus(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  await requireOffice();
+
+  const parsed = rentalStatusSchema.safeParse({
+    reference: formData.get("reference"),
+    status: formData.get("status"),
+  });
+  if (!parsed.success) return { ok: false, error: "That status is not valid." };
+
+  const result = await apiFetch(`/rentals/${parsed.data.reference}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status: parsed.data.status }),
+  });
+  if (!result.ok) return failed(result.error);
+
+  revalidatePath("/admin/rentals");
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+const rentalPaymentSchema = z.object({
+  reference: z.string().min(1),
+  /*
+   * The total taken so far, not an amount to add. The API refuses anything
+   * above the hire plus the deposit, so a mistyped figure is a 400 naming the
+   * ceiling rather than a row that has to be corrected by hand.
+   */
+  amountPaid: z.coerce.number().int().nonnegative(),
+});
+
+export async function recordRentalPayment(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  await requireOffice();
+
+  const parsed = rentalPaymentSchema.safeParse({
+    reference: formData.get("reference"),
+    amountPaid: formData.get("amountPaid"),
+  });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Enter the total taken so far, in rupees.",
+      field: "amountPaid",
+    };
+  }
+
+  const result = await apiFetch(`/rentals/${parsed.data.reference}`, {
+    method: "PATCH",
+    body: JSON.stringify({ amountPaid: parsed.data.amountPaid }),
+  });
+  if (!result.ok) return failed(result.error);
+
+  revalidatePath("/admin/rentals");
+  revalidatePath("/admin");
+  return { ok: true };
+}

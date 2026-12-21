@@ -333,6 +333,116 @@ describe("rentals", () => {
     });
   });
 
+  describe("the fleet", () => {
+    const bikeBody = {
+      slug: "test-bike",
+      name: "Test Bike 350",
+      strapline: "For the tests.",
+      category: "cruiser",
+      engineCc: 349,
+      pricePerDay: 1400,
+      deposit: 5000,
+      heroAlt: "A bike",
+    };
+
+    it("refuses a petrol bike with no engine size", async () => {
+      const admin = await makeUser("admin");
+
+      const res = await api()
+        .post("/api/v1/rental-bikes")
+        .set("Cookie", admin.auth)
+        .send({ ...bikeBody, fuel: "petrol", engineCc: null })
+        .expect(400);
+
+      /*
+       * The database states this as an equivalence — electric means no
+       * displacement, petrol means there is one — so neither half can be
+       * satisfied by accident. Seeding the fleet is what found it: an Ola S1
+       * Pro has no cc, and writing 0 reads as a real measurement of nothing.
+       */
+      expect(JSON.stringify(res.body.error)).toMatch(/engine/i);
+    });
+
+    it("refuses an electric with an engine size", async () => {
+      const admin = await makeUser("admin");
+
+      await api()
+        .post("/api/v1/rental-bikes")
+        .set("Cookie", admin.auth)
+        .send({
+          ...bikeBody,
+          slug: "electric-with-cc",
+          fuel: "electric",
+          engineCc: 110,
+        })
+        .expect(400);
+    });
+
+    it("accepts an electric with no engine size", async () => {
+      const admin = await makeUser("admin");
+
+      await api()
+        .post("/api/v1/rental-bikes")
+        .set("Cookie", admin.auth)
+        .send({
+          ...bikeBody,
+          slug: "proper-electric",
+          category: "electric",
+          fuel: "electric",
+          engineCc: null,
+          transmission: "automatic",
+        })
+        .expect(201);
+    });
+
+    it("refuses a kilometre allowance with no excess charge", async () => {
+      const admin = await makeUser("admin");
+
+      const res = await api()
+        .post("/api/v1/rental-bikes")
+        .set("Cookie", admin.auth)
+        .send({
+          ...bikeBody,
+          slug: "half-a-km-rule",
+          fuel: "petrol",
+          kmPerDayIncluded: 150,
+        })
+        .expect(400);
+
+      expect(res.body.error.details.excessKmCharge).toMatch(/or neither/);
+    });
+
+    it("treats both kilometre fields empty as unlimited", async () => {
+      const admin = await makeUser("admin");
+
+      const res = await api()
+        .post("/api/v1/rental-bikes")
+        .set("Cookie", admin.auth)
+        .send({ ...bikeBody, slug: "unlimited-km", fuel: "petrol" })
+        .expect(201);
+
+      expect(res.body.data.kmPerDayIncluded).toBeNull();
+      expect(res.body.data.excessKmCharge).toBeNull();
+    });
+
+    it("will not delete a bike that has rentals against it", async () => {
+      const bike = await makeRentalBike();
+      const admin = await makeUser("admin");
+
+      await api()
+        .post("/api/v1/rentals")
+        .send({ bikeSlug: bike.slug, ...window, ...rider })
+        .expect(201);
+
+      const res = await api()
+        .delete(`/api/v1/rental-bikes/${bike.id}`)
+        .set("Cookie", admin.auth)
+        .expect(409);
+
+      expect(res.body.error.message).toMatch(/rental/);
+    });
+  });
+
   describe("the office list", () => {
     it("is refused to somebody who is not staff", async () => {
       await api().get("/api/v1/rentals").expect(401);

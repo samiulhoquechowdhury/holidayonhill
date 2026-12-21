@@ -63,8 +63,14 @@ export const rentalBikes = pgTable(
 
     /* --- The machine ------------------------------------------------- */
 
-    /** Engine size in cc. A scooter is ~110, a Himalayan 450. */
-    engineCc: integer("engine_cc").notNull(),
+    /**
+     * Engine size in cc. A scooter is ~110, a Himalayan 450.
+     *
+     * Null for an electric, and *only* for an electric — the two are
+     * constrained as an equivalence below. The alternative was writing 0,
+     * which reads as a real measurement of nothing.
+     */
+    engineCc: integer("engine_cc"),
     transmission: rentalTransmission("transmission").notNull().default("gear"),
     fuel: rentalFuel("fuel").notNull().default("petrol"),
     /** Manufacturer's figure, in km per litre. Null for an electric. */
@@ -147,7 +153,15 @@ export const rentalBikes = pgTable(
     index("rental_bikes_category_idx").on(t.category, t.pricePerDay),
     index("rental_bikes_price_idx").on(t.pricePerDay),
 
-    check("rental_bikes_engine_positive", sql`${t.engineCc} > 0`),
+    check(
+      "rental_bikes_engine_positive",
+      sql`${t.engineCc} is null or ${t.engineCc} > 0`,
+    ),
+    /* Petrol has a displacement; electric does not. Neither by accident. */
+    check(
+      "rental_bikes_engine_matches_fuel",
+      sql`(${t.fuel} = 'electric') = (${t.engineCc} is null)`,
+    ),
     check("rental_bikes_seats_positive", sql`${t.seats} > 0`),
     check("rental_bikes_units_positive", sql`${t.unitsTotal} > 0`),
     check("rental_bikes_day_price_positive", sql`${t.pricePerDay} > 0`),

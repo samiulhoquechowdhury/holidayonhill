@@ -538,8 +538,14 @@ export const vehicleUpdate = vehicleCreate.partial();
  */
 export const rentalBikeCreate = createInsertSchema(t.rentalBikes, {
   slug,
-  engineCc: z.number().int().positive().max(2500),
-  seats: z.number().int().positive().max(3),
+  engineCc: z.number().int().positive().max(2500).nullable().optional(),
+  /*
+   * `.default(2)` matches the column's own default. Overriding a defaulted
+   * column with a bare `z.number()` makes it *required*, which is how a POST
+   * that omitted it got "seats: Required" from a column that has an answer —
+   * the derivation got this right and the override took it away.
+   */
+  seats: z.number().int().positive().max(3).default(2),
   mileageKmpl: z.number().int().positive().max(200).nullable().optional(),
 
   pricePerDay: z.number().int().positive(),
@@ -581,7 +587,7 @@ export const rentalBikeCreate = createInsertSchema(t.rentalBikes, {
  */
 const rentalBikeFields = createInsertSchema(t.rentalBikes, {
   slug,
-  engineCc: z.number().int().positive().max(2500),
+  engineCc: z.number().int().positive().max(2500).nullable().optional(),
   seats: z.number().int().positive().max(3),
   mileageKmpl: z.number().int().positive().max(200).nullable().optional(),
 
