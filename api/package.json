@@ -17,7 +17,8 @@
     "db:studio": "drizzle-kit studio",
     "test": "DATABASE_URL=postgresql://how:how_local_dev@127.0.0.1:5440/holidaysonwheels_test NODE_ENV=test LOG_LEVEL=silent vitest run",
     "db:seed": "tsx src/db/seed.ts",
-    "test:watch": "DATABASE_URL=postgresql://how:how_local_dev@127.0.0.1:5440/holidaysonwheels_test NODE_ENV=test LOG_LEVEL=silent vitest"
+    "test:watch": "DATABASE_URL=postgresql://how:how_local_dev@127.0.0.1:5440/holidaysonwheels_test NODE_ENV=test LOG_LEVEL=silent vitest",
+    "db:seed:fleet": "tsx src/db/seed-fleet.ts"
   },
   "dependencies": {
     "@auth/core": "0.41.3",
