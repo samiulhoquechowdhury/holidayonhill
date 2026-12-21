@@ -50,6 +50,26 @@
 
   --radius-card: 0.875rem;
   --radius-input: 0.625rem;
+  /* The hero and the nav are one continuous rounded shape at the top of the
+   * page; they share a radius so the nav looks like it is floating *on* the
+   * hero rather than near it. */
+  --radius-slab: 1.75rem;
+  --radius-pill: 999px;
+
+  /*
+   * Motion, as three tokens rather than a duration per component.
+   *
+   * Short for a colour or an opacity the finger is already on; medium for
+   * something that moves; slow only for an entrance, which is the one case
+   * where the eye is tracking the movement rather than waiting for it.
+   * Exits reuse `--ease-out` at `--t-fast`, because a thing leaving should
+   * never make somebody wait.
+   */
+  --t-fast: 140ms;
+  --t-med: 260ms;
+  --t-slow: 620ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 /*
@@ -101,6 +121,24 @@
   line-height: 1.02;
   letter-spacing: -0.035em;
 }
+/*
+ * The two display sizes exist only for the hero.
+ *
+ * Both set `line-height` below 1 — legal here and nowhere else, because at
+ * this size the gap between lines reads as a hole rather than as breathing
+ * room, and the ascenders and descenders of a single two-word headline do
+ * not collide.
+ */
+@utility text-72 {
+  font-size: 4.5rem;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+@utility text-96 {
+  font-size: 6rem;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+}
 
 html {
   scroll-behavior: smooth;
@@ -141,4 +179,131 @@ body {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
   border-radius: 2px;
+}
+
+/* ===================================================================== */
+/* Motion                                                                */
+/* ===================================================================== */
+
+/*
+ * Two mechanisms, deliberately different, because they fail differently.
+ *
+ * ## 1. The hero: a pure CSS entrance
+ *
+ * `rise` runs on load. Nothing JavaScript does can leave it hidden — if the
+ * bundle never arrives, the keyframe has still run and the headline is on
+ * the screen. That matters above the fold and on the connection this site is
+ * actually opened on.
+ *
+ * ## 2. Below the fold: an observer, and why it only hides after mount
+ *
+ * The obvious way to do a scroll reveal is to set `opacity: 0` in CSS and
+ * let script add a class. Do that and a failed hydration leaves the entire
+ * page blank — a worse outcome than no animation at all, and the likeliest
+ * failure on a bad connection.
+ *
+ * So the hidden state is scoped to `[data-reveal="ready"]`, an attribute
+ * only the client component sets, and only once it has an observer watching
+ * the element. No script, or script that dies before mounting: nothing is
+ * ever hidden. The flash this would normally cause does not happen because
+ * these elements are below the fold by definition — by the time one is
+ * scrolled into view the observer has long since run.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility rise {
+  animation: rise var(--t-slow) var(--ease-out) both;
+}
+
+[data-reveal="ready"] {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+  transition:
+    opacity var(--t-slow) var(--ease-out),
+    transform var(--t-slow) var(--ease-out);
+}
+
+[data-reveal="ready"].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/*
+ * Reduced motion.
+ *
+ * The blanket rule further up already collapses every duration, but a
+ * *reveal* needs more than that: with the transition gone the element would
+ * simply sit at `opacity: 0` forever, waiting for a class that arrives via a
+ * transition that no longer runs. So the hidden state is switched off
+ * outright rather than sped up.
+ */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal="ready"] {
+    opacity: 1;
+    transform: none;
+  }
+  .rise {
+    animation: none;
+  }
+}
+
+/*
+ * A surface that lifts under the pointer.
+ *
+ * `translate3d` and `box-shadow` only — never `top` or `margin`, which would
+ * reflow the grid around the card on every hover.
+ */
+@utility lift {
+  transition:
+    transform var(--t-med) var(--ease-out),
+    box-shadow var(--t-med) var(--ease-out),
+    border-color var(--t-med) var(--ease-out);
+
+  &:hover {
+    transform: translate3d(0, -4px, 0);
+    box-shadow:
+      0 1px 2px rgb(16 20 26 / 0.04),
+      0 12px 28px -8px rgb(16 20 26 / 0.14);
+  }
+}
+
+/*
+ * Pressed feedback, and every other transition a button has.
+ *
+ * This utility owns the whole transition list on purpose. Paired with
+ * Tailwind's `transition-colors`, the two fight over `transition-property`
+ * and whichever is emitted last wins — so either the colour fade or the
+ * press-scale silently snaps, depending on an ordering nobody chose. One
+ * owner, one list, no ordering to get wrong.
+ *
+ * The press itself runs at `--t-fast` (via the `:active` override) so the
+ * tap is acknowledged inside the ~100ms it needs; the release and the
+ * colour changes run at `--t-med`.
+ */
+@utility press {
+  transition-property:
+    transform, opacity, color, background-color, border-color, box-shadow;
+  transition-duration: var(--t-med);
+  transition-timing-function: var(--ease-out);
+
+  &:active {
+    transform: scale(0.97);
+    transition-duration: var(--t-fast);
+  }
+}
+
+/* The floating bar and the stat chips. */
+@utility float-card {
+  box-shadow:
+    0 1px 2px rgb(16 20 26 / 0.05),
+    0 10px 30px -12px rgb(16 20 26 / 0.22);
 }

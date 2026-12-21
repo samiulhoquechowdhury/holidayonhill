@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { site } from "@/config/site";
+import { site, hasRealPhone, phoneHref } from "@/config/site";
 import logo from "@/../public/beepdrive-logo.png";
 
 /**
@@ -45,69 +45,20 @@ export function Wordmark({ className = "" }: { className?: string }) {
   );
 }
 
-const NAV = [
+/**
+ * The one list of pages.
+ *
+ * Exported because the floating bar, its phone panel and the footer all
+ * render it. Three hand-kept copies is how a site ends up with a link in
+ * the footer that the header quietly dropped two months ago.
+ */
+export const NAV = [
   { href: "/fleet", label: "Fleet" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/places", label: "Where to go" },
   { href: "/terms", label: "Terms" },
   { href: "/contact", label: "Contact" },
 ];
-
-export function Header() {
-  return (
-    <header className="border-line sticky top-0 z-40 border-b bg-paper/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center gap-6 px-5 py-3.5">
-        <Link href="/" className="flex items-center gap-2.5 text-18">
-          <Logo />
-          <Wordmark />
-          <span className="sr-only">— {site.tagline}</span>
-        </Link>
-
-        <nav
-          aria-label="Main"
-          className="ml-auto hidden items-center gap-6 md:flex"
-        >
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="text-14 text-ink-soft underline-offset-4 transition-colors hover:text-ink hover:underline"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <Link
-          href="/fleet"
-          className="ml-auto rounded-[var(--radius-input)] bg-ink px-4 py-2 text-14 font-medium text-paper transition-opacity hover:opacity-90 md:ml-0"
-        >
-          Book a bike
-        </Link>
-      </div>
-
-      {/*
-        The nav collapses to a scrolling row on a phone rather than into a
-        burger. There are five links; a menu that has to be opened to reveal
-        five links is a tap somebody makes for no reason.
-      */}
-      <nav
-        aria-label="Main, compact"
-        className="border-line flex gap-5 overflow-x-auto border-t px-5 py-2 md:hidden"
-      >
-        {NAV.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="text-13 whitespace-nowrap text-ink-soft"
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-    </header>
-  );
-}
 
 export function Footer() {
   return (
@@ -144,13 +95,17 @@ export function Footer() {
             Get in touch
           </h2>
           <ul className="mt-3 grid gap-2 text-14 text-ink-soft">
+            {/* A placeholder number is printed, never linked — see the
+                note on `hasRealPhone`. Tapping a dead `tel:` is a worse
+                answer than reading a number that is obviously not set. */}
             <li>
-              <a
-                href={`tel:${site.contact.phone.replace(/\s/g, "")}`}
-                className="hover:text-ink"
-              >
-                {site.contact.phone}
-              </a>
+              {hasRealPhone ? (
+                <a href={phoneHref} className="hover:text-ink">
+                  {site.contact.phone}
+                </a>
+              ) : (
+                <span>{site.contact.phone}</span>
+              )}
             </li>
             <li>
               <a

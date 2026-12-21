@@ -38,3 +38,25 @@ export const site = {
   /** The one deposit rule that is not per-bike. */
   documents: ["A valid driving licence", "Aadhaar card, or a passport"],
 } as const;
+
+/**
+ * Is the phone number a real one yet?
+ *
+ * The header wants a "Call us" and a WhatsApp button, the way every rental
+ * site has. Both would be dialling `+91 00000 00000` today. A button that
+ * looks like it rings the office and rings nothing is the most expensive
+ * kind of broken — somebody taps it at the moment they had decided to book.
+ *
+ * So the contact actions are gated on this, and appear on their own the
+ * moment a real number is set in `contact` above. Nothing else needs
+ * changing, and nobody has to remember to re-enable them.
+ *
+ * The test is deliberately crude — any digit that is not a zero. A real
+ * Indian mobile cannot be all zeros, and a cleverer check would be a second
+ * thing that can be wrong.
+ */
+export const hasRealPhone = /[1-9]/.test(site.contact.phone);
+
+/** Digits only, for `tel:` and `wa.me`. */
+export const phoneHref = `tel:${site.contact.phone.replace(/[^+\d]/g, "")}`;
+export const whatsappHref = `https://wa.me/${site.contact.whatsapp}`;

@@ -23,7 +23,7 @@ export function BikeCard({ bike }: { bike: Bike }) {
   const unlimited = bike.kmPerDayIncluded === null;
 
   return (
-    <article className="group border-line flex flex-col overflow-hidden rounded-[var(--radius-card)] border bg-paper transition-shadow hover:shadow-[0_2px_20px_-12px_rgb(0_0_0/0.35)]">
+    <article className="lift group border-line hover:border-line-strong flex flex-col overflow-hidden rounded-[var(--radius-card)] border bg-paper">
       <Link href={`/fleet/${bike.slug}`} className="block">
         <div className="bg-sunken relative aspect-[4/3] overflow-hidden">
           {bike.image ? (
@@ -32,7 +32,7 @@ export function BikeCard({ bike }: { bike: Bike }) {
               src={bike.image}
               alt={bike.heroAlt}
               loading="lazy"
-              className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              className="size-full object-cover transition-transform duration-[var(--t-slow)] ease-[var(--ease-out)] group-hover:scale-[1.04]"
             />
           ) : (
             /*

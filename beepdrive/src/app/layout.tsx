@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Header, Footer } from "@/components/Chrome";
+import { Footer } from "@/components/Chrome";
+import { Nav } from "@/components/Nav";
 import { site } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -40,7 +41,7 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        <Header />
+        <Nav />
         <main id="main">{children}</main>
         <Footer />
       </body>

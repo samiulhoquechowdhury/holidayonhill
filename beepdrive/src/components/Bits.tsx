@@ -11,15 +11,29 @@ export function PageHead({
   intro?: string;
 }) {
   return (
+    /*
+     * The same entrance as the hero, staggered, so arriving on an inner
+     * page feels like the same site rather than a jump cut. CSS animation
+     * rather than the observer — this is always above the fold, and a
+     * reveal that depends on script would flash here.
+     */
     <div className="mx-auto max-w-6xl px-5 pt-12 pb-8">
       {eyebrow ? (
-        <p className="text-12 font-medium tracking-[0.1em] text-[var(--color-beep-ink)] uppercase">
+        <p className="rise text-12 font-medium tracking-[0.1em] text-[var(--color-beep-ink)] uppercase">
           {eyebrow}
         </p>
       ) : null}
-      <h1 className="text-40 sm:text-56 mt-2 font-semibold">{title}</h1>
+      <h1
+        className="rise text-40 sm:text-56 mt-2 font-semibold text-balance"
+        style={{ animationDelay: "70ms" }}
+      >
+        {title}
+      </h1>
       {intro ? (
-        <p className="mt-4 max-w-2xl text-16 text-ink-soft sm:text-18">
+        <p
+          className="rise mt-4 max-w-2xl text-16 text-ink-soft sm:text-18"
+          style={{ animationDelay: "140ms" }}
+        >
           {intro}
         </p>
       ) : null}
@@ -60,8 +74,13 @@ export function Button({
   tone?: "solid" | "outline";
   className?: string;
 }) {
+  /*
+   * Pills rather than the old rounded rectangles, to match the nav and the
+   * hero. One radius token across the three places a button appears is the
+   * difference between a site and a set of pages.
+   */
   const base =
-    "text-15 inline-flex items-center justify-center rounded-[var(--radius-input)] px-5 py-2.5 font-medium transition-colors";
+    "press text-15 inline-flex items-center justify-center gap-2 rounded-[var(--radius-pill)] px-6 py-3 font-medium";
   const tones = {
     solid: "bg-ink text-paper hover:opacity-90",
     outline: "border border-line-strong text-ink hover:bg-sunken",
