@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+/*
+ * BeepDrive's own identity.
+ *
+ * Deliberately not Holiday on Hill's. That site is warm paper, a serif
+ * display face and a lot of air — it is selling a holiday somebody thinks
+ * about for a month. This one is selling a scooter somebody needs on
+ * Thursday: it wants to look quick, legible on a phone in daylight, and
+ * obviously a different company, so that a customer who has seen both does
+ * not think they have landed on the wrong one.
+ *
+ * So: near-black, a single electric-lime accent, one grotesque at several
+ * weights, and tight radii.
+ */
+@theme {
+  --color-ink: oklch(0.21 0.015 250);
+  --color-ink-soft: oklch(0.44 0.012 250);
+  --color-ink-faint: oklch(0.62 0.01 250);
+
+  --color-paper: oklch(1 0 0);
+  --color-shell: oklch(0.975 0.004 250);
+  --color-sunken: oklch(0.955 0.006 250);
+
+  --color-line: oklch(0.905 0.006 250);
+  --color-line-strong: oklch(0.82 0.008 250);
+
+  /*
+   * The accent, sampled from the logo: #b9fe07, the lime of the wordmark.
+   *
+   * The raw colour is for dark surfaces only. On white it is about 1.3:1
+   * against the background — unreadable as text, and not a borderline call —
+   * so `--color-beep-ink` is the darkened version used for any lime-coloured
+   * *words* on this site, and the raw one appears on the near-black panels
+   * and as a fill. Keeping the two apart is what stops the logo colour
+   * quietly becoming an accessibility problem the first time somebody sets a
+   * price in it.
+   */
+  --color-beep: #b9fe07;
+  --color-beep-ink: oklch(0.47 0.14 125);
+  --color-beep-wash: oklch(0.96 0.06 125);
+
+  /* For a warning that has to be read: the experience note on a big bike. */
+  --color-flag: oklch(0.58 0.17 35);
+  --color-flag-wash: oklch(0.96 0.03 45);
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  --radius-card: 0.875rem;
+  --radius-input: 0.625rem;
+}
+
+/*
+ * A type scale as utilities, so a size is chosen from a list rather than
+ * invented per component. The names are the pixel sizes, which is the one
+ * naming scheme nobody has to learn.
+ */
+@utility text-12 {
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+@utility text-13 {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+@utility text-14 {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+@utility text-15 {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+@utility text-16 {
+  font-size: 1rem;
+  line-height: 1.65;
+}
+@utility text-18 {
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+@utility text-22 {
+  font-size: 1.375rem;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+@utility text-28 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+@utility text-40 {
+  font-size: 2.5rem;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+@utility text-56 {
+  font-size: 3.5rem;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Prices and distances line up in a column.
+ *
+ * Without this, ₹1,400 and ₹450 put their digits in different places and a
+ * fleet grid reads as ragged even when it is aligned.
+ */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The focus ring, once, rather than per component. */
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
