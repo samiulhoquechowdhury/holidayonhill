@@ -5,7 +5,8 @@ import { SectionShell } from "@/components/layout/SectionShell";
 import { SectionHeader } from "@/components/layout/SectionHeader";
 import { Reveal } from "@/components/layout/Reveal";
 import { TicketPicker } from "@/components/booking/TicketPicker";
-import { EventCard, StayCard } from "@/components/cards/ResultCard";
+import { EventCard } from "@/components/cards/ResultCard";
+import { HouseCard } from "@/components/homestays/HouseCard";
 
 import { getEventBySlug, getEvents, getEventsByState } from "@/lib/content-db";
 import { getDestinationName } from "@/content/destinations";
@@ -150,14 +151,11 @@ export default async function EventDetailPage({
               link={{ href: "/homestays", label: "All homestays" }}
               align="split"
             />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
               {stays.map((stay, index) => (
                 <li key={stay.slug}>
                   <Reveal delay={index * 0.06}>
-                    <StayCard
-                      stay={stay}
-                      sizes="(max-width: 640px) 100vw, 400px"
-                    />
+                    <HouseCard stay={stay} />
                   </Reveal>
                 </li>
               ))}

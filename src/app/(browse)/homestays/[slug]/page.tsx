@@ -13,7 +13,7 @@ import { HouseFacts } from "@/components/homestays/HouseFacts";
 import { HouseHighlights } from "@/components/homestays/HouseHighlights";
 import { HouseGallery } from "@/components/homestays/HouseGallery";
 import { HouseLocator } from "@/components/homestays/LocatorMap";
-import { StayCard } from "@/components/cards/ResultCard";
+import { HouseCard } from "@/components/homestays/HouseCard";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { Chip } from "@/components/primitives/Chip";
 import { Price } from "@/components/currency/Price";
@@ -76,9 +76,9 @@ export default async function HomestayPage({
   // HTML and on hydration.
   const today = toISO(new Date());
 
-  const nearby = (await getHomestaysByState(stay.state)).filter(
-    (s) => s.slug !== slug,
-  );
+  const nearby = (await getHomestaysByState(stay.state))
+    .filter((s) => s.slug !== slug)
+    .slice(0, 4);
   const stateName = getDestinationName(stay.state);
   /* Hero first, then the rest of the set. `filter` because `image` is
      optional on the type and a hole in the middle of a strip is worse than
@@ -425,14 +425,11 @@ export default async function HomestayPage({
               link={{ href: "/homestays", label: "All homestays" }}
               align="split"
             />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
               {nearby.map((other, index) => (
                 <li key={other.slug}>
                   <Reveal delay={index * 0.06}>
-                    <StayCard
-                      stay={other}
-                      sizes="(max-width: 640px) 100vw, 400px"
-                    />
+                    <HouseCard stay={other} />
                   </Reveal>
                 </li>
               ))}

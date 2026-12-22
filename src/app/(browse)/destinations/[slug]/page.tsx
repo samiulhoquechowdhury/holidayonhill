@@ -9,7 +9,8 @@ import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { Chip } from "@/components/primitives/Chip";
 import { ButtonLink } from "@/components/primitives/Button";
 import { LuxeButtonLink } from "@/components/primitives/LuxeButton";
-import { MotoCard, StayCard, EventCard } from "@/components/cards/ResultCard";
+import { MotoCard, EventCard } from "@/components/cards/ResultCard";
+import { HouseCard } from "@/components/homestays/HouseCard";
 
 import {
   getDestinationBySlug,
@@ -211,14 +212,11 @@ export default async function DestinationDetailPage({
               link={{ href: "/homestays", label: "All homestays" }}
               align="split"
             />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
               {stays.map((stay, index) => (
                 <li key={stay.slug}>
                   <Reveal delay={index * 0.06}>
-                    <StayCard
-                      stay={stay}
-                      sizes="(max-width: 640px) 100vw, 400px"
-                    />
+                    <HouseCard stay={stay} />
                   </Reveal>
                 </li>
               ))}

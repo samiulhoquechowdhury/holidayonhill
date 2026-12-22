@@ -1,19 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Image from "next/image";
-import Link from "next/link";
 import { cn } from "@/lib/cn";
-import { Price } from "@/components/currency/Price";
 import { LocatorMap } from "@/components/homestays/LocatorMap";
-import type { Homestay, MealPlan } from "@/content/types";
-
-const MEALS: Record<MealPlan, string> = {
-  "full-board": "All meals",
-  "half-board": "Breakfast and dinner",
-  breakfast: "Breakfast",
-  none: "No meals",
-};
+import { HouseCard, MEALS } from "@/components/homestays/HouseCard";
+import type { Homestay } from "@/content/types";
 
 /**
  * The quick filters, in the order they appear.
@@ -326,100 +317,5 @@ export function HomestayBrowser({ houses }: { houses: Homestay[] }) {
         ) : null}
       </div>
     </div>
-  );
-}
-
-/**
- * One house, in Airbnb's reading order.
- *
- * Kind and place, then rating, then the name, then what you get, then the
- * rate. The photograph is square because a column of square images is what
- * makes a grid scan as a grid — the houses are different shapes and the
- * crop is what stops that showing.
- */
-function HouseCard({ stay, priority }: { stay: Homestay; priority?: boolean }) {
-  return (
-    <Link href={`/homestays/${stay.slug}`} className="group block min-w-0">
-      <span className="relative block aspect-square w-full overflow-hidden rounded-[var(--radius-card)] bg-shell">
-        <Image
-          src={stay.image ?? ""}
-          alt={stay.heroAlt}
-          fill
-          priority={priority}
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-          className="object-cover transition-transform duration-[var(--dur-image)] ease-brand motion-safe:group-hover:scale-[1.04]"
-        />
-        {stay.mealsIncluded === "full-board" ? (
-          <span className="u-glass u-label absolute top-3 left-3 rounded-full px-3 py-1.5 text-ink">
-            All meals
-          </span>
-        ) : null}
-      </span>
-
-      <span className="mt-4 flex items-baseline justify-between gap-3">
-        <span className="u-label min-w-0 truncate text-ink-faint">
-          Homestay in {stay.locality.split(",")[0]}
-        </span>
-        {/* Only where there are real reviews behind it. An unrated house
-            shows nothing rather than a zero or an invented score. */}
-        {stay.rating !== undefined ? (
-          <span className="u-num shrink-0 text-14">
-            <span aria-hidden="true" className="text-clay-ink">
-              ★
-            </span>{" "}
-            {stay.rating.toFixed(1)}
-            {stay.reviewCount !== undefined ? (
-              <span className="text-ink-faint"> ({stay.reviewCount})</span>
-            ) : null}
-          </span>
-        ) : null}
-      </span>
-
-      <span className="mt-1.5 block text-18 group-hover:underline">
-        {stay.name}
-      </span>
-
-      {/* Built from whatever the house has told us, joined with middots, and
-          omitted entirely when that is nothing. */}
-      {(() => {
-        const meta = [
-          stay.bedrooms
-            ? `${stay.bedrooms} ${stay.bedrooms === 1 ? "room" : "rooms"}`
-            : null,
-          stay.maxGuests ? `sleeps ${stay.maxGuests}` : null,
-          stay.mealsIncluded ? MEALS[stay.mealsIncluded] : null,
-        ].filter(Boolean);
-        return meta.length > 0 ? (
-          <span className="u-label mt-1.5 block text-ink-faint">
-            {meta.join(" · ")}
-          </span>
-        ) : null;
-      })()}
-
-      {/*
-        A rate, or nothing at all.
-
-        These four houses are real businesses whose nightly rates we have not
-        been given, and a figure here would be a price somebody could hold us
-        to. The unpriced branch briefly read "Rate on request / We will
-        confirm it with the house", which put two lines of apology on every
-        card on the page for a fact the card can simply not mention. The
-        enquiry panel on the detail page says it once, where somebody is
-        actually deciding.
-      */}
-      {stay.fromPrice !== undefined ? (
-        <>
-          <span className="mt-3 block text-16">
-            <span className="u-num font-medium">
-              <Price rupees={stay.fromPrice} />
-            </span>{" "}
-            <span className="text-ink-soft">a night</span>
-          </span>
-          <span className="u-label mt-1 block text-ink-faint">
-            Nothing payable to book
-          </span>
-        </>
-      ) : null}
-    </Link>
   );
 }
