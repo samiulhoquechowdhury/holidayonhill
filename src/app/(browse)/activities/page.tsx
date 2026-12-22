@@ -1,21 +1,15 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { SectionShell } from "@/components/layout/SectionShell";
-import { JumpBar } from "@/components/layout/JumpBar";
 import { Rise } from "@/components/motion/Rise";
 import { Accent } from "@/components/primitives/Accent";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { LuxeButtonLink } from "@/components/primitives/LuxeButton";
-import { ActivityCard } from "@/components/cards/ResultCard";
-import {
-  getActivities,
-  getActivitiesByBand,
-  getActivityRange,
-} from "@/lib/content-db";
-import { ACTIVITY_BANDS, ACTIVITY_CATEGORIES } from "@/content/activities";
+import { Media } from "@/components/primitives/Media";
+import { ActivityBrowser } from "@/components/activities/ActivityBrowser";
+import { getActivities, getActivityRange } from "@/lib/content-db";
+import { ACTIVITY_CATEGORIES } from "@/content/activities";
 import { activityShots } from "@/config/showcase";
-import { paletteCycle } from "@/config/palette";
 import { Price } from "@/components/currency/Price";
 
 export const metadata: Metadata = {
@@ -56,17 +50,20 @@ export const metadata: Metadata = {
 export default async function ActivitiesPage() {
   const range = await getActivityRange();
   const all = await getActivities();
-  const lead = all.find((a) => a.featured) ?? all[0];
-
-  const bands = (
-    await Promise.all(
-      ACTIVITY_BANDS.map(async (band, index) => ({
-        ...band,
-        colour: paletteCycle[index % paletteCycle.length],
-        items: await getActivitiesByBand(band.id),
-      })),
+  /* Four different photographs for the masthead: featured first. */
+  const mosaic = [
+    ...all.filter((a) => a.featured),
+    ...all.filter((a) => !a.featured),
+  ]
+    .filter(
+      (a, i, list) =>
+        list.findIndex(
+          (b) =>
+            (b.image ?? activityShots[b.slug]) ===
+            (a.image ?? activityShots[a.slug]),
+        ) === i,
     )
-  ).filter((band) => band.items.length > 0);
+    .slice(0, 4);
 
   return (
     <>
@@ -107,8 +104,8 @@ export default async function ActivitiesPage() {
             </dl>
 
             <div className="mt-9 flex flex-wrap items-center gap-3">
-              <LuxeButtonLink href="#all" variant="primary">
-                Compare all {range.count}
+              <LuxeButtonLink href="#browse" variant="primary">
+                See all {range.count}
               </LuxeButtonLink>
               <LuxeButtonLink href="/destinations#plan" variant="ghost">
                 Plan the trip around them
@@ -121,101 +118,46 @@ export default async function ActivitiesPage() {
            * actually price and picture does more to explain this page than
            * another paragraph would.
            */}
-          {lead ? (
+          {mosaic.length === 4 ? (
             <Rise delay={0.1}>
-              <Link
-                href={`/activities/${lead.slug}`}
-                className="group block overflow-hidden rounded-[var(--radius-card)] border border-[var(--ink-hairline)] transition-colors duration-[var(--dur-micro)] ease-brand hover:border-[var(--ink-hairline-strong)]"
-              >
-                <span className="relative block aspect-[4/3] w-full overflow-hidden">
-                  <Image
-                    src={lead.image ?? activityShots[lead.slug]}
-                    alt={lead.heroAlt}
-                    fill
-                    priority
-                    sizes="(max-width: 1024px) 100vw, 45vw"
-                    className="object-cover transition-transform duration-[var(--dur-image)] ease-brand motion-safe:group-hover:scale-[1.04]"
-                  />
-                  <span className="u-glass u-label absolute top-4 left-4 rounded-full px-4 py-2 text-ink">
-                    Most booked
-                  </span>
-                </span>
-                <span className="block p-6">
-                  <span className="font-display text-28">{lead.name}</span>
-                  <span className="mt-2 block text-16 text-ink-soft">
-                    {lead.strapline}
-                  </span>
-                  <span className="u-label mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-ink-faint">
-                    <span>{lead.durationLabel}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{distanceLabel(lead.distanceKm)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="u-num text-clay-ink">
-                      From <Price rupees={lead.fromPrice} />
-                    </span>
-                  </span>
-                </span>
-              </Link>
+              <ul className="grid grid-cols-2 gap-3 sm:gap-4">
+                {mosaic.map((activity, index) => (
+                  <li key={activity.slug}>
+                    <Link
+                      href={`/activities/${activity.slug}`}
+                      className="group relative block overflow-hidden rounded-[var(--radius-card)]"
+                    >
+                      <Media
+                        src={activity.image ?? activityShots[activity.slug]}
+                        alt={activity.heroAlt}
+                        seed={`/activities/${activity.slug}`}
+                        region="assam"
+                        aspect="1/1"
+                        priority={index < 2}
+                        sizes="(max-width: 1024px) 50vw, 24vw"
+                        imageClassName="transition-transform duration-[var(--dur-image)] ease-brand motion-safe:group-hover:scale-[1.04]"
+                      />
+                      <span className="u-glass u-label absolute bottom-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full px-3 py-1.5 text-ink max-sm:hidden">
+                        {activity.name}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </Rise>
           ) : null}
         </div>
       </SectionShell>
 
-      <JumpBar
-        label="Jump to a length"
-        align="centre"
-        items={bands.map((band) => ({
-          id: band.id,
-          label: band.label,
-          colour: band.colour.surface,
-          ink: band.colour.ink,
-          note: String(band.items.length),
-        }))}
-      />
-
-      {bands.map((band, index) => (
-        <SectionShell
-          key={band.id}
-          id={band.id}
-          tint={index % 2 === 0 ? "paper" : "shell"}
-          width="wide"
-          className="scroll-mt-[calc(var(--header-h)+4rem)]"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-6 border-b border-[var(--ink-hairline)] pb-8">
-            <div>
-              <h2 className="text-36 lg:text-48">
-                <span
-                  aria-hidden="true"
-                  className="mr-4 inline-block size-2.5 rounded-full align-middle"
-                  style={{ backgroundColor: band.colour.surface }}
-                />
-                {band.label}
-              </h2>
-              <p className="mt-3 max-w-md text-16 text-ink-soft">
-                {band.blurb}
-              </p>
-            </div>
-            <p className="u-label text-ink-faint">
-              {band.items.length}{" "}
-              {band.items.length === 1 ? "thing to do" : "things to do"}
-            </p>
-          </div>
-
-          <ul className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-            {band.items.map((activity, cardIndex) => (
-              <li key={activity.slug}>
-                <Rise delay={Math.min(cardIndex, 3) * 0.05} distance={20}>
-                  <ActivityCard
-                    activity={activity}
-                    priority={index === 0 && cardIndex < 3}
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
-                  />
-                </Rise>
-              </li>
-            ))}
-          </ul>
-        </SectionShell>
-      ))}
+      <SectionShell
+        id="browse"
+        tint="paper"
+        width="wide"
+        spacing="flush"
+        className="scroll-mt-[calc(var(--header-h)+2rem)] pb-20 lg:pb-28"
+      >
+        <ActivityBrowser activities={all} />
+      </SectionShell>
 
       {/* --- All eleven, on one screen -------------------------------- */}
       <SectionShell
