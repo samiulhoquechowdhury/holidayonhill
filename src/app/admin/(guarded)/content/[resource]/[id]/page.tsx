@@ -6,6 +6,7 @@ import { getFields } from "@/lib/admin-fields";
 import { PageHeading, LoadError } from "@/components/admin/Shell";
 import { RecordForm } from "@/components/admin/RecordForm";
 import { DeleteRecord } from "@/components/admin/DeleteRecord";
+import { TicketTiers } from "@/components/admin/TicketTiers";
 
 export const dynamic = "force-dynamic";
 
@@ -92,6 +93,10 @@ export default async function EditRecordPage({
             : undefined
         }
       />
+
+      {def.slug === "events" && typeof row.id === "string" ? (
+        <TicketTiers eventId={row.id} />
+      ) : null}
 
       {/*
        * Below the form, not in it: a delete is not one of the form's

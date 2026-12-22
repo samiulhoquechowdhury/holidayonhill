@@ -591,11 +591,50 @@ const BY_RESOURCE: Record<string, Record<string, FieldGuide>> = {
     },
   },
   events: {
+    name: {
+      label: "Event name",
+      help: "As people search for it.",
+      placeholder: "Hornbill Festival",
+    },
+    strapline: {
+      label: "One-line summary",
+      help: "Shown under the name on the calendar and the event tiles.",
+      placeholder: "All sixteen Naga tribes, ten days, one heritage village",
+    },
     startDate: {
       label: "First day of the event",
-      help: "Year-month-day, like 2027-02-14.",
-      placeholder: "2027-02-14",
+      help: "The calendar on the events page marks every day from this one to the last day.",
       half: true,
+    },
+    endDate: {
+      label: "Last day of the event",
+      help: "The same as the first day for a one-day event.",
+      half: true,
+    },
+    venue: {
+      label: "Venue",
+      placeholder: "Naga Heritage Village, Kisama",
+      half: true,
+    },
+    locality: {
+      label: "Town or area",
+      help: "Short — it sits beside the dates.",
+      placeholder: "Kohima",
+      half: true,
+    },
+    category: {
+      label: "Kind of event",
+      help: "Used for the filter above the event tiles.",
+      half: true,
+    },
+    fromPrice: {
+      label: "Cheapest ticket (₹)",
+      help: "Set automatically from the tickets below once there are any. 0 means free entry.",
+      half: true,
+    },
+    featured: {
+      label: "Show on the homepage",
+      help: "In the festivals row. A few at a time.",
     },
   },
   "rental-bikes": {
