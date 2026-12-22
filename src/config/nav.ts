@@ -1,3 +1,5 @@
+import { BEEPDRIVE_URL } from "@/config/external";
+
 export type NavLink = {
   label: string;
   href: string;
@@ -24,7 +26,7 @@ export const primaryNav: NavLink[] = [
   { label: "Destinations", href: "/destinations" },
   { label: "Activities", href: "/activities" },
   { label: "Motorcycle tours", href: "/motorcycle-tours" },
-  { label: "Bike & scooter rent", href: "/rentals" },
+  { label: "Bike & scooter rent", href: BEEPDRIVE_URL, external: true },
   { label: "Homestays", href: "/homestays" },
   { label: "Events", href: "/events" },
   { label: "Permits", href: "/ilp" },
@@ -33,7 +35,6 @@ export const primaryNav: NavLink[] = [
 
 /** Shown in the mobile sheet below the primary items. */
 export const secondaryNav: NavLink[] = [
-  { label: "Rentals", href: "/rentals" },
   { label: "Journal", href: "/journal" },
   { label: "About", href: "/about" },
   { label: "Partner with us", href: "/partner" },
@@ -58,7 +59,7 @@ export const footerNav: NavGroup[] = [
     links: [
       { label: "Inner Line Permits", href: "/ilp" },
       { label: "Apply for a permit", href: "/ilp/apply" },
-      { label: "Bike & scooter hire", href: "/rentals" },
+      { label: "Bike & scooter hire", href: BEEPDRIVE_URL, external: true },
       { label: "Frequently asked questions", href: "/faq" },
     ],
   },

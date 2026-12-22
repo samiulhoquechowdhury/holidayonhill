@@ -205,7 +205,7 @@ export function MenuDrawer({
                   ))}
                 </ul>
 
-                {/* Rentals live on beepdrive.com. Given a real card rather than a
+                {/* Rentals live on beepdrive.in. Given a real card rather than a
                   text link, because it is a whole product line leaving the
                   site — not a footnote. */}
                 <OutboundLink
@@ -221,7 +221,7 @@ export function MenuDrawer({
                     Car and bike hire
                   </span>
                   <span className="mt-1 text-14 text-ink-soft">
-                    Rentals are handled by beepdrive.com
+                    Rentals are handled by beepdrive.in
                   </span>
                 </OutboundLink>
 

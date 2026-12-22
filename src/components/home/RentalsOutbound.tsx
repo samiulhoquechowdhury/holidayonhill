@@ -75,7 +75,7 @@ export function RentalsOutbound() {
                 <p className="mt-4 flex-1 text-16 text-ink-soft">{card.copy}</p>
 
                 <p className="mt-8 inline-flex items-center gap-2.5 border-t border-[var(--ink-hairline)] pt-6 text-16">
-                  Continue on beepdrive.com
+                  Continue on beepdrive.in
                   <OutboundGlyph />
                 </p>
                 <span className="u-sr-only">(opens in a new tab)</span>

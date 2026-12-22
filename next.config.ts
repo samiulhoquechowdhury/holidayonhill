@@ -64,6 +64,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/tours", destination: "/destinations", permanent: false },
+      /* Bike and scooter hire is BeepDrive's, on its own site. */
+      {
+        source: "/rentals/:path*",
+        destination: "https://beepdrive.in",
+        permanent: false,
+      },
       /**
        * `www` is a second certificate on the same Railway service, not a
        * separate deployment, so without this both hostnames would serve the
