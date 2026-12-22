@@ -3,9 +3,11 @@ import type { Destination, StateSlug } from "./types";
 /**
  * The eight states.
  *
- * Order is deliberate and it is editorial, not geographic. It used to run
- * roughly west to east; it now opens on Assam, which is where almost every
- * trip lands and the one state a reader is most likely to have heard of.
+ * Order is deliberate and it is editorial, not geographic: Assam, Arunachal
+ * Pradesh, Meghalaya, Nagaland, Sikkim, Mizoram, Tripura, Manipur — set by
+ * the client on 2026-12-22. It opens on Assam, which is where almost every
+ * trip lands. The live pages read `destinations.sort_order` from the
+ * database, so a change here must be matched there.
  * Anything claiming "west to east" went with the change — a stated ordering
  * the list does not actually follow is worse than no claim at all.
  *
@@ -55,6 +57,46 @@ const destinations: Destination[] = [
       "Terraced rice fields of the Apatani valley at Ziro, Arunachal Pradesh, with bamboo groves on the ridges",
   },
   {
+    slug: "meghalaya",
+    name: "Meghalaya",
+    tagline: "Living root bridges under the wettest sky on earth",
+    intro:
+      "Cherrapunji and Mawsynram trade the title of wettest inhabited place on earth between them. The rain has carved the Khasi hills into gorges, waterfalls and the longest cave systems in the subcontinent.",
+    body: [
+      "The living root bridges of the Khasi and Jaintia hills are grown, not built: ficus elastica roots trained across a stream over decades until they carry weight. The double-decker at Nongriat is the famous one, and it costs three thousand steps down and three thousand back.",
+      "Meghalaya is also the region's cleanest introduction to matrilineal society — property passes through the youngest daughter — and to Khasi and Garo food, which is more austere and more interesting than its neighbours'.",
+    ],
+    region: "meghalaya",
+    tint: "shell",
+    requiresILP: false,
+    requiresPAP: false,
+    bestMonths: ["October", "November", "December", "February", "March"],
+    gateway: "Guwahati (GAU), then 3 hours by road",
+    knownFor: ["Living root bridges", "Dawki", "Mawlynnong", "Laitlum Canyon"],
+    heroAlt:
+      "The double-decker living root bridge at Nongriat, grown from ficus roots across a stream in the Khasi hills",
+  },
+  {
+    slug: "nagaland",
+    name: "Nagaland",
+    tagline: "Sixteen tribes, one hornbill, and the loudest December in India",
+    intro:
+      "Nagaland's Hornbill Festival gathers sixteen tribes into one week at Kisama, and it is the single best introduction to Naga material culture there is — shawls, log drums, morungs, and food that will reorder your idea of Indian cooking.",
+    body: [
+      "Beyond December, Nagaland is quieter and better. Khonoma, the green village, banned hunting on its own land and now runs its forest as a community conservation area. Longwa straddles the Myanmar border so precisely that the Angh's house has a room in each country.",
+      "The textile tradition here is the strongest in the region: every Naga shawl pattern encodes clan, status and achievement, and none of it is decorative.",
+    ],
+    region: "nagaland",
+    tint: "sand",
+    requiresILP: true,
+    requiresPAP: false,
+    bestMonths: ["October", "November", "December", "January"],
+    gateway: "Dimapur (DMU) or Guwahati (GAU)",
+    knownFor: ["Hornbill Festival", "Khonoma", "Longwa", "Dzükou Valley"],
+    heroAlt:
+      "Morung carvings and log drum at Kisama heritage village outside Kohima, Nagaland",
+  },
+  {
     slug: "sikkim",
     name: "Sikkim",
     tagline: "Kanchenjunga at dawn, and monasteries above the cloud line",
@@ -98,46 +140,6 @@ const destinations: Destination[] = [
     heroAlt:
       "Aizawl's houses stacked along a ridge above cloud-filled valleys, Mizoram",
     knownFor: ["Aizawl", "Phawngpui", "Reiek", "Vantawng falls"],
-  },
-  {
-    slug: "nagaland",
-    name: "Nagaland",
-    tagline: "Sixteen tribes, one hornbill, and the loudest December in India",
-    intro:
-      "Nagaland's Hornbill Festival gathers sixteen tribes into one week at Kisama, and it is the single best introduction to Naga material culture there is — shawls, log drums, morungs, and food that will reorder your idea of Indian cooking.",
-    body: [
-      "Beyond December, Nagaland is quieter and better. Khonoma, the green village, banned hunting on its own land and now runs its forest as a community conservation area. Longwa straddles the Myanmar border so precisely that the Angh's house has a room in each country.",
-      "The textile tradition here is the strongest in the region: every Naga shawl pattern encodes clan, status and achievement, and none of it is decorative.",
-    ],
-    region: "nagaland",
-    tint: "sand",
-    requiresILP: true,
-    requiresPAP: false,
-    bestMonths: ["October", "November", "December", "January"],
-    gateway: "Dimapur (DMU) or Guwahati (GAU)",
-    knownFor: ["Hornbill Festival", "Khonoma", "Longwa", "Dzükou Valley"],
-    heroAlt:
-      "Morung carvings and log drum at Kisama heritage village outside Kohima, Nagaland",
-  },
-  {
-    slug: "meghalaya",
-    name: "Meghalaya",
-    tagline: "Living root bridges under the wettest sky on earth",
-    intro:
-      "Cherrapunji and Mawsynram trade the title of wettest inhabited place on earth between them. The rain has carved the Khasi hills into gorges, waterfalls and the longest cave systems in the subcontinent.",
-    body: [
-      "The living root bridges of the Khasi and Jaintia hills are grown, not built: ficus elastica roots trained across a stream over decades until they carry weight. The double-decker at Nongriat is the famous one, and it costs three thousand steps down and three thousand back.",
-      "Meghalaya is also the region's cleanest introduction to matrilineal society — property passes through the youngest daughter — and to Khasi and Garo food, which is more austere and more interesting than its neighbours'.",
-    ],
-    region: "meghalaya",
-    tint: "shell",
-    requiresILP: false,
-    requiresPAP: false,
-    bestMonths: ["October", "November", "December", "February", "March"],
-    gateway: "Guwahati (GAU), then 3 hours by road",
-    knownFor: ["Living root bridges", "Dawki", "Mawlynnong", "Laitlum Canyon"],
-    heroAlt:
-      "The double-decker living root bridge at Nongriat, grown from ficus roots across a stream in the Khasi hills",
   },
   {
     slug: "tripura",
