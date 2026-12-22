@@ -55,7 +55,7 @@ export const site = {
   },
   contact: {
     email: "hello@holidayonhill.example",
-    phone: "+91 98640 00000",
+    phone: "+91 92824 48756",
     /*
      * Shared with BeepDrive: one WhatsApp line answers both businesses.
      * Digits only with the country code, the form wa.me wants.
