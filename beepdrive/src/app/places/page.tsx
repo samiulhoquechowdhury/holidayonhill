@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PLACES } from "@/lib/places";
+import { PLACES, placeId } from "@/lib/places";
 import { PageHead, Section, Button } from "@/components/Bits";
 import { site } from "@/config/site";
 
@@ -34,6 +34,7 @@ export default function PlacesPage() {
           {PLACES.map((place) => (
             <li
               key={place.name}
+              id={placeId(place.name)}
               className="border-line rounded-[var(--radius-card)] border p-5 sm:p-6"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

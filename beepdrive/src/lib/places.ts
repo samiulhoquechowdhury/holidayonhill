@@ -18,7 +18,24 @@ export type Place = {
   note: string;
   /** Null where none is needed. */
   permit: string | null;
+  /**
+   * A photograph of the place, when there is a real one.
+   *
+   * Empty on purpose. The destination cards are designed to stand without
+   * one, and a stock waterfall is a picture of somewhere else. Drop a path
+   * in here — `/media/…` from the admin's library, or a file under
+   * `public/` — and the card on the homepage picks it up.
+   */
+  image?: string;
 };
+
+/** `Dawki and Shnongpdeng` -> `dawki-and-shnongpdeng`, for `/places#…`. */
+export function placeId(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
 
 export const PLACES: Place[] = [
   {

@@ -3,45 +3,40 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Logo, Wordmark, NAV } from "@/components/Chrome";
+import { Logo, NAV } from "@/components/Chrome";
 import { site, hasRealPhone, phoneHref, whatsappHref } from "@/config/site";
 
 /**
- * The floating pill bar.
+ * The navigation: separate floating pills rather than one bar.
  *
- * ## Why it is a client component when the old header was not
+ * ## Why the height is fixed
  *
- * Two things need the browser: marking the current page, and the phone
- * menu. Marking the current page is the part worth the kilobytes — a nav
- * that never shows where you are is the single most common reason a site
- * feels unfinished, and `aria-current` is what a screen reader uses to
- * answer the same question.
+ * On the homepage the hero slides up underneath the nav, so the nav sits on
+ * the photograph the way it does on the site this layout follows. That
+ * needs the hero to know exactly how tall the nav is. Every pill here is
+ * `h-12` and the header is `h-16` with `pt-4` — fixed classes, not a height
+ * that falls out of the content — so `--nav-h` in globals.css is a fact
+ * rather than a guess that drifts the first time somebody changes a font.
  *
- * ## Why the contact buttons may not be here
+ * ## Why it is a client component
  *
- * `hasRealPhone` gates them. Today the number is a placeholder, so the bar
- * shows the one action that genuinely works — booking. See the note in
- * `config/site.ts`.
+ * Marking the current page, and the phone menu. A nav that never says where
+ * you are is the commonest reason a site feels unfinished, and
+ * `aria-current` answers the same question for a screen reader.
  *
- * ## Why a menu on mobile when the old one was a scrolling row
+ * ## Why the contact pills may be missing
  *
- * The row worked, but it put five links permanently under the hero on the
- * screen with the least room, and the pill shape this design uses has
- * nowhere to put it. A disclosure is one tap, is closed by `Escape`, and
- * returns the space to the thing somebody came for.
+ * `hasRealPhone` gates them; today the number is a placeholder. See the note
+ * in `config/site.ts`.
  */
 export function Nav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  /*
-   * Close on navigation. Without this the panel stays open over the page it
-   * just sent you to, and on a phone that looks like the tap did nothing.
-   */
+  /* Close on navigation, or the panel sits over the page it just opened. */
   useEffect(() => setOpen(false), [pathname]);
 
-  /* Escape closes it — see `escape-routes`; a disclosure that traps you on
-   * a phone is a disclosure people learn not to open. */
+  /* Escape closes it: a menu that traps you is a menu people stop opening. */
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -54,102 +49,93 @@ export function Nav() {
   const isHere = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
+  const pill =
+    "float-card flex h-12 items-center rounded-[var(--radius-pill)] bg-paper";
+
   return (
-    <header className="pointer-events-none sticky top-0 z-50 px-3 pt-3 sm:px-5 sm:pt-5">
-      <div className="pointer-events-auto relative mx-auto max-w-6xl">
-        <div className="float-card border-line/80 flex items-center gap-2 rounded-[var(--radius-pill)] border bg-paper/85 p-1.5 backdrop-blur-xl sm:gap-3">
-          {/* Mark */}
+    <header className="pointer-events-none sticky top-0 z-50 h-16 px-3 pt-4 sm:px-7">
+      <div className="pointer-events-auto relative mx-auto flex max-w-[86rem] items-center gap-2">
+        {/* The menu control comes first, as in the reference, but only where
+            the links themselves do not fit. */}
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls="nav-panel"
+          aria-label={open ? "Close the menu" : "Open the menu"}
+          className={`${pill} press hover:bg-sunken w-12 justify-center text-ink lg:hidden`}
+        >
+          <BurgerIcon open={open} />
+        </button>
+
+        {/* Mark */}
+        <Link
+          href="/"
+          className={`${pill} press hover:bg-sunken gap-2.5 pr-5 pl-1.5`}
+        >
+          <Logo size={38} />
+          <span className="leading-none">
+            <span className="text-15 block font-[family-name:var(--font-display)] font-semibold tracking-[-0.03em]">
+              BeepDrive
+            </span>
+            <span className="mt-0.5 block text-[0.6rem] font-medium tracking-[0.22em] text-ink-faint uppercase">
+              Self drive
+            </span>
+          </span>
+          <span className="sr-only">— {site.tagline}</span>
+        </Link>
+
+        {/* Links */}
+        <nav
+          aria-label="Main"
+          className={`${pill} hidden gap-0.5 px-1.5 lg:flex`}
+        >
+          <NavLink href="/" here={pathname === "/"}>
+            Home
+          </NavLink>
+          {NAV.map((item) => (
+            <NavLink key={item.href} href={item.href} here={isHere(item.href)}>
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        {/* Actions */}
+        <div className="ml-auto flex items-center gap-2">
+          {hasRealPhone ? (
+            <>
+              <a
+                href={whatsappHref}
+                aria-label={`Message ${site.name} on WhatsApp`}
+                className={`${pill} press hover:bg-sunken hidden w-12 justify-center text-ink sm:flex`}
+              >
+                <WhatsAppIcon />
+              </a>
+              <a
+                href={phoneHref}
+                className="float-card press hidden h-12 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-sky)] px-5 text-14 font-medium text-ink hover:brightness-95 md:flex"
+              >
+                <PhoneIcon />
+                Call us
+              </a>
+            </>
+          ) : null}
+
           <Link
-            href="/"
-            className="press flex shrink-0 items-center gap-2 rounded-[var(--radius-pill)] py-1 pr-3 pl-1 text-16 sm:pr-4"
+            href="/fleet"
+            className={`${pill} press hover:bg-sunken px-5 text-14 font-semibold text-ink`}
           >
-            <Logo size={34} />
-            <Wordmark />
-            <span className="sr-only">— {site.tagline}</span>
+            Book now
           </Link>
-
-          {/* Links, centred on desktop */}
-          <nav
-            aria-label="Main"
-            className="mx-auto hidden items-center gap-1 lg:flex"
-          >
-            {NAV.map((item) => {
-              const here = isHere(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={here ? "page" : undefined}
-                  className={[
-                    "relative rounded-[var(--radius-pill)] px-3.5 py-2 text-14 font-medium",
-                    "transition-colors duration-[var(--t-med)]",
-                    here
-                      ? "bg-ink text-paper"
-                      : "hover:bg-sunken text-ink-soft hover:text-ink",
-                  ].join(" ")}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Actions */}
-          <div className="ml-auto flex shrink-0 items-center gap-1.5 lg:ml-0">
-            {hasRealPhone ? (
-              <>
-                <a
-                  href={whatsappHref}
-                  aria-label={`Message ${site.name} on WhatsApp`}
-                  className="press border-line hover:bg-sunken hidden size-10 items-center justify-center rounded-[var(--radius-pill)] border text-ink-soft hover:text-ink sm:inline-flex"
-                >
-                  <WhatsAppIcon />
-                </a>
-                <a
-                  href={phoneHref}
-                  className="press border-line hover:bg-sunken hidden items-center gap-2 rounded-[var(--radius-pill)] border px-4 py-2.5 text-14 font-medium sm:inline-flex"
-                >
-                  <PhoneIcon />
-                  Call us
-                </a>
-              </>
-            ) : null}
-
-            <Link
-              href="/fleet"
-              className="press inline-flex items-center gap-2 rounded-[var(--radius-pill)] bg-ink px-4 py-2.5 text-14 font-medium text-paper hover:opacity-90 sm:px-5"
-            >
-              Book now
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              aria-expanded={open}
-              aria-controls="nav-panel"
-              aria-label={open ? "Close the menu" : "Open the menu"}
-              className="press border-line hover:bg-sunken inline-flex size-10 items-center justify-center rounded-[var(--radius-pill)] border text-ink lg:hidden"
-            >
-              <BurgerIcon open={open} />
-            </button>
-          </div>
         </div>
 
         {/*
-          The panel. Rendered always and collapsed with grid-template-rows so
-          it can animate both ways; `visibility` rather than `display` keeps
-          it out of the tab order while closed without killing the
-          transition. `0fr → 1fr` is the one way to animate to an unknown
-          height without measuring it in script.
+          The phone panel. Absolute, so opening it covers the page instead of
+          shoving it down; `0fr → 1fr` animates to a height nobody measured.
         */}
         <div
           id="nav-panel"
           className={[
-            /*
-             * Absolute, under the bar, so opening it covers the hero
-             * rather than shoving the whole page down — an in-flow panel
-             * moved everything beneath it on every tap.
-             */
             "absolute inset-x-0 top-full grid overflow-hidden transition-all duration-[var(--t-med)] ease-[var(--ease-out)] lg:hidden",
             open
               ? "visible mt-2 grid-rows-[1fr] opacity-100"
@@ -159,10 +145,11 @@ export function Nav() {
           <div className="min-h-0">
             <nav
               aria-label="Main, expanded"
-              className="float-card border-line/80 grid gap-0.5 rounded-[var(--radius-slab)] border bg-paper/95 p-2 backdrop-blur-xl"
+              className="float-card grid gap-0.5 rounded-[var(--radius-slab)] bg-paper p-2"
             >
-              {NAV.map((item) => {
-                const here = isHere(item.href);
+              {[{ href: "/", label: "Home" }, ...NAV].map((item) => {
+                const here =
+                  item.href === "/" ? pathname === "/" : isHere(item.href);
                 return (
                   <Link
                     key={item.href}
@@ -170,8 +157,7 @@ export function Nav() {
                     aria-current={here ? "page" : undefined}
                     tabIndex={open ? undefined : -1}
                     className={[
-                      "text-15 rounded-[var(--radius-input)] px-4 py-3 font-medium",
-                      "transition-colors duration-[var(--t-med)]",
+                      "text-15 rounded-[var(--radius-input)] px-4 py-3 font-medium transition-colors duration-[var(--t-med)]",
                       here ? "bg-ink text-paper" : "hover:bg-sunken text-ink",
                     ].join(" ")}
                   >
@@ -179,12 +165,11 @@ export function Nav() {
                   </Link>
                 );
               })}
-
               {hasRealPhone ? (
                 <a
                   href={phoneHref}
                   tabIndex={open ? undefined : -1}
-                  className="border-line text-15 mt-1 flex items-center gap-2 rounded-[var(--radius-input)] border px-4 py-3 font-medium"
+                  className="text-15 mt-1 flex items-center gap-2 rounded-[var(--radius-input)] bg-[var(--color-sky)] px-4 py-3 font-medium"
                 >
                   <PhoneIcon />
                   {site.contact.phone}
@@ -198,11 +183,33 @@ export function Nav() {
   );
 }
 
-/* --- Icons ------------------------------------------------------------ */
-/* Inline rather than from a package: three icons do not justify a
- * dependency, and these ship as part of the markup with nothing to load.
- * All are decorative — every one sits beside a label or an aria-label — so
- * all are hidden from the accessibility tree. */
+function NavLink({
+  href,
+  here,
+  children,
+}: {
+  href: string;
+  here: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={here ? "page" : undefined}
+      className={[
+        "flex h-9 items-center rounded-[var(--radius-pill)] px-4 text-14 transition-colors duration-[var(--t-med)]",
+        here
+          ? "bg-ink font-medium text-paper"
+          : "hover:bg-sunken text-ink-soft hover:text-ink",
+      ].join(" ")}
+    >
+      {children}
+    </Link>
+  );
+}
+
+/* Inline icons: three do not justify a dependency. All are decorative —
+ * each sits beside a label or carries an aria-label on its control. */
 
 function PhoneIcon() {
   return (
@@ -234,13 +241,7 @@ function WhatsAppIcon() {
   );
 }
 
-/**
- * The menu control.
- *
- * Two bars that rotate into a cross rather than a swap between two icons,
- * so the control reads as one thing changing state. Pure transform, so it
- * costs nothing and cannot shift the bar around it.
- */
+/** Two bars that rotate into a cross: one control changing state. */
 function BurgerIcon({ open }: { open: boolean }) {
   const bar =
     "absolute h-[1.5px] w-4 bg-current transition-transform duration-[var(--t-med)] ease-[var(--ease-out)]";

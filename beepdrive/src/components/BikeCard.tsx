@@ -1,5 +1,10 @@
 import Link from "next/link";
-import { categoryLabel, rupees, type Bike } from "@/lib/fleet";
+import {
+  categoryLabel,
+  rupees,
+  type Availability,
+  type Bike,
+} from "@/lib/fleet";
 
 /**
  * One bike in a grid.
@@ -19,12 +24,24 @@ import { categoryLabel, rupees, type Bike } from "@/lib/fleet";
  * because the admin's uploader made them that way. The cost of the plain tag
  * is no automatic srcset, which is why `sizes` is set by hand below.
  */
-export function BikeCard({ bike }: { bike: Bike }) {
+export function BikeCard({
+  bike,
+  quote,
+  query = "",
+}: {
+  bike: Bike;
+  /** What these dates cost on this bike, when the fleet was searched. */
+  quote?: Availability;
+  /** `?from=…&to=…`, so the bike's page opens on the same dates. */
+  query?: string;
+}) {
   const unlimited = bike.kmPerDayIncluded === null;
+  const href = `/fleet/${bike.slug}${query}`;
+  const soldOut = quote !== undefined && quote.unitsAvailable === 0;
 
   return (
     <article className="lift group border-line hover:border-line-strong flex flex-col overflow-hidden rounded-[var(--radius-card)] border bg-paper">
-      <Link href={`/fleet/${bike.slug}`} className="block">
+      <Link href={href} className="block">
         <div className="bg-sunken relative aspect-[4/3] overflow-hidden">
           {bike.image ? (
             /* eslint-disable-next-line @next/next/no-img-element */
@@ -55,7 +72,7 @@ export function BikeCard({ bike }: { bike: Bike }) {
 
       <div className="flex flex-1 flex-col p-4">
         <h3 className="text-16 font-semibold">
-          <Link href={`/fleet/${bike.slug}`} className="hover:underline">
+          <Link href={href} className="hover:underline">
             {bike.name}
           </Link>
         </h3>
@@ -88,6 +105,27 @@ export function BikeCard({ bike }: { bike: Bike }) {
           </div>
         </dl>
 
+        {quote ? (
+          <p
+            className={`text-13 mt-4 rounded-[0.9rem] px-3 py-2 ${soldOut ? "bg-[var(--color-flag-wash)] text-[var(--color-flag)]" : "bg-[var(--color-beep-wash)] text-ink"}`}
+          >
+            {soldOut ? (
+              "All booked for these dates"
+            ) : (
+              <>
+                <strong className="tnum font-semibold">
+                  {rupees(quote.total)}
+                </strong>{" "}
+                for {quote.days} {quote.days === 1 ? "day" : "days"} ·{" "}
+                <span className="tnum">
+                  {quote.unitsAvailable} of {quote.unitsTotal}
+                </span>{" "}
+                free
+              </>
+            )}
+          </p>
+        ) : null}
+
         <div className="border-line mt-4 flex items-end justify-between gap-3 border-t pt-3.5">
           <p>
             <span className="tnum text-22 font-semibold">
@@ -100,7 +138,7 @@ export function BikeCard({ bike }: { bike: Bike }) {
           </p>
 
           <Link
-            href={`/fleet/${bike.slug}`}
+            href={href}
             className="border-line-strong hover:bg-sunken rounded-[var(--radius-input)] border px-3.5 py-2 text-14 font-medium whitespace-nowrap transition-colors"
           >
             Details

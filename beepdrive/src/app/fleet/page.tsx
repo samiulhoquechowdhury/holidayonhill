@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getFleet, CATEGORIES, rupees } from "@/lib/fleet";
+import {
+  getFleet,
+  getAvailability,
+  CATEGORIES,
+  rupees,
+  type Availability,
+} from "@/lib/fleet";
 import { BikeCard } from "@/components/BikeCard";
 import { PageHead, LoadError } from "@/components/Bits";
+import { SearchForm } from "@/components/SearchForm";
+import { istToday, parseRange, rangeWindow, shortDate } from "@/lib/dates";
 
 export const metadata: Metadata = {
   title: "The fleet",
@@ -27,10 +35,27 @@ export const dynamic = "force-dynamic";
 export default async function FleetPage({
   searchParams,
 }: {
-  searchParams: Promise<{ kind?: string }>;
+  searchParams: Promise<{ kind?: string; from?: string; to?: string }>;
 }) {
   const sp = await searchParams;
-  const result = await getFleet();
+  const today = istToday();
+  const range = parseRange(sp.from, sp.to, today);
+
+  /*
+   * Dates searched: ask the API what is free and what it costs, alongside
+   * the fleet. If the availability call fails the fleet still shows, just
+   * without the quotes — a missing total is better than a missing page.
+   */
+  const [result, avail] = await Promise.all([
+    getFleet(),
+    range
+      ? getAvailability(rangeWindow(range).startsAt, rangeWindow(range).endsAt)
+      : Promise.resolve(null),
+  ]);
+  const quotes = new Map<string, Availability>(
+    avail?.ok ? avail.data.map((a) => [a.slug, a]) : [],
+  );
+  const dateQuery = range ? `from=${range.from}&to=${range.to}` : "";
 
   if (!result.ok) {
     return (
@@ -45,7 +70,20 @@ export default async function FleetPage({
 
   const all = result.data;
   const active = CATEGORIES.find((c) => c.value === sp.kind)?.value ?? null;
-  const bikes = active ? all.filter((b) => b.category === active) : all;
+  const filtered = active ? all.filter((b) => b.category === active) : all;
+  /* Booked-out bikes go to the end rather than away: the customer may
+     move their dates for the one they wanted. */
+  const bikes = range
+    ? [...filtered].sort(
+        (a, b) =>
+          Number(quotes.get(a.slug)?.unitsAvailable === 0) -
+          Number(quotes.get(b.slug)?.unitsAvailable === 0),
+      )
+    : filtered;
+  const kindHref = (kind: string | null) => {
+    const q = [kind ? `kind=${kind}` : "", dateQuery].filter(Boolean).join("&");
+    return q ? `/fleet?${q}` : "/fleet";
+  };
 
   /* Only offer a category that has something in it. */
   const present = CATEGORIES.filter((c) =>
@@ -69,9 +107,48 @@ export default async function FleetPage({
       />
 
       <div className="mx-auto max-w-6xl px-5">
+        <div className="mb-6 rounded-[var(--radius-card)] bg-paper p-3">
+          <SearchForm
+            compact
+            kinds={present.map((c) => c.value)}
+            today={today}
+            defaults={{
+              kind: active ?? undefined,
+              from: range?.from,
+              to: range?.to,
+            }}
+          />
+        </div>
+
+        {range ? (
+          <p className="mb-5 text-14 text-ink-soft">
+            {avail?.ok ? (
+              <>
+                Prices and free bikes for{" "}
+                <strong className="font-medium text-ink">
+                  {shortDate(range.from)}
+                  {range.to !== range.from ? ` – ${shortDate(range.to)}` : ""}
+                </strong>
+                , 9am to 6pm.{" "}
+              </>
+            ) : (
+              <>
+                We could not check availability just now; the bikes below are
+                the full fleet.{" "}
+              </>
+            )}
+            <Link
+              href={active ? `/fleet?kind=${active}` : "/fleet"}
+              className="underline underline-offset-4 hover:text-ink"
+            >
+              Clear dates
+            </Link>
+          </p>
+        ) : null}
+
         <nav aria-label="Filter by kind" className="flex flex-wrap gap-2">
           <Link
-            href="/fleet"
+            href={kindHref(null)}
             aria-current={active === null ? "page" : undefined}
             className={chip(active === null)}
           >
@@ -81,7 +158,7 @@ export default async function FleetPage({
           {present.map((c) => (
             <Link
               key={c.value}
-              href={`/fleet?kind=${c.value}`}
+              href={kindHref(c.value)}
               aria-current={active === c.value ? "page" : undefined}
               className={chip(active === c.value)}
             >
@@ -111,7 +188,12 @@ export default async function FleetPage({
         ) : (
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {bikes.map((bike) => (
-              <BikeCard key={bike.id} bike={bike} />
+              <BikeCard
+                key={bike.id}
+                bike={bike}
+                quote={quotes.get(bike.slug)}
+                query={dateQuery ? `?${dateQuery}` : ""}
+              />
             ))}
           </div>
         )}
@@ -134,7 +216,7 @@ export default async function FleetPage({
 
 function chip(active: boolean): string {
   return [
-    "text-14 rounded-full border px-3.5 py-1.5 font-medium transition-colors",
+    "press text-14 rounded-full border px-3.5 py-1.5 font-medium",
     active
       ? "border-ink bg-ink text-paper"
       : "border-line-strong text-ink-soft hover:bg-sunken hover:text-ink",

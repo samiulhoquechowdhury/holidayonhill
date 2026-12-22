@@ -19,6 +19,15 @@
   --color-ink-faint: oklch(0.62 0.01 250);
 
   --color-paper: oklch(1 0 0);
+  /*
+   * The page itself is not white.
+   *
+   * A warm, faintly green-grey canvas — the layout this site follows does
+   * the same — so that white cards read as objects sitting on something,
+   * and the dark slabs have a colour to be cut out of. On pure white every
+   * card needs a border to exist at all.
+   */
+  --color-canvas: oklch(0.94 0.008 115);
   --color-shell: oklch(0.975 0.004 250);
   --color-sunken: oklch(0.955 0.006 250);
 
@@ -40,20 +49,40 @@
   --color-beep-ink: oklch(0.47 0.14 125);
   --color-beep-wash: oklch(0.96 0.06 125);
 
+  /*
+   * Two supporting colours, for the step numbers and the service tiles.
+   * Neither is ever used for body text on white: ember is for a dot, a
+   * number in a disc, a search button; sky is a tile background that always
+   * carries dark text.
+   */
+  --color-sky: oklch(0.89 0.035 235);
+  --color-ember: oklch(0.64 0.19 38);
+
   /* For a warning that has to be read: the experience note on a big bike. */
   --color-flag: oklch(0.58 0.17 35);
   --color-flag-wash: oklch(0.96 0.03 45);
 
+  /*
+   * Three faces, all self-hosted by next/font at build time — no request to
+   * Google from a visitor's browser.
+   *
+   * Inter for reading. Inter Tight for the display sizes, where Inter's
+   * spacing is too open at 90px. An italic serif for the one or two words
+   * in a headline that carry the stress — the contrast does the emphasis,
+   * so no headline needs bold *and* size *and* colour to make its point.
+   */
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-inter-tight), var(--font-sans);
+  --font-serif: var(--font-instrument), Georgia, serif;
 
-  --radius-card: 0.875rem;
+  --radius-card: 1.5rem;
   --radius-input: 0.625rem;
   /* The hero and the nav are one continuous rounded shape at the top of the
    * page; they share a radius so the nav looks like it is floating *on* the
    * hero rather than near it. */
-  --radius-slab: 1.75rem;
+  --radius-slab: 2rem;
   --radius-pill: 999px;
 
   /*
@@ -158,7 +187,7 @@ html {
 }
 
 body {
-  background: var(--color-paper);
+  background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -306,4 +335,38 @@ body {
   box-shadow:
     0 1px 2px rgb(16 20 26 / 0.05),
     0 10px 30px -12px rgb(16 20 26 / 0.22);
+}
+
+/* ===================================================================== */
+/* Display type                                                          */
+/* ===================================================================== */
+
+/*
+ * The headline voice. Tight, because a display face at this size with
+ * default tracking reads as a row of separate letters.
+ */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+}
+
+/* The stressed word inside a display headline. */
+@utility accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+/* The small uppercase label above a section heading, with its dot. */
+@utility eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }

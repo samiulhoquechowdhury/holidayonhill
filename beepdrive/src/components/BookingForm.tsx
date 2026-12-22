@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
+import { istToday } from "@/lib/dates";
 import { useFormStatus } from "react-dom";
 import { bookRental, type BookResult } from "@/app/book-actions";
 import { rupees, type Bike } from "@/lib/fleet";
@@ -28,7 +29,14 @@ import { site } from "@/config/site";
  * Without a bundle somebody still books and still sees an error, as a
  * reloaded page — they just do not see the running total.
  */
-export function BookingForm({ bike }: { bike: Bike }) {
+export function BookingForm({
+  bike,
+  initial,
+}: {
+  bike: Bike;
+  /** Dates carried over from a search, already checked by `parseRange`. */
+  initial?: { from: string; to: string } | null;
+}) {
   const [state, formAction] = useActionState<BookResult, FormData>(
     bookRental,
     null,
@@ -44,9 +52,9 @@ export function BookingForm({ bike }: { bike: Bike }) {
    * date gives the same answer on both sides, so hydration still matches.
    */
   const today = istToday();
-  const [startDate, setStartDate] = useState(today);
+  const [startDate, setStartDate] = useState(initial?.from ?? today);
   const [startTime, setStartTime] = useState("09:00");
-  const [endDate, setEndDate] = useState(today);
+  const [endDate, setEndDate] = useState(initial?.to ?? today);
   const [endTime, setEndTime] = useState("18:00");
 
   /*
@@ -317,11 +325,6 @@ function Field({
       ) : null}
     </div>
   );
-}
-
-/** The current date in India, as `YYYY-MM-DD`. */
-function istToday(): string {
-  return new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
 }
 
 /**

@@ -1,193 +1,150 @@
 import Link from "next/link";
-import { rupees, type Bike } from "@/lib/fleet";
+import { rupees } from "@/lib/fleet";
+import type { FleetFacts } from "@/lib/fleet-facts";
 import { site } from "@/config/site";
+import { ArrowDisc, WRAP } from "@/components/home/Parts";
 
 /**
- * The inset slab at the top of the homepage.
+ * The homepage hero: an inset slab with the navigation floating on it.
  *
- * ## Why it is a rounded card and not a full-bleed band
+ * ## Why it pulls up under the nav
  *
- * Insetting it leaves a margin of page around the dark block, which does
- * two things: it makes the floating nav above it read as floating — there
- * is something for it to float over — and it stops the hero from looking
- * like a browser chrome bar on a laptop, which a full-bleed dark strip at
- * this height always does.
+ * `-mt-16` is the nav's height exactly — every nav pill is `h-12` inside an
+ * `h-16 pt-4` header, fixed classes rather than content — so the slab
+ * starts at the top of the window and the pills sit on the photograph. The
+ * top padding then clears them. Change the nav's height and this number has
+ * to change with it; that is the one coupling, and it is written down here
+ * and in Nav.tsx.
  *
- * ## Why there may be no photograph
+ * ## The photograph
  *
- * A hero photograph here would have to be a stock motorcycle, and a stock
- * motorcycle is not one of these bikes. So instead of shipping a picture of
- * a machine the business does not own, the slab is typographic by default
- * and picks up a *real* photograph the moment one exists: `image` is the
- * hero shot of the featured bike, uploaded through the same admin media
- * library the rest of the catalogue uses. Nothing new to wire, no file to
- * remember to replace, and the fallback is a deliberate design rather than
- * a gap where an image should be.
+ * The featured bike's own hero shot from the admin. None uploaded, and the
+ * slab is near-black with a lime glow rather than a stock motorcycle that is
+ * not one of these bikes.
  *
- * ## Why the figures are read rather than written
+ * ## The chips
  *
- * The reference sites put "4.9★ Google rating" and "23+ cars" in this
- * position. Both are claims. The chips here are arithmetic on the fleet
- * that is actually in the database — if a bike is added or a price changes,
- * they change, and they cannot drift into being untrue.
+ * Arithmetic on the fleet, from `fleetFacts`. The layout this follows puts a
+ * Google rating there; this business does not have one yet, and a rating
+ * nobody gave is the claim most likely to be checked.
  */
 export function Hero({
-  fleet,
+  facts,
   image,
   imageAlt,
 }: {
-  fleet: Bike[];
+  facts: FleetFacts;
   image: string | null;
   imageAlt: string;
 }) {
-  const cheapest = fleet.length
-    ? Math.min(...fleet.map((b) => b.pricePerDay))
-    : null;
-  const machines = fleet.reduce((n, b) => n + b.unitsTotal, 0);
-
   const chips = [
-    machines > 0
-      ? { k: `${machines}`, v: machines === 1 ? "machine" : "machines" }
+    facts.models > 0
+      ? { k: `${facts.models}`, v: facts.models === 1 ? "Model" : "Models" }
       : null,
-    cheapest !== null ? { k: rupees(cheapest), v: "a day, from" } : null,
-    { k: "4 hrs", v: "shortest hire" },
+    facts.cheapest
+      ? { k: rupees(facts.cheapest.pricePerDay), v: "A day, from" }
+      : null,
+    { k: "4 hrs", v: "Shortest hire" },
   ].filter((c): c is { k: string; v: string } => c !== null);
 
   return (
-    <section className="px-3 pt-3 sm:px-5 sm:pt-4">
-      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[var(--radius-slab)] bg-ink">
-        {/* The photograph, when the office has uploaded one. */}
+    <section className={`${WRAP} -mt-16`}>
+      <div className="relative isolate overflow-hidden rounded-[var(--radius-slab)] bg-ink">
         {image ? (
-          /* eslint-disable-next-line @next/next/no-img-element -- served
-             from the API's volume through the /media rewrite, so Next's
-             optimiser would have to round-trip it for no benefit. */
-          <img
-            src={image}
-            alt={imageAlt}
-            className="absolute inset-0 size-full object-cover opacity-55"
-          />
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- served
+                from the API volume through the /media rewrite. */}
+            <img
+              src={image}
+              alt={imageAlt}
+              className="absolute inset-0 -z-10 size-full object-cover"
+            />
+            {/* Darkest bottom-left, where the words are. */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 -z-10 bg-linear-to-tr from-ink/95 via-ink/55 to-ink/10"
+            />
+          </>
         ) : (
-          /*
-           * No photograph: a lime glow bled off the top-right corner, so
-           * the slab has somewhere for the eye to go. Pure gradient — no
-           * request, nothing to fail, and it cannot be the wrong bike.
-           */
           <div
             aria-hidden="true"
-            className="absolute inset-0 opacity-[0.22]"
+            className="absolute inset-0 -z-10"
             style={{
-              background:
-                "radial-gradient(60rem 30rem at 85% -10%, var(--color-beep), transparent 60%)",
+              background: [
+                "radial-gradient(55rem 32rem at 88% -8%, color-mix(in oklab, var(--color-beep) 32%, transparent), transparent 62%)",
+                "radial-gradient(40rem 26rem at -10% 110%, color-mix(in oklab, var(--color-ember) 14%, transparent), transparent 60%)",
+              ].join(", "),
             }}
           />
         )}
 
-        {/*
-          The scrim, over a photograph only.
+        <div className="relative flex min-h-[44rem] flex-col px-6 pt-28 pb-8 sm:px-12 sm:pb-12 lg:min-h-[48.5rem] lg:px-16 lg:pt-32 lg:pb-14">
+          {/* Chips — top right, as in the reference; a row on a phone. */}
+          {chips.length > 0 ? (
+            <dl className="order-last mt-10 flex flex-wrap gap-2 lg:absolute lg:top-28 lg:right-8 lg:order-none lg:mt-0 lg:w-28 lg:flex-col">
+              {chips.map((chip, i) => (
+                <div
+                  key={chip.v}
+                  className="rise rounded-[1rem] bg-paper/80 px-4 py-3 backdrop-blur-md"
+                  style={{ animationDelay: `${300 + i * 80}ms` }}
+                >
+                  <dt className="tnum text-18 font-semibold text-ink">
+                    {chip.k}
+                  </dt>
+                  <dd className="text-12 text-ink-soft">{chip.v}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
 
-          Darkest on the left where the words are, thinning to the right
-          where the bike would be — the same arrangement as the reference,
-          where the car carries the right half and the headline owns the
-          left. Without a photograph the slab is already near-black and
-          needs no scrim; laying one over the lime glow would hide the only
-          thing there to see.
-        */}
-        {image ? (
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-linear-to-r from-ink via-ink/80 to-ink/30"
-          />
-        ) : null}
+          <div className="mt-auto">
+            <p className="rise eyebrow text-paper/80">
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-[var(--color-ember)]"
+              />
+              Self-drive bike rental in {site.city}, {site.state}
+            </p>
 
-        <div className="relative px-6 py-16 sm:px-12 sm:py-24 lg:px-16 lg:py-28">
-          <p className="rise flex items-center gap-2.5 text-12 font-medium tracking-[0.14em] text-paper/70 uppercase">
-            <span
-              aria-hidden="true"
-              className="size-1.5 rounded-full bg-[var(--color-beep)]"
-            />
-            Self-drive two-wheelers in {site.city}, {site.state}
-          </p>
-
-          <h1
-            className="rise text-56 sm:text-72 lg:text-96 mt-6 max-w-[14ch] font-semibold text-balance text-paper"
-            style={{ animationDelay: "80ms" }}
-          >
-            Ride the
-            <br />
-            Northeast
-          </h1>
-
-          <div className="mt-8 flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
-            <div className="rise max-w-md" style={{ animationDelay: "160ms" }}>
-              <p className="text-16 text-paper/70 sm:text-18">
-                Scooters, commuters and Royal Enfields, by the day or by the
-                month. Delivered to your door, your hotel or Guwahati airport.
+            <div className="mt-5 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+              <h1
+                className="rise display text-[clamp(3.6rem,10.5vw,9.5rem)] text-paper"
+                style={{ animationDelay: "80ms" }}
+              >
+                Ride the
+                <br />
+                Northeast
+              </h1>
+              <p
+                className="rise max-w-[24rem] text-18 leading-snug text-paper/85 lg:mb-6 lg:text-[1.375rem]"
+                style={{ animationDelay: "160ms" }}
+              >
+                Scooters, commuters and Royal Enfields, delivered to your door
+                or Guwahati airport.
               </p>
-
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link
-                  href="/fleet"
-                  className="press group text-15 inline-flex items-center gap-3 rounded-[var(--radius-pill)] bg-paper py-2 pr-2 pl-6 font-medium text-ink hover:opacity-90"
-                >
-                  Book your ride
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex size-9 items-center justify-center rounded-full bg-[var(--color-beep)] transition-transform duration-[var(--t-med)] ease-[var(--ease-spring)] group-hover:rotate-45"
-                  >
-                    <ArrowIcon />
-                  </span>
-                </Link>
-
-                <Link
-                  href="/how-it-works"
-                  className="press text-15 inline-flex items-center rounded-[var(--radius-pill)] border border-paper/25 px-6 py-3.5 font-medium text-paper hover:bg-paper/10"
-                >
-                  How it works
-                </Link>
-              </div>
             </div>
 
-            {/*
-              The chips. A row that wraps on a phone and a column on a wide
-              screen, which is where the reference puts them — stacked
-              against the right edge, clear of the headline.
-            */}
-            {chips.length > 0 ? (
-              <dl className="flex flex-wrap gap-2.5 lg:flex-col lg:items-end">
-                {chips.map((chip, i) => (
-                  <div
-                    key={chip.v}
-                    className="rise rounded-[var(--radius-input)] border border-paper/15 bg-paper/10 px-4 py-2.5 backdrop-blur-sm"
-                    style={{ animationDelay: `${240 + i * 70}ms` }}
-                  >
-                    <dt className="tnum text-18 font-semibold text-paper">
-                      {chip.k}
-                    </dt>
-                    <dd className="text-12 text-paper/60">{chip.v}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : null}
+            <div
+              className="rise mt-9 flex flex-wrap gap-3"
+              style={{ animationDelay: "220ms" }}
+            >
+              <Link
+                href="/fleet"
+                className="press group inline-flex h-16 items-center gap-4 rounded-[var(--radius-pill)] bg-paper pr-2 pl-7 text-18 font-medium text-ink"
+              >
+                Book your ride
+                <ArrowDisc className="size-12" />
+              </Link>
+              <Link
+                href="/fleet"
+                className="press inline-flex h-16 items-center rounded-[var(--radius-pill)] bg-paper/15 px-7 text-18 font-medium text-paper backdrop-blur-md hover:bg-paper/25"
+              >
+                Explore fleet
+              </Link>
+            </div>
           </div>
         </div>
       </div>
     </section>
-  );
-}
-
-function ArrowIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="size-4 text-ink"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M7 17 17 7M9 7h8v8" />
-    </svg>
   );
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBike, categoryLabel, rupees } from "@/lib/fleet";
 import { BookingForm } from "@/components/BookingForm";
+import { parseRange } from "@/lib/dates";
 import { site } from "@/config/site";
 
 export const dynamic = "force-dynamic";
@@ -41,10 +42,15 @@ export async function generateMetadata({
  */
 export default async function BikePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ from?: string; to?: string }>;
 }) {
   const { slug } = await params;
+  const sp = await searchParams;
+  /* Dates carried from the fleet search, so they are not asked twice. */
+  const range = parseRange(sp.from, sp.to);
   const result = await getBike(slug);
 
   /*
@@ -249,7 +255,7 @@ export default async function BikePage({
 
             <hr className="border-line my-5" />
 
-            <BookingForm bike={bike} />
+            <BookingForm bike={bike} initial={range} />
 
             <hr className="border-line my-5" />
 

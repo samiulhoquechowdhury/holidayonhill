@@ -1,8 +1,33 @@
 import type { Metadata } from "next";
+import { Inter, Inter_Tight, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { Footer } from "@/components/Chrome";
 import { Nav } from "@/components/Nav";
 import { site } from "@/config/site";
+
+/*
+ * Self-hosted at build time. `swap` so text paints in the fallback at once
+ * rather than staying invisible while the face loads — on a slow connection
+ * the difference is a page you can read versus a page of gaps.
+ */
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+const interTight = Inter_Tight({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-inter-tight",
+  display: "swap",
+});
+const instrument = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: "italic",
+  variable: "--font-instrument",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -33,7 +58,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en-IN">
+    <html
+      lang="en-IN"
+      className={`${inter.variable} ${interTight.variable} ${instrument.variable}`}
+    >
       <body>
         <a
           href="#main"
