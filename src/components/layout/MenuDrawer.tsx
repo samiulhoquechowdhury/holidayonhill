@@ -11,6 +11,7 @@ import { OutboundLink } from "@/components/primitives/OutboundLink";
 import { BEEPDRIVE_URL } from "@/config/external";
 import { EASE, DUR_MICRO } from "@/lib/motion";
 import { whatsappHref } from "@/config/site";
+import { useSessionUser } from "@/components/account/useSessionUser";
 
 /** Everything focusable inside the panel, in document order. */
 const FOCUSABLE =
@@ -39,6 +40,7 @@ export function MenuDrawer({
   /** Editable site copy, handed down from the root layout. */
   contact: { email: string; phone: string; whatsapp: string; address: string };
 }) {
+  const user = useSessionUser();
   const panelRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
 
@@ -180,22 +182,27 @@ export function MenuDrawer({
                       </Link>
                     </li>
                   ))}
-                  <li>
-                    <Link
-                      href="/account/bookings"
-                      className="flex min-h-11 items-center text-16 text-ink-soft transition-colors duration-[var(--dur-micro)] hover:text-ink"
-                    >
-                      My bookings
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/account/permits"
-                      className="flex min-h-11 items-center text-16 text-ink-soft transition-colors duration-[var(--dur-micro)] hover:text-ink"
-                    >
-                      My permits
-                    </Link>
-                  </li>
+                  {(user
+                    ? [
+                        { href: "/account", label: "Your account" },
+                        { href: "/account/bookings", label: "My bookings" },
+                      ]
+                    : user === null
+                      ? [
+                          { href: "/sign-in", label: "Sign in" },
+                          { href: "/register", label: "Create an account" },
+                        ]
+                      : []
+                  ).map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className="flex min-h-11 items-center text-16 text-ink-soft transition-colors duration-[var(--dur-micro)] hover:text-ink"
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
 
                 {/* Rentals live on beepdrive.com. Given a real card rather than a

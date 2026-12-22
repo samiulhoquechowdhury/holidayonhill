@@ -1,5 +1,10 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { currentTraveller } from "@/app/(account)/auth-actions";
+import {
+  AccountSidebar,
+  MobileSignOut,
+} from "@/components/account/AccountSidebar";
 
 /**
  * The gate in front of every account screen.
@@ -49,5 +54,22 @@ export default async function AccountLayout({
     redirect(`/sign-in?redirectTo=${encodeURIComponent("/account")}`);
   }
 
-  return <>{children}</>;
+  /* From the database, so a name just edited under "Your details" shows
+     at once rather than after the session token refreshes. */
+  const me = await currentTraveller();
+
+  return (
+    <div className="u-container-wide pt-[calc(var(--header-h)+2.5rem)] pb-24 lg:pt-[calc(var(--header-h)+3.5rem)]">
+      <div className="grid gap-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-16">
+        <AccountSidebar
+          name={me?.name || session.user.name || null}
+          email={me?.email ?? session.user.email ?? ""}
+        />
+        <div className="min-w-0">
+          {children}
+          <MobileSignOut />
+        </div>
+      </div>
+    </div>
+  );
 }
