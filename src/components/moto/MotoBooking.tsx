@@ -2,10 +2,14 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Reveal } from "@/components/layout/Reveal";
-import { MotoCard } from "@/components/cards/ResultCard";
+import { Media } from "@/components/primitives/Media";
+import { MotoTile } from "@/components/moto/MotoTile";
+import { MotoItinerary } from "@/components/moto/MotoItinerary";
+import { BookingReceipt } from "@/components/booking/BookingReceipt";
+import { regionColour } from "@/config/palette";
+import { getDestinationName } from "@/content/destinations";
 import { AvailabilityCalendar } from "@/components/booking/AvailabilityCalendar";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
-import { Chip } from "@/components/primitives/Chip";
 import { LuxeButton } from "@/components/primitives/LuxeButton";
 import { Button } from "@/components/primitives/Button";
 import { Field, TextInput, TextArea } from "@/components/primitives/Field";
@@ -148,20 +152,34 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
   /* ---- Sent ------------------------------------------------------- */
   if (sent && tour && departure) {
     return (
-      <div className="max-w-xl">
-        <Chip tone="sage">Request sent</Chip>
-        <h2 className="mt-6 text-36">We have it.</h2>
-        <p className="mt-5 text-18 text-ink-soft">
-          {tour.title}, leaving {formatMedium(departure.date)}, for {riders}{" "}
-          {riders === 1 ? "rider" : "riders"}
-          {pillions > 0 ? ` and ${pillions} pillion` : ""}. We will confirm
-          seats and bike allocation in writing, usually the same day.
-        </p>
-        <p className="mt-4 text-16 text-ink-soft">
-          Nothing is payable yet, and nothing is held until we have written
-          back.
-        </p>
-      </div>
+      <BookingReceipt
+        title="You're on the list."
+        intro={`We will confirm your seats on ${tour.title} and send the price in writing, usually the same day.`}
+        item={tour.title}
+        itemNote={`${tour.days} days · ${tour.distanceKm.toLocaleString("en-IN")} km · guided, with a support truck`}
+        lines={[
+          { label: "Departs", value: formatMedium(departure.date) },
+          { label: "Returns", value: formatMedium(departure.endDate) },
+          { label: "Riders", value: String(riders) },
+          ...(pillions > 0
+            ? [{ label: "Pillions", value: String(pillions) }]
+            : []),
+          { label: "Starts in", value: tour.startsAt },
+        ]}
+        traveller={lead}
+        dueNow="₹0"
+        footnote="A request, not yet a confirmed booking. Seats are held once we have written back, and nothing is payable until you accept the price."
+        accountHref="/account"
+        onDone={() => {
+          setSent(false);
+          setSlug(undefined);
+          setDate(undefined);
+          setNotes("");
+          go("pick");
+        }}
+        doneLabel="Back to the expeditions"
+        className="py-6"
+      />
     );
   }
 
@@ -171,16 +189,22 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
     <div className="min-w-0">
       {/* ---- The rail ------------------------------------------------ */}
       {step !== "pick" ? (
-        <ol className="mb-10 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <ol className="mb-10 flex scrollbar-none items-center gap-1.5 overflow-x-auto pb-1">
           {STEPS.map((s, i) => {
             const done = i < index;
             const here = i === index;
             return (
-              <li key={s.id} className="flex items-center gap-3">
+              <li key={s.id} className="flex shrink-0 items-center gap-1.5">
                 {i > 0 ? (
-                  <span aria-hidden="true" className="text-ink-faint">
-                    ·
-                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "h-px w-5 sm:w-8",
+                      done || here
+                        ? "bg-ink"
+                        : "bg-[var(--ink-hairline-strong)]",
+                    )}
+                  />
                 ) : null}
                 <button
                   type="button"
@@ -190,14 +214,26 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
                   onClick={() => done && go(s.id)}
                   aria-current={here ? "step" : undefined}
                   className={cn(
-                    "u-label transition-colors",
+                    "u-label flex min-h-10 items-center gap-2 rounded-full border px-3.5 transition-colors duration-[var(--dur-micro)] ease-brand",
                     here
-                      ? "text-ink"
+                      ? "border-ink bg-ink text-paper"
                       : done
-                        ? "text-ink-faint underline underline-offset-4 hover:text-ink"
-                        : "text-ink-faint/60",
+                        ? "cursor-pointer border-[var(--ink-hairline-strong)] text-ink hover:border-ink"
+                        : "border-[var(--ink-hairline)] text-ink-faint",
                   )}
                 >
+                  <span
+                    className={cn(
+                      "u-num grid size-5 place-items-center rounded-full text-12",
+                      here
+                        ? "bg-paper text-ink"
+                        : done
+                          ? "bg-ink text-paper"
+                          : "bg-shell",
+                    )}
+                  >
+                    {done ? "✓" : i + 1}
+                  </span>
                   {s.label}
                 </button>
               </li>
@@ -220,7 +256,7 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
             {tours.length} routes, each on fixed departures with a support
             vehicle. Pick one and the next step shows when it runs.
           </p>
-          <ul className="mt-10 grid gap-x-8 gap-y-16 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
             {tours.map((t, i) => (
               <li key={t.slug}>
                 <Reveal delay={Math.min(i, 5) * 0.04}>
@@ -287,11 +323,7 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
                       });
                     }}
                   >
-                    <MotoCard
-                      tour={t}
-                      priority={i < 3}
-                      sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 400px"
-                    />
+                    <MotoTile tour={t} priority={i < 4} />
                   </div>
                 </Reveal>
               </li>
@@ -300,249 +332,265 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
         </>
       ) : null}
 
-      {/* ---- 2. Dates ------------------------------------------------ */}
-      {step === "dates" && tour ? (
-        <>
-          <Eyebrow rule>{tour.title}</Eyebrow>
-          <h2
-            ref={headingRef}
-            tabIndex={-1}
-            className="mt-6 text-28 outline-none lg:text-36"
-          >
-            When would you like to ride?
-          </h2>
-          <p className="mt-4 max-w-xl text-16 text-ink-soft">
-            {tour.days} days, {tour.nights} nights, {tour.distanceKm} km. These
-            run as fixed group departures, so the dates below are the ones that
-            exist — the length is not something to choose.
-          </p>
+      {step !== "pick" && tour ? (
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="min-w-0">
+            {/* ---- 2. Dates ------------------------------------------------ */}
+            {step === "dates" && tour ? (
+              <>
+                <Eyebrow rule>{tour.title}</Eyebrow>
+                <h2
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="mt-6 text-28 outline-none lg:text-36"
+                >
+                  When would you like to ride?
+                </h2>
+                <p className="mt-4 max-w-xl text-16 text-ink-soft">
+                  {tour.days} days, {tour.nights} nights, {tour.distanceKm} km.
+                  These run as fixed group departures, so the dates below are
+                  the ones that exist — the length is not something to choose.
+                </p>
 
-          <AvailabilityCalendar
-            departures={tour.departures}
-            selected={date}
-            onSelect={setDate}
-            name={`departure-${tour.slug}`}
-            /* Expeditions are quoted on reply; see the note at step three. */
-            showPrices={false}
-            className="mt-8"
-          />
+                <AvailabilityCalendar
+                  departures={tour.departures}
+                  selected={date}
+                  onSelect={setDate}
+                  name={`departure-${tour.slug}`}
+                  /* Expeditions are quoted on reply; see the note at step three. */
+                  showPrices={false}
+                  className="mt-8"
+                />
 
-          <Actions
-            onBack={() => go("pick")}
-            backLabel="Change expedition"
-            onNext={() => go("riders")}
-            nextLabel="Continue"
-            disabled={!departure}
-            hint={departure ? undefined : "Pick a departure to carry on"}
-          />
-        </>
-      ) : null}
+                <Actions
+                  onBack={() => go("pick")}
+                  backLabel="Change expedition"
+                  onNext={() => go("riders")}
+                  nextLabel="Continue"
+                  disabled={!departure}
+                  hint={departure ? undefined : "Pick a departure to carry on"}
+                />
+              </>
+            ) : null}
 
-      {/* ---- 3. Riders ----------------------------------------------- */}
-      {step === "riders" && tour && departure ? (
-        <>
-          <Eyebrow rule>
-            {tour.title} · {formatMedium(departure.date)}
-          </Eyebrow>
-          <h2
-            ref={headingRef}
-            tabIndex={-1}
-            className="mt-6 text-28 outline-none lg:text-36"
-          >
-            How many of you?
-          </h2>
-          <p className="mt-4 max-w-xl text-16 text-ink-soft">
-            {departure.seatsLeft} of {tour.groupSizeMax} places left on this
-            departure. A pillion rides behind someone rather than taking a bike
-            of their own, which is why the rate differs.
-          </p>
+            {/* ---- 3. Riders ----------------------------------------------- */}
+            {step === "riders" && tour && departure ? (
+              <>
+                <Eyebrow rule>
+                  {tour.title} · {formatMedium(departure.date)}
+                </Eyebrow>
+                <h2
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="mt-6 text-28 outline-none lg:text-36"
+                >
+                  How many of you?
+                </h2>
+                <p className="mt-4 max-w-xl text-16 text-ink-soft">
+                  {departure.seatsLeft} of {tour.groupSizeMax} places left on
+                  this departure. A pillion rides behind someone rather than
+                  taking a bike of their own, which is why the rate differs.
+                </p>
 
-          <div className="mt-8 grid max-w-xl gap-5 sm:grid-cols-2">
-            <Counter
-              label="Riders"
-              hint="one bike each"
-              value={riders}
-              min={1}
-              max={departure.seatsLeft}
-              onChange={setRiders}
-            />
-            <Counter
-              label="Pillions"
-              hint="riding behind"
-              value={pillions}
-              min={0}
-              max={Math.max(0, departure.seatsLeft - riders)}
-              onChange={setPillions}
-            />
-          </div>
+                <div className="mt-8 grid max-w-xl gap-5 sm:grid-cols-2">
+                  <Counter
+                    label="Riders"
+                    hint="one bike each"
+                    value={riders}
+                    min={1}
+                    max={departure.seatsLeft}
+                    onChange={setRiders}
+                  />
+                  <Counter
+                    label="Pillions"
+                    hint="riding behind"
+                    value={pillions}
+                    min={0}
+                    max={Math.max(0, departure.seatsLeft - riders)}
+                    onChange={setPillions}
+                  />
+                </div>
 
-          {/*
-           * No total.
-           *
-           * An expedition is quoted, not priced off a table: the bike, the
-           * pillion places, the permits and how far the support truck has to
-           * come all move it. A figure here would be a promise made before
-           * anybody had read the request, and the office would then have to
-           * take it back. The reply carries the price.
-           */}
-          <p className="mt-8 border-t border-[var(--ink-hairline)] pt-6 text-16 text-ink-soft">
-            We will send a price with your dates confirmed — it depends on the
-            bike you ride and how many of you are coming.
-          </p>
+                {/*
+                 * No total.
+                 *
+                 * An expedition is quoted, not priced off a table: the bike, the
+                 * pillion places, the permits and how far the support truck has to
+                 * come all move it. A figure here would be a promise made before
+                 * anybody had read the request, and the office would then have to
+                 * take it back. The reply carries the price.
+                 */}
+                <p className="mt-8 border-t border-[var(--ink-hairline)] pt-6 text-16 text-ink-soft">
+                  We will send a price with your dates confirmed — it depends on
+                  the bike you ride and how many of you are coming.
+                </p>
 
-          <Actions
-            onBack={() => go("dates")}
-            backLabel="Change dates"
-            onNext={() => go("itinerary")}
-            nextLabel="See the itinerary"
-          />
-        </>
-      ) : null}
+                <Actions
+                  onBack={() => go("dates")}
+                  backLabel="Change dates"
+                  onNext={() => go("itinerary")}
+                  nextLabel="See the itinerary"
+                />
+              </>
+            ) : null}
 
-      {/* ---- 4. Itinerary -------------------------------------------- */}
-      {step === "itinerary" && tour && departure ? (
-        <>
-          <Eyebrow rule>
-            {formatMedium(departure.date)} – {formatMedium(departure.endDate)}
-          </Eyebrow>
-          <h2
-            ref={headingRef}
-            tabIndex={-1}
-            className="mt-6 text-28 outline-none lg:text-36"
-          >
-            Your {tour.days} days
-          </h2>
-          <p className="mt-4 max-w-xl text-16 text-ink-soft">
-            This is {tour.title} on the dates you picked. The route is fixed —
-            it is a group expedition — but the days below are the real ones.
-          </p>
+            {/* ---- 4. Itinerary -------------------------------------------- */}
+            {step === "itinerary" && tour && departure ? (
+              <>
+                <Eyebrow rule>
+                  {formatMedium(departure.date)} –{" "}
+                  {formatMedium(departure.endDate)}
+                </Eyebrow>
+                <h2
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="mt-6 text-28 outline-none lg:text-36"
+                >
+                  Your {tour.days} days
+                </h2>
+                <p className="mt-4 max-w-xl text-16 text-ink-soft">
+                  This is {tour.title} on the dates you picked. The route is
+                  fixed — it is a group expedition — but the days below are the
+                  real ones.
+                </p>
 
-          <ol className="mt-10 flex flex-col gap-3">
-            {dated.map((day) => (
-              <li
-                key={day.day}
-                className="rounded-[var(--radius-card)] border border-[var(--ink-hairline)] bg-paper p-5"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1">
-                  <h3 className="text-18">
-                    <span className="u-num text-ink-faint">Day {day.day}</span>{" "}
-                    · {day.title}
-                  </h3>
-                  <p className="u-num u-label text-ink-faint">
-                    {formatMedium(day.date)}
+                <div className="mt-10">
+                  <MotoItinerary
+                    days={dated}
+                    colour={regionColour(tour.region).surface}
+                  />
+                </div>
+
+                <Actions
+                  onBack={() => go("riders")}
+                  backLabel="Change riders"
+                  onNext={() => go("confirm")}
+                  nextLabel="Book this"
+                />
+              </>
+            ) : null}
+
+            {/* ---- 5. Confirm ---------------------------------------------- */}
+            {step === "confirm" && tour && departure ? (
+              <>
+                <Eyebrow rule>Confirm</Eyebrow>
+                <h2
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="mt-6 text-28 outline-none lg:text-36"
+                >
+                  Where do we write back?
+                </h2>
+
+                <div className="mt-8 max-w-xl rounded-[var(--radius-card)] bg-shell p-6">
+                  <p className="text-18">{tour.title}</p>
+                  <p className="u-label mt-2 text-ink-faint">
+                    {formatMedium(departure.date)} –{" "}
+                    {formatMedium(departure.endDate)} · {tour.days} days ·{" "}
+                    {riders} {riders === 1 ? "rider" : "riders"}
+                    {pillions > 0 ? `, ${pillions} pillion` : ""}
+                  </p>
+                  <p className="mt-4 border-t border-[var(--ink-hairline)] pt-4 text-14 text-ink-soft">
+                    We will reply with a price for these dates.
                   </p>
                 </div>
-                <p className="mt-3 max-w-prose text-16 text-ink-soft">
-                  {day.summary}
-                </p>
-                <p className="u-label mt-3 flex flex-wrap gap-x-4 gap-y-1 text-ink-faint">
-                  {day.distanceKm ? <span>{day.distanceKm} km</span> : null}
-                  {day.altitude ? <span>{day.altitude} m</span> : null}
-                  <span>
-                    {day.stay ? `Night: ${day.stay}` : "You fly home"}
-                  </span>
-                </p>
-              </li>
-            ))}
-          </ol>
 
-          <Actions
-            onBack={() => go("riders")}
-            backLabel="Change riders"
-            onNext={() => go("confirm")}
-            nextLabel="Book this"
-          />
-        </>
-      ) : null}
+                <div className="mt-8 flex max-w-xl flex-col gap-5">
+                  <Field
+                    id="moto-name"
+                    label="Name"
+                    required
+                    error={errors.name}
+                  >
+                    <TextInput
+                      id="moto-name"
+                      autoComplete="name"
+                      value={lead.name}
+                      error={errors.name}
+                      onChange={(e) =>
+                        setLead({ ...lead, name: e.target.value })
+                      }
+                    />
+                  </Field>
+                  <Field
+                    id="moto-email"
+                    label="Email"
+                    required
+                    error={errors.email}
+                  >
+                    <TextInput
+                      id="moto-email"
+                      type="email"
+                      autoComplete="email"
+                      value={lead.email}
+                      error={errors.email}
+                      onChange={(e) =>
+                        setLead({ ...lead, email: e.target.value })
+                      }
+                    />
+                  </Field>
+                  <Field
+                    id="moto-phone"
+                    label="Mobile"
+                    required
+                    error={errors.phone}
+                  >
+                    <TextInput
+                      id="moto-phone"
+                      type="tel"
+                      autoComplete="tel"
+                      value={lead.phone}
+                      error={errors.phone}
+                      onChange={(e) =>
+                        setLead({ ...lead, phone: e.target.value })
+                      }
+                    />
+                  </Field>
+                  <Field
+                    id="moto-notes"
+                    label="Anything we should know"
+                    hint="Riding experience, bike preference, who you are travelling with."
+                  >
+                    <TextArea
+                      id="moto-notes"
+                      hasHint
+                      rows={4}
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                    />
+                  </Field>
+                </div>
 
-      {/* ---- 5. Confirm ---------------------------------------------- */}
-      {step === "confirm" && tour && departure ? (
-        <>
-          <Eyebrow rule>Confirm</Eyebrow>
-          <h2
-            ref={headingRef}
-            tabIndex={-1}
-            className="mt-6 text-28 outline-none lg:text-36"
-          >
-            Where do we write back?
-          </h2>
+                {failed ? (
+                  <p
+                    role="alert"
+                    className="mt-6 max-w-xl rounded-[var(--radius-input)] border border-ember px-4 py-3 text-16 text-ember-ink"
+                  >
+                    That did not send, and your request has not reached us.
+                    Nothing on this page is lost — try again in a moment, or
+                    call us.
+                  </p>
+                ) : null}
 
-          <div className="mt-8 max-w-xl rounded-[var(--radius-card)] bg-shell p-6">
-            <p className="text-18">{tour.title}</p>
-            <p className="u-label mt-2 text-ink-faint">
-              {formatMedium(departure.date)} – {formatMedium(departure.endDate)}{" "}
-              · {tour.days} days · {riders} {riders === 1 ? "rider" : "riders"}
-              {pillions > 0 ? `, ${pillions} pillion` : ""}
-            </p>
-            <p className="mt-4 border-t border-[var(--ink-hairline)] pt-4 text-14 text-ink-soft">
-              We will reply with a price for these dates.
-            </p>
+                <Actions
+                  onBack={() => go("itinerary")}
+                  backLabel="Back to the itinerary"
+                  onNext={submit}
+                  nextLabel={sending ? "Sending…" : "Send booking request"}
+                  disabled={sending}
+                  hint="Nothing is payable now. We confirm seats in writing first."
+                />
+              </>
+            ) : null}
           </div>
-
-          <div className="mt-8 flex max-w-xl flex-col gap-5">
-            <Field id="moto-name" label="Name" required error={errors.name}>
-              <TextInput
-                id="moto-name"
-                autoComplete="name"
-                value={lead.name}
-                error={errors.name}
-                onChange={(e) => setLead({ ...lead, name: e.target.value })}
-              />
-            </Field>
-            <Field id="moto-email" label="Email" required error={errors.email}>
-              <TextInput
-                id="moto-email"
-                type="email"
-                autoComplete="email"
-                value={lead.email}
-                error={errors.email}
-                onChange={(e) => setLead({ ...lead, email: e.target.value })}
-              />
-            </Field>
-            <Field id="moto-phone" label="Mobile" required error={errors.phone}>
-              <TextInput
-                id="moto-phone"
-                type="tel"
-                autoComplete="tel"
-                value={lead.phone}
-                error={errors.phone}
-                onChange={(e) => setLead({ ...lead, phone: e.target.value })}
-              />
-            </Field>
-            <Field
-              id="moto-notes"
-              label="Anything we should know"
-              hint="Riding experience, bike preference, who you are travelling with."
-            >
-              <TextArea
-                id="moto-notes"
-                hasHint
-                rows={4}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            </Field>
-          </div>
-
-          {failed ? (
-            <p
-              role="alert"
-              className="mt-6 max-w-xl rounded-[var(--radius-input)] border border-ember px-4 py-3 text-16 text-ember-ink"
-            >
-              That did not send, and your request has not reached us. Nothing on
-              this page is lost — try again in a moment, or call us.
-            </p>
-          ) : null}
-
-          <Actions
-            onBack={() => go("itinerary")}
-            backLabel="Back to the itinerary"
-            onNext={submit}
-            nextLabel={sending ? "Sending…" : "Send booking request"}
-            disabled={sending}
-            hint="Nothing is payable now. We confirm seats in writing first."
+          <Summary
+            tour={tour}
+            departure={departure}
+            riders={riders}
+            pillions={pillions}
+            step={step}
           />
-        </>
+        </div>
       ) : null}
     </div>
   );
@@ -652,5 +700,95 @@ function StepButton({
     >
       <span aria-hidden="true">{sign}</span>
     </button>
+  );
+}
+
+/**
+ * The booking so far, beside every step — the same sticky panel the trip
+ * planner keeps beside a trip, so the two flows feel like one site.
+ */
+function Summary({
+  tour,
+  departure,
+  riders,
+  pillions,
+  step,
+}: {
+  tour: MotorcycleTour;
+  departure?: MotorcycleTour["departures"][number];
+  riders: number;
+  pillions: number;
+  step: Step;
+}) {
+  const colour = regionColour(tour.region);
+  const rows: { label: string; value: string }[] = [
+    {
+      label: "Route",
+      value: `${tour.startsAt} → ${tour.endsAt}`,
+    },
+    {
+      label: "Length",
+      value: `${tour.days} days · ${tour.distanceKm.toLocaleString("en-IN")} km`,
+    },
+    {
+      label: "Highest point",
+      value: `${tour.maxAltitude.toLocaleString("en-IN")} m`,
+    },
+    {
+      label: "Departure",
+      value: departure
+        ? `${formatMedium(departure.date)} – ${formatMedium(departure.endDate)}`
+        : "Not chosen yet",
+    },
+    ...(step !== "dates" && departure
+      ? [
+          {
+            label: "Party",
+            value: `${riders} ${riders === 1 ? "rider" : "riders"}${pillions > 0 ? `, ${pillions} pillion` : ""}`,
+          },
+        ]
+      : []),
+  ];
+  return (
+    <aside className="u-sticky-panel order-first lg:order-none lg:self-start">
+      <div
+        className="overflow-hidden rounded-[var(--radius-panel)] border bg-paper"
+        style={{ borderColor: colour.surface }}
+      >
+        <div className="max-lg:hidden">
+          <Media
+            src={tour.image}
+            alt={tour.heroAlt}
+            seed={`/motorcycle-tours/${tour.slug}`}
+            region={tour.region}
+            aspect="3/2"
+            sizes="384px"
+          />
+        </div>
+        <div className="p-6 sm:p-7">
+          <p className="u-label text-ink-faint">
+            {tour.states.map(getDestinationName).join(" & ")}
+          </p>
+          <p className="mt-2 font-display text-28 leading-tight">
+            {tour.title}
+          </p>
+          <dl className="mt-6 flex flex-col gap-3 border-t border-[var(--ink-hairline)] pt-5">
+            {rows.map((row) => (
+              <div
+                key={row.label}
+                className="flex items-baseline justify-between gap-4"
+              >
+                <dt className="text-14 text-ink-soft">{row.label}</dt>
+                <dd className="u-num text-right text-14">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-5 border-t border-[var(--ink-hairline)] pt-5 text-14 text-ink-soft">
+            Priced on reply for your dates and bike. Nothing is payable to send
+            the request.
+          </p>
+        </div>
+      </div>
+    </aside>
   );
 }
