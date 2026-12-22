@@ -67,6 +67,18 @@ export default async function SignInPage({
         Sign in to see your trips, permits and bookings.
       </p>
 
+      {/* Sent here from a booking: say why, and that nothing is lost. */}
+      {safeTo && !safeTo.startsWith("/account") ? (
+        <p
+          role="status"
+          className="mt-6 rounded-[var(--radius-input)] border border-[var(--ink-hairline-strong)] bg-shell px-4 py-3 text-14 text-ink-soft"
+        >
+          {safeTo.startsWith("/destinations?resume=trip")
+            ? "Sign in to confirm your booking. Your trip is saved, and you will come straight back to it."
+            : "Sign in to book. You will come straight back to where you were."}
+        </p>
+      ) : null}
+
       {registered ? (
         <p
           role="status"

@@ -1,6 +1,7 @@
 "use server";
 
 import { saveEnquiry, type SaveResult } from "@/lib/enquiries";
+import { auth } from "@/auth";
 
 /**
  * A completed expedition booking request.
@@ -35,6 +36,8 @@ export async function submitExpeditionBooking(input: {
   days: number;
   notes: string;
 }): Promise<SaveResult> {
+  /* Booking needs an account; see `requestBooking`. */
+  if (!(await auth())?.user) return { ok: false, reason: "auth" };
   /*
    * The structured facts are written into the message rather than into new
    * columns. `enquiries` is a free-text table by design and the office reads

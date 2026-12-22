@@ -60,7 +60,10 @@ export function PlannerResult({
   onSend,
   onChangeDates,
   onRestart,
+  initialSelections,
 }: {
+  /** Restored after a sign-in detour, so the traveller's choices survive. */
+  initialSelections?: Selections;
   plan: TripPlan;
   sent: boolean;
   /**
@@ -103,8 +106,8 @@ export function PlannerResult({
    */
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
-  const [selections, setSelections] = useState<Selections>(() =>
-    defaultSelections(plan.dayOptions),
+  const [selections, setSelections] = useState<Selections>(
+    () => initialSelections ?? defaultSelections(plan.dayOptions),
   );
 
   const extras = useMemo(

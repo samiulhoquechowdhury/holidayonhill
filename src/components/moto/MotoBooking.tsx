@@ -12,6 +12,13 @@ import { Field, TextInput, TextArea } from "@/components/primitives/Field";
 import { cn } from "@/lib/cn";
 import { formatMedium, addDays } from "@/lib/date";
 import { submitExpeditionBooking } from "@/app/(browse)/motorcycle-tours/booking-actions";
+import { currentTraveller } from "@/app/(account)/auth-actions";
+
+/** Off to sign in, and back to this page afterwards. */
+function goSignIn() {
+  const here = window.location.pathname + window.location.search;
+  window.location.assign(`/sign-in?redirectTo=${encodeURIComponent(here)}`);
+}
 import type { MotorcycleTour } from "@/content/types";
 
 /**
@@ -129,6 +136,10 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
     }
     if (result.reason === "invalid") {
       setErrors(result.errors);
+      return;
+    }
+    if (result.reason === "auth") {
+      goSignIn();
       return;
     }
     setFailed(result.reason);
@@ -252,11 +263,28 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
                       }
                       event.stopPropagation();
                       event.preventDefault();
-                      setSlug(t.slug);
-                      setDate(undefined);
-                      setRiders(1);
-                      setPillions(0);
-                      go("dates");
+                      /*
+                       * Booking needs an account. Asked here, at the first
+                       * step, so nobody picks dates and riders only to be
+                       * sent away; a signed-in rider's details are filled
+                       * into the last step.
+                       */
+                      void currentTraveller().then((me) => {
+                        if (!me) {
+                          goSignIn();
+                          return;
+                        }
+                        setLead((current) => ({
+                          name: current.name || me.name,
+                          email: current.email || me.email,
+                          phone: current.phone || me.phone,
+                        }));
+                        setSlug(t.slug);
+                        setDate(undefined);
+                        setRiders(1);
+                        setPillions(0);
+                        go("dates");
+                      });
                     }}
                   >
                     <MotoCard

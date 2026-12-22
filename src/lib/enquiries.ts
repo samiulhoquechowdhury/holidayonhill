@@ -87,7 +87,9 @@ export type EnquiryRow = {
 export type SaveResult =
   | { ok: true }
   | { ok: false; reason: "invalid"; errors: Record<string, string> }
-  | { ok: false; reason: "unconfigured" | "failed" };
+  | { ok: false; reason: "unconfigured" | "failed" }
+  /* Booking forms only: nobody is signed in. See `requestBooking`. */
+  | { ok: false; reason: "auth" };
 
 /**
  * Store one enquiry.

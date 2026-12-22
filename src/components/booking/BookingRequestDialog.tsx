@@ -5,6 +5,15 @@ import { Button } from "@/components/primitives/Button";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { formatINR } from "@/lib/currency";
 import { requestBooking, type BookingRequestInput } from "./actions";
+import { currentTraveller } from "@/app/(account)/auth-actions";
+
+type Traveller = { name: string; email: string; phone: string };
+
+/** Off to sign in, and back to this exact page afterwards. */
+function goSignIn() {
+  const here = window.location.pathname + window.location.search;
+  window.location.assign(`/sign-in?redirectTo=${encodeURIComponent(here)}`);
+}
 
 /**
  * The last step of booking: who you are, and send.
@@ -55,16 +64,37 @@ export function BookingRequestDialog({
     | { status: "idle" }
     | { status: "sending" }
     | { status: "sent" }
+    /* Asking the server who is signed in, before showing the form. */
+    | { status: "checking" }
+    /* Nobody is: on the way to the sign-in page. */
+    | { status: "signin" }
     | { status: "error"; message: string; fields?: Record<string, string> }
   >({ status: "idle" });
+  const [traveller, setTraveller] = useState<Traveller | null>(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (open && !el.open) {
       el.showModal();
-      /* A fresh attempt each time it opens, not the last one's error. */
-      setState({ status: "idle" });
+      /*
+       * Booking needs an account. Checked as the dialog opens, before
+       * anything is typed: a signed-out visitor goes to sign in and comes
+       * back to this page; a signed-in one gets the form with their name,
+       * email and phone already in it.
+       */
+      setState({ status: "checking" });
+      currentTraveller()
+        .then((me) => {
+          if (!me) {
+            setState({ status: "signin" });
+            goSignIn();
+            return;
+          }
+          setTraveller(me);
+          setState({ status: "idle" });
+        })
+        .catch(() => setState({ status: "idle" }));
     }
     if (!open && el.open) el.close();
   }, [open]);
@@ -84,6 +114,12 @@ export function BookingRequestDialog({
 
     if (result.ok) {
       setState({ status: "sent" });
+      return;
+    }
+    if (result.reason === "auth") {
+      /* Signed out since the dialog opened. */
+      setState({ status: "signin" });
+      goSignIn();
       return;
     }
 
@@ -123,7 +159,22 @@ export function BookingRequestDialog({
       className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-[var(--radius-panel)] border border-[var(--ink-hairline)] bg-paper p-0 text-ink backdrop:bg-[rgb(20_18_15/0.55)]"
       aria-labelledby="booking-request-heading"
     >
-      {state.status === "sent" ? (
+      {state.status === "checking" || state.status === "signin" ? (
+        <div className="p-7 sm:p-8" role="status">
+          <Eyebrow>Request to book</Eyebrow>
+          <h2
+            id="booking-request-heading"
+            className="mt-3 font-display text-28"
+          >
+            {request.title}
+          </h2>
+          <p className="mt-4 text-16 text-ink-soft">
+            {state.status === "checking"
+              ? "Checking your account…"
+              : "Taking you to sign in. You will come straight back here to finish booking."}
+          </p>
+        </div>
+      ) : state.status === "sent" ? (
         <div className="p-7 sm:p-8">
           <Eyebrow>Request sent</Eyebrow>
           <h2
@@ -142,7 +193,12 @@ export function BookingRequestDialog({
           </Button>
         </div>
       ) : (
-        <form onSubmit={onSubmit} className="p-7 sm:p-8">
+        <form
+          /* Re-keyed so the account's details fill the fields once known. */
+          key={traveller?.email ?? "anon"}
+          onSubmit={onSubmit}
+          className="p-7 sm:p-8"
+        >
           <Eyebrow>Request to book</Eyebrow>
           <h2
             id="booking-request-heading"
@@ -182,6 +238,7 @@ export function BookingRequestDialog({
               label="Your name"
               autoComplete="name"
               required
+              defaultValue={traveller?.name}
               error={state.status === "error" ? state.fields?.name : undefined}
             />
             <Field
@@ -191,6 +248,7 @@ export function BookingRequestDialog({
               type="email"
               autoComplete="email"
               required
+              defaultValue={traveller?.email}
               error={state.status === "error" ? state.fields?.email : undefined}
             />
             <Field
@@ -200,6 +258,7 @@ export function BookingRequestDialog({
               type="tel"
               autoComplete="tel"
               hint="Optional, but it is how we reach you fastest."
+              defaultValue={traveller?.phone}
               error={state.status === "error" ? state.fields?.phone : undefined}
             />
             <div>
@@ -256,6 +315,7 @@ function Field({
   required,
   hint,
   error,
+  defaultValue,
 }: {
   id: string;
   name: string;
@@ -265,6 +325,7 @@ function Field({
   required?: boolean;
   hint?: string;
   error?: string;
+  defaultValue?: string;
 }) {
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
@@ -283,6 +344,7 @@ function Field({
         type={type}
         required={required}
         autoComplete={autoComplete}
+        defaultValue={defaultValue}
         /* Both ids, so a field with a hint and an error reads out both. */
         aria-describedby={
           [hintId, errorId].filter(Boolean).join(" ") || undefined
@@ -291,12 +353,12 @@ function Field({
         className="mt-2 min-h-12 w-full rounded-[var(--radius-input)] border border-[var(--ink-hairline-strong)] bg-paper px-3 text-16"
       />
       {hint ? (
-        <p id={hintId} className="text-13 mt-1.5 text-ink-faint">
+        <p id={hintId} className="mt-1.5 text-14 text-ink-faint">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} role="alert" className="text-13 mt-1.5 text-clay-ink">
+        <p id={errorId} role="alert" className="mt-1.5 text-14 text-clay-ink">
           {error}
         </p>
       ) : null}

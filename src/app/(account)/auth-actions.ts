@@ -5,7 +5,7 @@ import { AuthError } from "next-auth";
 import { hash } from "@node-rs/argon2";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { signIn, signOut } from "@/auth";
+import { auth, signIn, signOut } from "@/auth";
 import { isSafePath } from "@/lib/safe-path";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
@@ -228,6 +228,33 @@ export async function signInWithGoogle(formData: FormData): Promise<void> {
   await signIn("google", {
     redirectTo: safeRedirect(formData.get("redirectTo")),
   });
+}
+
+/**
+ * Who is booking, for the booking forms.
+ *
+ * Null when nobody is signed in — the forms then send the person to sign in
+ * before they type anything. Otherwise their name, email and phone from the
+ * account, so the form arrives filled in. Read from the database rather than
+ * the session cookie, because the cookie does not carry the phone and an
+ * edited name should not wait for a token refresh.
+ */
+export async function currentTraveller(): Promise<{
+  name: string;
+  email: string;
+  phone: string;
+} | null> {
+  const session = await auth();
+  const id = session?.user?.id;
+  if (!id) return null;
+  const rows = await db
+    .select({ name: users.name, email: users.email, phone: users.phone })
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
+  const me = rows[0];
+  if (!me) return null;
+  return { name: me.name ?? "", email: me.email, phone: me.phone ?? "" };
 }
 
 export async function signOutAction(): Promise<void> {

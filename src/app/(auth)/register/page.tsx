@@ -60,6 +60,18 @@ export default async function RegisterPage({
         So your trips, permits and payments are waiting when you come back.
       </p>
 
+      {/* Sent here from a booking: say why, and that nothing is lost. */}
+      {safeTo && !safeTo.startsWith("/account") ? (
+        <p
+          role="status"
+          className="mt-6 rounded-[var(--radius-input)] border border-[var(--ink-hairline-strong)] bg-shell px-4 py-3 text-14 text-ink-soft"
+        >
+          {safeTo.startsWith("/destinations?resume=trip")
+            ? "Sign in to confirm your booking. Your trip is saved, and you will come straight back to it."
+            : "Sign in to book. You will come straight back to where you were."}
+        </p>
+      ) : null}
+
       {googleEnabled ? (
         <GoogleButton redirectTo={safeTo} label="Sign up with Google" />
       ) : null}

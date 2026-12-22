@@ -1,5 +1,6 @@
 "use server";
 
+import { auth } from "@/auth";
 import { saveEnquiry, type SaveResult } from "@/lib/enquiries";
 import { formatINR } from "@/lib/currency";
 
@@ -83,6 +84,11 @@ const HEADING: Record<BookingRequestInput["kind"], string> = {
 export async function requestBooking(
   input: BookingRequestInput,
 ): Promise<SaveResult> {
+  /* Booking needs an account. The dialog checks first and sends the person
+     to sign in; this is the check that holds when the action is posted
+     without the dialog. */
+  if (!(await auth())?.user) return { ok: false, reason: "auth" };
+
   const lines: string[] = [HEADING[input.kind], ""];
 
   const pair = (label: string, value: string) =>

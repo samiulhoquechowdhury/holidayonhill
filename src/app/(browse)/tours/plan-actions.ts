@@ -6,6 +6,7 @@ import { isPartyType } from "@/lib/party";
 
 import { nightsBetween, toISO } from "@/lib/date";
 import { saveTrip, type SaveTripResult } from "@/lib/trips";
+import { auth } from "@/auth";
 import type { StateSlug } from "@/content/types";
 
 /**
@@ -113,5 +114,14 @@ function clamp(value: number, min: number, max: number): number {
  * values, which is exactly why they are not trusted.
  */
 export async function submitTripAction(raw: unknown): Promise<SaveTripResult> {
+  /*
+   * Confirming needs an account, as on any booking site: the trip is then
+   * filed under it and appears on the traveller's dashboard. Checked here,
+   * on the server, not by hiding the button — the action is reachable
+   * without the page. The planner answers "auth" by keeping the trip in the
+   * browser and sending the traveller to sign in, then back to this step.
+   */
+  const session = await auth();
+  if (!session?.user) return { ok: false, reason: "auth" };
   return saveTrip(raw);
 }

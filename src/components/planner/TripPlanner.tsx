@@ -25,6 +25,30 @@ import {
 } from "@/app/(browse)/tours/plan-actions";
 import type { PlannerState } from "./types";
 import type { TripPlan } from "@/lib/plan";
+import type { Selections } from "@/lib/extras";
+
+/**
+ * A trip waiting on a sign-in.
+ *
+ * Confirming needs an account. A signed-out traveller who presses "Confirm
+ * booking" has their whole trip — the plan, their choices on each day, their
+ * details — kept in this tab's sessionStorage, is sent to sign in, and comes
+ * back to `/destinations?resume=trip#plan`, where it is put back exactly as
+ * it was, one press from sent. Session storage, not local: it is gone when
+ * the tab closes, so a shared computer does not keep somebody's trip.
+ */
+const PENDING_KEY = "hoh:pending-trip";
+const RESUME_PATH = "/destinations?resume=trip#plan";
+
+type PendingTrip = {
+  stateSlug: StateSlug;
+  party: PartyType;
+  start: string;
+  end: string;
+  draft: TravellerDraft;
+  plan: TripPlan;
+  selections: Selections;
+};
 import type { StateSlug } from "@/content/types";
 
 /**
@@ -101,6 +125,8 @@ export function TripPlanner({
   const [plan, setPlan] = useState<TripPlan | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  /* Set when a trip was put back after the sign-in detour. */
+  const [resumed, setResumed] = useState<Selections | null>(null);
   const [pending, startPlanning] = useTransition();
 
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -217,6 +243,32 @@ export function TripPlanner({
     // return. Cheap, and it keeps the dependency list honest.
   }, [startingState, startingParty, chooseState, chooseParty]);
 
+  /*
+   * Put a pending trip back after sign-in. Only on `?resume=trip`, so an old
+   * entry never ambushes somebody who simply opens the planner later.
+   */
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("resume") !== "trip") {
+      return;
+    }
+    let pending: PendingTrip | null = null;
+    try {
+      pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "null");
+    } catch {
+      pending = null;
+    }
+    if (!pending?.plan) return;
+    setStateSlug(pending.stateSlug);
+    setParty(pending.party);
+    setStart(pending.start);
+    setEnd(pending.end);
+    setDraft(pending.draft);
+    setPlan(pending.plan);
+    setResumed(pending.selections);
+    setSent(false);
+    setStep("plan");
+  }, []);
+
   function validateTravellers(): boolean {
     const found: Record<string, string> = {};
     if (draft.lead.name.trim().length < 2) {
@@ -259,6 +311,8 @@ export function TripPlanner({
   }
 
   function restart() {
+    sessionStorage.removeItem(PENDING_KEY);
+    setResumed(null);
     setStep("state");
     setStateSlug(undefined);
     setParty(undefined);
@@ -440,6 +494,18 @@ export function TripPlanner({
           </>
         ) : null}
 
+        {step === "plan" && plan && resumed && !sent ? (
+          <p
+            role="status"
+            className="mb-10 rounded-[var(--radius-input)] border border-[var(--ink-hairline-strong)] bg-shell px-5 py-4 text-16 text-ink-soft"
+          >
+            You are signed in, and your trip is just as you left it. Check it
+            over and press{" "}
+            <strong className="font-medium text-ink">Confirm booking</strong> to
+            send it.
+          </p>
+        ) : null}
+
         {step === "plan" && plan ? (
           <PlannerResult
             // Re-keyed per plan so the day-by-day form starts fresh. Without
@@ -448,6 +514,7 @@ export function TripPlanner({
             key={plan.reference}
             plan={plan}
             sent={sent}
+            initialSelections={resumed ?? undefined}
             /*
              * The row is written here, not in `PlannerResult`, because the
              * two halves of it live in different places: the itinerary and
@@ -474,9 +541,30 @@ export function TripPlanner({
                 plan: plan as unknown as Record<string, unknown>,
                 total: detail.total,
                 deposit: detail.deposit,
-              }).catch(() => ({ ok: false }) as const);
+              }).catch(() => ({ ok: false, reason: "failed" }) as const);
+
+              if (!result.ok && result.reason === "auth") {
+                /* Keep the trip, sign in, come straight back to it. */
+                const pending: PendingTrip = {
+                  stateSlug: plan.state as StateSlug,
+                  party: plan.party as PartyType,
+                  start,
+                  end,
+                  draft,
+                  plan,
+                  selections: detail.selections,
+                };
+                sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+                window.location.assign(
+                  `/sign-in?redirectTo=${encodeURIComponent(RESUME_PATH)}`,
+                );
+                /* Never settles: the page is leaving, and the button should
+                   keep saying "Sending…" until it has. */
+                return new Promise<boolean>(() => {});
+              }
 
               if (!result.ok) return false;
+              sessionStorage.removeItem(PENDING_KEY);
               setSent(true);
               return true;
             }}
