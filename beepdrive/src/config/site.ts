@@ -23,14 +23,10 @@ export const site = {
   state: "Assam",
 
   contact: {
-    /*
-     * Placeholders until the client confirms the BeepDrive line. They are
-     * deliberately obvious rather than plausible: a wrong-looking number is
-     * a question, and a plausible wrong number is a customer calling a
-     * stranger.
-     */
-    phone: "+91 00000 00000",
-    whatsapp: "910000000000",
+    /* The BeepDrive line, confirmed by the client. WhatsApp is the same
+       number, digits only with the country code, as wa.me wants it. */
+    phone: "+91 92824 48756",
+    whatsapp: "919282448756",
     email: "hello@beepdrive.in",
     address: "Guwahati, Assam 781038",
   },
