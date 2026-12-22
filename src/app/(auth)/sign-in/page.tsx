@@ -60,7 +60,7 @@ export default async function SignInPage({
     <div>
       <AuthSwitch active="sign-in" redirectTo={safeTo} />
 
-      <h1 className="mt-10 font-display text-48 leading-none text-ink">
+      <h1 className="mt-8 font-display text-36 leading-none text-ink">
         Welcome back
       </h1>
       <p className="mt-3 text-16 text-ink-soft">

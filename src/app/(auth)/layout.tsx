@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Logo } from "@/components/layout/Logo";
 
@@ -14,28 +15,47 @@ import { Logo } from "@/components/layout/Logo";
  *
  * ## The two halves
  *
- * On a wide screen the left half is the brand, in the site's night palette,
- * saying plainly what an account is for. It is text, not a photograph: a
- * sign-in page is not where a picture of somewhere earns its keep, and a
- * stock one would be a picture of somewhere else. Below `lg` it is dropped
- * and the form has the screen to itself.
+ * On a wide screen the left half is a photograph — a traveller above a
+ * valley of cloud at sunrise — with the brand and what an account is for set
+ * over it, on a shade dark enough to read. Below `lg` it is dropped and the
+ * form has the screen to itself.
+ *
+ * ## One screen, no scrolling
+ *
+ * The page is exactly the height of the window and does not scroll: the form
+ * is short enough to fit, and a sign-in page that scrolls looks unfinished.
+ * Only on a window too short for the form does its own column scroll, so
+ * nothing is ever cut off.
  */
 export default function AuthLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <div className="grid min-h-[100svh] gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <aside className="relative hidden flex-col justify-between overflow-hidden rounded-[var(--radius-frame)] bg-night p-12 text-night-text lg:flex xl:p-16">
+    <div className="grid h-[100svh] gap-3 overflow-hidden p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <aside className="relative isolate hidden flex-col overflow-hidden rounded-[var(--radius-frame)] bg-night p-10 text-night-text lg:flex xl:p-14">
+        <Image
+          src="/images/auth-valley.webp"
+          alt=""
+          fill
+          priority
+          sizes="50vw"
+          className="-z-10 object-cover object-[30%_center]"
+        />
+        {/* Shade: light at the top, deep at the foot where the words are. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(20_18_15/0.25)_0%,rgb(20_18_15/0)_28%,rgb(20_18_15/0.15)_48%,rgb(20_18_15/0.7)_72%,rgb(20_18_15/0.9)_100%)]"
+        />
         <div className="self-start">
           <Logo tone="paper" surface="plate" />
         </div>
 
-        <div>
-          <p className="u-label text-night-text-soft">Your account</p>
-          <p className="mt-6 font-display text-[clamp(2.75rem,4.6vw,4.5rem)] leading-[0.98] tracking-[-0.02em] text-balance">
+        <div className="mt-auto">
+          <p className="u-label text-night-text/80">Your account</p>
+          <p className="mt-5 font-display text-[clamp(2.5rem,4.2vw,4.25rem)] leading-[0.98] tracking-[-0.02em] text-balance">
             The Northeast, <span className="u-accent">kept in one place.</span>
           </p>
-          <ul className="mt-10 grid max-w-md gap-4 text-16 text-night-text-soft">
+          <ul className="mt-8 grid max-w-md gap-3 text-16 text-night-text/85">
             {[
               "Every trip you book, with its dates and where it stands.",
               "Your Inner Line Permit applications, and when they clear.",
@@ -52,22 +72,15 @@ export default function AuthLayout({
           </ul>
         </div>
 
-        <p className="u-label text-night-text-soft">
+        <p className="u-label mt-10 text-night-text/70">
           Guwahati · Northeast India
         </p>
-
-        {/* A faint ring, for depth; decoration only. */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-40 -bottom-40 size-[34rem] rounded-full border border-[rgb(255_255_255/0.06)]"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -bottom-20 size-[22rem] rounded-full border border-[rgb(255_255_255/0.06)]"
-        />
       </aside>
 
-      <div className="flex flex-col px-2 sm:px-6">
+      <div
+        data-lenis-prevent=""
+        className="flex min-h-0 flex-col overflow-y-auto px-2 sm:px-6"
+      >
         <div className="flex items-center justify-between py-3">
           <span className="lg:invisible">
             <Logo />
@@ -80,7 +93,7 @@ export default function AuthLayout({
           </Link>
         </div>
 
-        <div className="flex flex-1 items-center justify-center py-10">
+        <div className="flex flex-1 items-center justify-center py-4">
           <div className="w-full max-w-[26rem]">{children}</div>
         </div>
       </div>

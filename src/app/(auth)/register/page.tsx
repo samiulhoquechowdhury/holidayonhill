@@ -53,7 +53,7 @@ export default async function RegisterPage({
     <div>
       <AuthSwitch active="register" redirectTo={safeTo} />
 
-      <h1 className="mt-10 font-display text-48 leading-none text-ink">
+      <h1 className="mt-8 font-display text-36 leading-none text-ink">
         Create your account
       </h1>
       <p className="mt-3 text-16 text-ink-soft">

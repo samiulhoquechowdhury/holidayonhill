@@ -47,7 +47,7 @@ export function AuthForm({
   const isRegister = mode === "register";
 
   return (
-    <form action={formAction} className="mt-8 w-full">
+    <form action={formAction} className="mt-6 w-full">
       {/*
         Carried in the form rather than read from the URL inside the action.
         A server action does not receive the page's query string, so without
@@ -58,17 +58,27 @@ export function AuthForm({
         <input type="hidden" name="redirectTo" value={redirectTo} />
       ) : null}
 
+      {/* Name and phone side by side, so the whole form fits one screen. */}
       {isRegister ? (
-        <Field
-          id="name"
-          name="name"
-          label="Your name"
-          type="text"
-          autoComplete="name"
-          required
-          autoFocus
-          error={state?.field === "name" ? state.error : undefined}
-        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            id="name"
+            name="name"
+            label="Your name"
+            type="text"
+            autoComplete="name"
+            required
+            autoFocus
+            error={state?.field === "name" ? state.error : undefined}
+          />
+          <Field
+            id="phone"
+            name="phone"
+            label="Phone"
+            type="tel"
+            autoComplete="tel"
+          />
+        </div>
       ) : null}
 
       <Field
@@ -80,7 +90,7 @@ export function AuthForm({
         required
         autoFocus={!isRegister}
         error={state?.field === "email" ? state.error : undefined}
-        className={isRegister ? "mt-5" : undefined}
+        className={isRegister ? "mt-4" : undefined}
       />
 
       <Field
@@ -96,20 +106,8 @@ export function AuthForm({
             : undefined
         }
         error={state?.field === "password" ? state.error : undefined}
-        className="mt-5"
+        className="mt-4"
       />
-
-      {isRegister ? (
-        <Field
-          id="phone"
-          name="phone"
-          label="Phone number"
-          type="tel"
-          autoComplete="tel"
-          hint="Optional. It is how the office reaches you about a trip."
-          className="mt-5"
-        />
-      ) : null}
 
       {/*
         The general error, shown only when it is not attached to a field —
@@ -259,7 +257,7 @@ function Submit({ label }: { label: string }) {
     <button
       type="submit"
       disabled={pending}
-      className="mt-7 min-h-12 w-full rounded-full bg-ink px-6 text-night-text transition-opacity disabled:opacity-45"
+      className="mt-6 min-h-12 w-full rounded-full bg-ink px-6 text-night-text transition-opacity disabled:opacity-45"
     >
       {pending ? "One moment…" : label}
     </button>

@@ -136,7 +136,7 @@ function GoogleMark() {
 /** The terms line under the form. Both pages exist on the site. */
 export function AuthTerms({ verb }: { verb: string }) {
   return (
-    <p className="mt-10 text-center text-14 text-ink-faint">
+    <p className="mt-6 text-center text-14 text-ink-faint">
       By {verb} you agree to our{" "}
       <Link
         href="/policies/terms"
