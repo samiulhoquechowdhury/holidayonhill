@@ -297,6 +297,7 @@ export async function setPublishState(
   if (!result.ok) return failed(result.error);
 
   revalidatePath(`/admin/content/${resource}`);
+  refreshPublicSite();
   revalidatePath("/admin");
   return { ok: true };
 }
@@ -562,6 +563,7 @@ export async function createRecord(
   if (!result.ok) return writeFailed(result.error);
 
   revalidatePath(`/admin/content/${resource}`);
+  refreshPublicSite();
   revalidatePath("/admin");
   return { ok: true, slug: result.data.slug ?? result.data.id };
 }
@@ -594,6 +596,7 @@ export async function updateRecord(
   if (!result.ok) return writeFailed(result.error);
 
   revalidatePath(`/admin/content/${resource}`);
+  refreshPublicSite();
   revalidatePath(`/admin/content/${resource}/${id}`);
   revalidatePath("/admin");
   return { ok: true };
@@ -673,6 +676,7 @@ export async function deleteRecord(
   if (!result.ok) return { ok: false, error: result.error.message };
 
   revalidatePath(`/admin/content/${resource}`);
+  refreshPublicSite();
   revalidatePath("/admin");
   redirect(
     `/admin/content/${resource}?deleted=${encodeURIComponent(expected)}`,
@@ -761,4 +765,18 @@ export async function recordRentalPayment(
   revalidatePath("/admin/rentals");
   revalidatePath("/admin");
   return { ok: true };
+}
+
+/**
+ * Throw away every pre-rendered public page after a content write.
+ *
+ * The public pages are rendered at build time and kept for hours, so an
+ * edit in the office — a tour's price, the contact phone — used to reach
+ * the site only on the next deploy or when the page aged out. One content
+ * row can appear on many pages (the phone is in every footer), so the whole
+ * tree is invalidated rather than guessing which paths a row touches. Each
+ * page re-renders on its next visit; nothing is rebuilt up front.
+ */
+function refreshPublicSite() {
+  revalidatePath("/", "layout");
 }
