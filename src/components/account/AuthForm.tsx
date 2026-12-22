@@ -47,7 +47,7 @@ export function AuthForm({
   const isRegister = mode === "register";
 
   return (
-    <form action={formAction} className="mt-8 max-w-md">
+    <form action={formAction} className="mt-8 w-full">
       {/*
         Carried in the form rather than read from the URL inside the action.
         A server action does not receive the page's query string, so without
@@ -166,7 +166,7 @@ function Field({
       <label htmlFor={id} className="u-label block text-ink-soft">
         {label}
         {required ? null : (
-          <span className="text-ink-softer ml-2 normal-case">optional</span>
+          <span className="ml-2 text-ink-faint normal-case">optional</span>
         )}
       </label>
 
@@ -207,7 +207,7 @@ function Field({
       </div>
 
       {hint ? (
-        <p id={hintId} className="text-13 text-ink-softer mt-2">
+        <p id={hintId} className="mt-2 text-14 text-ink-faint">
           {hint}
         </p>
       ) : null}

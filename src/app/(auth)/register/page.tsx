@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { auth, googleEnabled } from "@/auth";
 import { registerAccount } from "@/app/(account)/auth-actions";
 import { isSafePath } from "@/lib/safe-path";
 import { AuthForm } from "@/components/account/AuthForm";
+import {
+  AuthSwitch,
+  AuthTerms,
+  GoogleButton,
+} from "@/components/account/AuthChrome";
 
 export const metadata: Metadata = {
   title: "Create an account",
@@ -46,29 +50,23 @@ export default async function RegisterPage({
   }
 
   return (
-    <div className="mt-10">
-      <h1 className="text-center text-28 text-ink">Create an account</h1>
+    <div>
+      <AuthSwitch active="register" redirectTo={safeTo} />
 
-      <p className="mt-3 text-center text-14 text-ink-soft">
+      <h1 className="mt-10 font-display text-48 leading-none text-ink">
+        Create your account
+      </h1>
+      <p className="mt-3 text-16 text-ink-soft">
         So your trips, permits and payments are waiting when you come back.
       </p>
 
+      {googleEnabled ? (
+        <GoogleButton redirectTo={safeTo} label="Sign up with Google" />
+      ) : null}
+
       <AuthForm mode="register" action={registerAccount} redirectTo={safeTo} />
 
-      <p className="mt-8 text-center text-14 text-ink-soft">
-        Already have one?{" "}
-        <Link
-          href={
-            safeTo
-              ? `/sign-in?redirectTo=${encodeURIComponent(safeTo)}`
-              : "/sign-in"
-          }
-          className="underline decoration-[var(--ink-hairline-strong)] underline-offset-4 hover:decoration-ink"
-        >
-          Sign in
-        </Link>
-        .
-      </p>
+      <AuthTerms verb="creating an account" />
     </div>
   );
 }

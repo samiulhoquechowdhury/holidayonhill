@@ -1,5 +1,6 @@
 import NextAuth, { type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { verify } from "@node-rs/argon2";
 import { eq, and, isNull } from "drizzle-orm";
@@ -62,6 +63,19 @@ declare module "next-auth" {
   }
 }
 
+/**
+ * Is Google sign-in set up?
+ *
+ * Auth.js reads `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` on its own; this
+ * only decides whether the provider is registered at all, and the sign-in
+ * page reads it to decide whether to show the button. Until both are set on
+ * Railway there is no Google button — a "Continue with Google" that fails
+ * with a configuration error is worse than not offering it.
+ */
+export const googleEnabled = Boolean(
+  process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET,
+);
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: DrizzleAdapter(db, {
     usersTable: users,
@@ -88,6 +102,20 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   },
 
   providers: [
+    ...(googleEnabled
+      ? [
+          Google({
+            /*
+             * Somebody who registered with a password and later presses
+             * "Continue with Google" with the same address gets the same
+             * account, not a second one and not an "already in use" error.
+             * Safe for Google specifically because Google only hands over an
+             * address it has verified — checked again in `signIn` below.
+             */
+            allowDangerousEmailAccountLinking: true,
+          }),
+        ]
+      : []),
     Credentials({
       /*
        * Declared so Auth.js knows the field names. The built-in form is never
@@ -175,6 +203,30 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
   callbacks: {
     /**
+     * The gate for Google sign-ins.
+     *
+     * Credentials do their own checking in `authorize`. Google does not pass
+     * through there, so the two refusals that matter are made here: an
+     * address Google has not verified, and an account the office disabled.
+     */
+    async signIn({ user, account, profile }) {
+      if (account?.provider !== "google") return true;
+      if (profile?.email_verified !== true) return false;
+
+      const email = (user.email ?? "").toLowerCase();
+      const rows = await db
+        .select({ id: users.id, disabledAt: users.disabledAt })
+        .from(users)
+        .where(eq(users.email, email))
+        .limit(1);
+      if (rows[0]?.disabledAt) {
+        await recordSignIn({ userId: rows[0].id, email, outcome: "failed" });
+        return false;
+      }
+      return true;
+    },
+
+    /**
      * Put the id and the role in the token.
      *
      * The role is re-read from the database when the token refreshes rather
@@ -228,6 +280,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
    *
    * The warning below keeps the early signal without failing the build.
    */
+  events: {
+    /* Password sign-ins are logged in `authorize`; Google ones here, so the
+       activity log shows both. */
+    async signIn({ user, account }) {
+      if (account?.provider !== "google" || !user.email) return;
+      await recordSignIn({
+        userId: user.id ?? null,
+        email: user.email.toLowerCase(),
+        outcome: "ok",
+      });
+    },
+  },
+
   trustHost: true,
 });
 

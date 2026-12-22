@@ -217,6 +217,19 @@ export async function registerAccount(
   }
 }
 
+/**
+ * Off to Google, and back to wherever the person was going.
+ *
+ * Only reachable from a button the page renders when Google is configured;
+ * posted directly without it, Auth.js refuses the unknown provider and the
+ * person lands back on the sign-in page with an error.
+ */
+export async function signInWithGoogle(formData: FormData): Promise<void> {
+  await signIn("google", {
+    redirectTo: safeRedirect(formData.get("redirectTo")),
+  });
+}
+
 export async function signOutAction(): Promise<void> {
   await signOut({ redirectTo: "/" });
 }
