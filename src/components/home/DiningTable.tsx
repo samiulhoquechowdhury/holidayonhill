@@ -3,19 +3,19 @@ import Link from "next/link";
 import { SectionHeader } from "@/components/layout/SectionHeader";
 import { Rise } from "@/components/motion/Rise";
 import { ArrowButton } from "@/components/primitives/LuxeButton";
-import { getCafes } from "@/lib/content-db";
+import { TextLink } from "@/components/primitives/Button";
+import { getCafes, getDiningExperiences } from "@/lib/content-db";
 
 /**
  * "At the table" on the home page: the cafés we send people to.
  *
  * ## What used to be here
  *
- * Four arranged dinners — an alfresco grand dinner, a chef's table, a
- * market-to-kitchen evening and a thali — from `dining_experiences`. The
- * client asked for them to come off the home page and the cafés to go in
- * their place, under the same heading. The rows are untouched in the
- * database and `getDiningExperiences` still reads them; only this section
- * stopped asking. The previous version is in git history.
+ * Four arranged-dinner cards with names and copy. The client kept the
+ * heading and the two big photographs and dropped the cards' text (the
+ * "alfresco grand dinner" and the rest), with the cafés added below. The
+ * photographs still come from `dining_experiences`, so changing a dinner's
+ * picture in the admin changes it here.
  *
  * ## Why the cards look like the homestay cards
  *
@@ -29,8 +29,13 @@ import { getCafes } from "@/lib/content-db";
  * of each can be flicked through.
  */
 export async function DiningTable() {
-  const cafes = await getCafes();
-  if (cafes.length === 0) return null;
+  const [cafes, dinners] = await Promise.all([
+    getCafes(),
+    getDiningExperiences(),
+  ]);
+  /* Photographs only — the dinners' names and copy are not shown. */
+  const photos = dinners.filter((d) => d.image).slice(0, 2);
+  if (cafes.length === 0 && photos.length === 0) return null;
 
   return (
     <section className="relative bg-sand py-[var(--section-pad)]">
@@ -39,15 +44,53 @@ export async function DiningTable() {
           eyebrow="At the table"
           title="Dinner is part of the trip"
           accent="Dinner"
-          intro="The cafés we actually send people to in Guwahati — the short list we would give a guest, photographed by the people who run them."
+          intro="Not a restaurant list. Four evenings we arrange ourselves, on nights you are already there — from a long table on a tea-estate lawn to the thali the region actually eats at home."
           align="split"
-          link={{ href: "/homestays#cafes", label: "All the cafés" }}
         />
+
+        {photos.length > 0 ? (
+          <div className="mt-14 grid gap-4 lg:mt-20 lg:grid-cols-6 lg:gap-5">
+            {photos.map((dinner, index) => (
+              <Rise
+                key={dinner.slug}
+                delay={index * 0.08}
+                className={index === 0 ? "lg:col-span-4" : "lg:col-span-2"}
+              >
+                <span
+                  className={`relative block w-full overflow-hidden rounded-[var(--radius-media)] ${
+                    index === 0
+                      ? "aspect-[16/10]"
+                      : "aspect-[4/3] lg:aspect-auto lg:h-full"
+                  }`}
+                >
+                  <Image
+                    src={dinner.image!}
+                    alt={dinner.alt}
+                    fill
+                    sizes={
+                      index === 0
+                        ? "(max-width: 1024px) 100vw, 56vw"
+                        : "(max-width: 1024px) 100vw, 30vw"
+                    }
+                    className="object-cover"
+                  />
+                </span>
+              </Rise>
+            ))}
+          </div>
+        ) : null}
+
+        {cafes.length > 0 ? (
+          <div className="mt-20 flex flex-wrap items-end justify-between gap-4 border-t border-[var(--ink-hairline-strong)] pt-12 lg:mt-24">
+            <h3 className="font-display text-36">Cafés we send people to</h3>
+            <TextLink href="/homestays#cafes">All the cafés</TextLink>
+          </div>
+        ) : null}
 
         <Rise
           as="ul"
           stagger={0.09}
-          className="mt-14 grid gap-6 sm:grid-cols-2 lg:mt-20 lg:grid-cols-4"
+          className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
         >
           {cafes.slice(0, 4).map((cafe) => (
             <li key={cafe.slug}>
