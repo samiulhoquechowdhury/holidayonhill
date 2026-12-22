@@ -337,6 +337,18 @@
    * paper rather than white, or it reads as a system panel dropped onto a
    * travel site.
    */
+  /* A till receipt's torn edge: small teeth along the bottom. */
+  .u-receipt {
+    --tooth: 10px;
+    --receipt-mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) + 1px)
+        no-repeat,
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
+        bottom / var(--tooth) var(--tooth) repeat-x;
+    -webkit-mask: var(--receipt-mask);
+    mask: var(--receipt-mask);
+  }
+
   .u-glass {
     background-color: var(--glass);
     border: 1px solid var(--glass-line);

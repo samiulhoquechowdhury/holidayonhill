@@ -6,6 +6,7 @@ import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { formatINR } from "@/lib/currency";
 import { requestBooking, type BookingRequestInput } from "./actions";
 import { currentTraveller } from "@/app/(account)/auth-actions";
+import { BookingReceipt } from "./BookingReceipt";
 
 type Traveller = { name: string; email: string; phone: string };
 
@@ -63,7 +64,7 @@ export function BookingRequestDialog({
   const [state, setState] = useState<
     | { status: "idle" }
     | { status: "sending" }
-    | { status: "sent" }
+    | { status: "sent"; who: { name: string; email: string; phone: string } }
     /* Asking the server who is signed in, before showing the form. */
     | { status: "checking" }
     /* Nobody is: on the way to the sign-in page. */
@@ -113,7 +114,14 @@ export function BookingRequestDialog({
     });
 
     if (result.ok) {
-      setState({ status: "sent" });
+      setState({
+        status: "sent",
+        who: {
+          name: String(form.get("name") ?? ""),
+          email: String(form.get("email") ?? ""),
+          phone: String(form.get("phone") ?? ""),
+        },
+      });
       return;
     }
     if (result.reason === "auth") {
@@ -175,22 +183,21 @@ export function BookingRequestDialog({
           </p>
         </div>
       ) : state.status === "sent" ? (
-        <div className="p-7 sm:p-8">
-          <Eyebrow>Request sent</Eyebrow>
-          <h2
-            id="booking-request-heading"
-            className="mt-3 font-display text-28"
-          >
-            We have it
+        <div className="px-5 py-8 sm:px-8">
+          <h2 id="booking-request-heading" className="sr-only">
+            Request sent
           </h2>
-          <p className="mt-4 text-16 text-ink-soft">
-            Someone from the office will confirm within one working day — by
-            email, or by phone if you left a number. Nothing is charged yet; we
-            will send payment details with the confirmation.
-          </p>
-          <Button variant="primary" className="mt-7" onClick={onClose}>
-            Close
-          </Button>
+          <BookingReceipt
+            title="Your request is in."
+            intro="Someone from the office will confirm within one working day, by email or phone, with payment details."
+            item={request.title}
+            lines={summary}
+            traveller={state.who}
+            dueNow="₹0"
+            footnote="A request, not yet a confirmed booking. Nothing is charged until we confirm and you accept."
+            onDone={onClose}
+            doneLabel="Close"
+          />
         </div>
       ) : (
         <form

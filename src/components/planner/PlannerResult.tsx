@@ -6,10 +6,11 @@ import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/currency";
 import { Price } from "@/components/currency/Price";
-import { formatLong, formatMedium, formatRange } from "@/lib/date";
+import { formatMedium, formatRange } from "@/lib/date";
+import { BookingReceipt } from "@/components/booking/BookingReceipt";
 import { Chip } from "@/components/primitives/Chip";
 import { Accent } from "@/components/primitives/Accent";
-import { LuxeButton, LuxeButtonLink } from "@/components/primitives/LuxeButton";
+import { LuxeButton } from "@/components/primitives/LuxeButton";
 import { PlannedItinerary } from "./PlannedItinerary";
 import { LocalPicks } from "./LocalPicks";
 import { tourShots } from "@/config/showcase";
@@ -248,34 +249,36 @@ export function PlannerResult({
             }
           >
             {sent ? (
-              <div>
-                <Chip tone="sage">Booking request received</Chip>
-                <p className="mt-5 font-display text-28 leading-[var(--leading-display)] sm:text-36">
-                  We have it.
-                </p>
-                <p className="mt-4 max-w-prose text-16 text-ink-soft">
-                  Your reference is{" "}
-                  <span className="u-num text-ink">{plan.reference}</span>.
-                  Someone who has driven this route will confirm availability
-                  and the final price in writing within one working day —
-                  usually the same day.
-                </p>
-                <p className="u-num mt-4 text-14 text-ink-faint">
-                  {formatLong(plan.startDate)} · {plan.dayCount} days ·{" "}
-                  {plan.stateName} · {formatINR(grandTotal)}
-                </p>
-                <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <LuxeButtonLink href="/destinations" variant="ghost">
-                    Look at the other states
-                  </LuxeButtonLink>
-                  <button
-                    type="button"
-                    onClick={onRestart}
-                    className="u-label min-h-11 px-2 text-ink-faint underline underline-offset-4 transition-colors hover:text-ink"
-                  >
-                    Plan another trip
-                  </button>
-                </div>
+              <div className="py-4">
+                <BookingReceipt
+                  title="Your trip is in."
+                  intro="Someone who has driven this route will confirm availability and the final price in writing within one working day — usually the same day."
+                  item={`${plan.nights} nights in ${plan.stateName}`}
+                  itemNote={`${plan.dayCount} days · ${party.label}`}
+                  reference={plan.reference}
+                  lines={[
+                    {
+                      label: "Dates",
+                      value: formatRange(plan.startDate, plan.endDate),
+                    },
+                    {
+                      label: "Travellers",
+                      value: `${plan.adults} ${plan.adults === 1 ? "adult" : "adults"}${
+                        plan.children > 0
+                          ? `, ${plan.children} ${plan.children === 1 ? "child" : "children"}`
+                          : ""
+                      }`,
+                    },
+                    { label: "Estimated total", value: formatINR(grandTotal) },
+                    { label: "Deposit to confirm", value: formatINR(deposit) },
+                  ]}
+                  dueNow="₹0"
+                  footnote="An estimate, not yet a confirmed booking. The deposit is asked for only once we have confirmed the trip in writing."
+                  accountHref="/account/trips"
+                  accountLabel="See it in your itineraries"
+                  onDone={onRestart}
+                  doneLabel="Plan another trip"
+                />
               </div>
             ) : (
               <div>
