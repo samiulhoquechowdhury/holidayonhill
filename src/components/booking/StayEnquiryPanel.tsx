@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { ButtonLink } from "@/components/primitives/Button";
 import type { Homestay } from "@/content/types";
+import { whatsappHref } from "@/config/site";
 
 /**
  * The panel a house gets when we do not know what it charges.
@@ -72,6 +73,13 @@ export async function StayEnquiryPanel({
             className="u-num text-ink underline underline-offset-4"
           >
             {copy.contact.phone}
+          </a>{" "}
+          or{" "}
+          <a
+            href={whatsappHref(copy.contact.whatsapp)}
+            className="text-ink underline underline-offset-4"
+          >
+            WhatsApp us
           </a>
         </p>
       </div>

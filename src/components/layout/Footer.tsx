@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getSiteCopy } from "@/lib/content-db";
-import { site } from "@/config/site";
+import { site, whatsappHref } from "@/config/site";
 import { footerNav, legalNav } from "@/config/nav";
 import { CurrencyNote } from "@/components/currency/CurrencySwitcher";
 import { Logo } from "./Logo";
@@ -84,6 +84,14 @@ export async function Footer() {
                   className="u-num inline-flex min-h-9 items-center transition-colors duration-[var(--dur-micro)] hover:text-night-text"
                 >
                   {copy.contact.phone}
+                </a>
+              </p>
+              <p>
+                <a
+                  href={whatsappHref(copy.contact.whatsapp)}
+                  className="inline-flex min-h-9 items-center transition-colors duration-[var(--dur-micro)] hover:text-night-text"
+                >
+                  WhatsApp us
                 </a>
               </p>
             </address>

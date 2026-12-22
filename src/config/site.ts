@@ -56,6 +56,11 @@ export const site = {
   contact: {
     email: "hello@holidayonhill.example",
     phone: "+91 98640 00000",
+    /*
+     * Shared with BeepDrive: one WhatsApp line answers both businesses.
+     * Digits only with the country code, the form wa.me wants.
+     */
+    whatsapp: "919282448756",
     address: "Guwahati, Assam, India",
   },
   social: [
@@ -66,3 +71,8 @@ export const site = {
 } as const;
 
 export type Site = typeof site;
+
+/** A wa.me link from the digits-only number. */
+export function whatsappHref(digits: string): string {
+  return `https://wa.me/${digits.replace(/\D/g, "")}`;
+}

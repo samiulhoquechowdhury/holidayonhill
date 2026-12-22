@@ -1019,7 +1019,7 @@ export const getQuoteTerms = cache(
 /* --------------------------------------------------------------------- */
 
 export type SiteCopy = {
-  contact: { email: string; phone: string; address: string };
+  contact: { email: string; phone: string; whatsapp: string; address: string };
   social: { label: string; href: string }[];
   tagline: string;
   description: string;
@@ -1058,6 +1058,7 @@ export const getSiteCopy = cache(async (): Promise<SiteCopy> => {
     contact: {
       email: str("contact.email", site.contact.email),
       phone: str("contact.phone", site.contact.phone),
+      whatsapp: str("contact.whatsapp", site.contact.whatsapp),
       address: str("contact.address", site.contact.address),
     },
     social: Array.isArray(social)

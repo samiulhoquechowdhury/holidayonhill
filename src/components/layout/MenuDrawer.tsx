@@ -10,6 +10,7 @@ import { ButtonLink } from "@/components/primitives/Button";
 import { OutboundLink } from "@/components/primitives/OutboundLink";
 import { BEEPDRIVE_URL } from "@/config/external";
 import { EASE, DUR_MICRO } from "@/lib/motion";
+import { whatsappHref } from "@/config/site";
 
 /** Everything focusable inside the panel, in document order. */
 const FOCUSABLE =
@@ -36,7 +37,7 @@ export function MenuDrawer({
   /** Focus goes back here on close, so the tab order is never lost. */
   returnFocusTo: RefObject<HTMLButtonElement | null>;
   /** Editable site copy, handed down from the root layout. */
-  contact: { email: string; phone: string; address: string };
+  contact: { email: string; phone: string; whatsapp: string; address: string };
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -261,6 +262,14 @@ export function MenuDrawer({
                       className="flex min-h-11 items-center underline decoration-[var(--ink-hairline-strong)] underline-offset-4 hover:decoration-current"
                     >
                       {contact.phone}
+                    </a>
+                  </p>
+                  <p>
+                    <a
+                      href={whatsappHref(contact.whatsapp)}
+                      className="flex min-h-11 items-center underline decoration-[var(--ink-hairline-strong)] underline-offset-4 hover:decoration-current"
+                    >
+                      WhatsApp us
                     </a>
                   </p>
                 </address>

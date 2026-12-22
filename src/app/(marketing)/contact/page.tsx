@@ -5,6 +5,7 @@ import { SectionShell } from "@/components/layout/SectionShell";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { OutboundLink } from "@/components/primitives/OutboundLink";
 import { ContactForm } from "./ContactForm";
+import { whatsappHref } from "@/config/site";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
@@ -44,6 +45,12 @@ export default async function ContactPage() {
                 className="u-num inline-flex min-h-11 items-center underline decoration-[var(--ink-hairline-strong)] underline-offset-8 hover:decoration-current"
               >
                 {copy.contact.phone}
+              </a>
+              <a
+                href={whatsappHref(copy.contact.whatsapp)}
+                className="inline-flex min-h-11 items-center underline decoration-[var(--ink-hairline-strong)] underline-offset-8 hover:decoration-current"
+              >
+                WhatsApp us
               </a>
               <span className="text-ink-soft">{copy.contact.address}</span>
             </address>

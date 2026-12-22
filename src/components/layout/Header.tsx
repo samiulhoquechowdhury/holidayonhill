@@ -59,7 +59,7 @@ export function Header({
    * rows now, and everything from the header down is a client component, so
    * the root layout reads them and they travel as props.
    */
-  contact: { email: string; phone: string; address: string };
+  contact: { email: string; phone: string; whatsapp: string; address: string };
 }) {
   const pathname = usePathname();
   const reduced = useReducedMotion();
