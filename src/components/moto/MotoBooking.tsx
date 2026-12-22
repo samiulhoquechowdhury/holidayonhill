@@ -5,7 +5,7 @@ import { Reveal } from "@/components/layout/Reveal";
 import { Media } from "@/components/primitives/Media";
 import { MotoTile } from "@/components/moto/MotoTile";
 import { MotoItinerary } from "@/components/moto/MotoItinerary";
-import { BookingReceipt } from "@/components/booking/BookingReceipt";
+import { showReceipt } from "@/components/booking/receipt-store";
 import { regionColour } from "@/config/palette";
 import { getDestinationName } from "@/content/destinations";
 import { AvailabilityCalendar } from "@/components/booking/AvailabilityCalendar";
@@ -136,6 +136,30 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
 
     if (result.ok) {
       setSent(true);
+      showReceipt({
+        title: "You're on the list.",
+        intro: `We will confirm your seats on ${tour.title} and send the price in writing, usually the same day.`,
+        item: tour.title,
+        itemNote: `${tour.days} days · ${tour.distanceKm.toLocaleString("en-IN")} km · guided, with a support truck`,
+        lines: [
+          { label: "Departs", value: formatMedium(departure.date) },
+          { label: "Returns", value: formatMedium(departure.endDate) },
+          { label: "Riders", value: String(riders) },
+          ...(pillions > 0
+            ? [{ label: "Pillions", value: String(pillions) }]
+            : []),
+          { label: "Starts in", value: tour.startsAt },
+        ],
+        traveller: lead,
+        dueNow: "₹0",
+        footnote:
+          "A request, not yet a confirmed booking. Seats are held once we have written back, and nothing is payable until you accept the price.",
+        accountHref: "/account",
+        explore: {
+          href: "/motorcycle-tours",
+          label: "Explore more expeditions",
+        },
+      });
       return;
     }
     if (result.reason === "invalid") {
@@ -149,37 +173,12 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
     setFailed(result.reason);
   }
 
-  /* ---- Sent ------------------------------------------------------- */
-  if (sent && tour && departure) {
+  /* ---- Sent: the receipt opens on its own page. ------------------ */
+  if (sent) {
     return (
-      <BookingReceipt
-        title="You're on the list."
-        intro={`We will confirm your seats on ${tour.title} and send the price in writing, usually the same day.`}
-        item={tour.title}
-        itemNote={`${tour.days} days · ${tour.distanceKm.toLocaleString("en-IN")} km · guided, with a support truck`}
-        lines={[
-          { label: "Departs", value: formatMedium(departure.date) },
-          { label: "Returns", value: formatMedium(departure.endDate) },
-          { label: "Riders", value: String(riders) },
-          ...(pillions > 0
-            ? [{ label: "Pillions", value: String(pillions) }]
-            : []),
-          { label: "Starts in", value: tour.startsAt },
-        ]}
-        traveller={lead}
-        dueNow="₹0"
-        footnote="A request, not yet a confirmed booking. Seats are held once we have written back, and nothing is payable until you accept the price."
-        accountHref="/account"
-        onDone={() => {
-          setSent(false);
-          setSlug(undefined);
-          setDate(undefined);
-          setNotes("");
-          go("pick");
-        }}
-        doneLabel="Back to the expeditions"
-        className="py-6"
-      />
+      <p role="status" className="py-10 text-16 text-ink-soft">
+        Sent — opening your receipt…
+      </p>
     );
   }
 
@@ -256,7 +255,7 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
             {tours.length} routes, each on fixed departures with a support
             vehicle. Pick one and the next step shows when it runs.
           </p>
-          <ul className="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
             {tours.map((t, i) => (
               <li key={t.slug}>
                 <Reveal delay={Math.min(i, 5) * 0.04}>

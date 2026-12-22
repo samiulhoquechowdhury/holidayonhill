@@ -15,7 +15,8 @@ export function isInternalRoute(pathname: string | null): boolean {
   return (
     pathname.startsWith("/admin") ||
     pathname === "/sign-in" ||
-    pathname === "/register"
+    pathname === "/register" ||
+    pathname === "/booking/confirmed"
   );
 }
 

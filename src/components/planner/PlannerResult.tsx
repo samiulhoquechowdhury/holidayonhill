@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/currency";
 import { Price } from "@/components/currency/Price";
 import { formatMedium, formatRange } from "@/lib/date";
-import { BookingReceipt } from "@/components/booking/BookingReceipt";
+import { showReceipt } from "@/components/booking/receipt-store";
 import { Chip } from "@/components/primitives/Chip";
 import { Accent } from "@/components/primitives/Accent";
 import { LuxeButton } from "@/components/primitives/LuxeButton";
@@ -23,7 +23,6 @@ import {
   type Selections,
 } from "@/lib/extras";
 import type { TripPlan } from "@/lib/plan";
-import { glideToElement } from "@/lib/scroll";
 
 /**
  * The itinerary, and the form it turned into.
@@ -60,7 +59,6 @@ export function PlannerResult({
   sent,
   onSend,
   onChangeDates,
-  onRestart,
   initialSelections,
 }: {
   /** Restored after a sign-in detour, so the traveller's choices survive. */
@@ -80,7 +78,8 @@ export function PlannerResult({
     deposit: number;
   }) => Promise<boolean>;
   onChangeDates: () => void;
-  onRestart: () => void;
+  /** Kept for the caller; the receipt page now offers the way on. */
+  onRestart?: () => void;
 }) {
   const party = partyDef(plan.party);
   const heads = plan.adults + plan.children;
@@ -145,9 +144,33 @@ export function PlannerResult({
       return;
     }
 
-    requestAnimationFrame(() => {
-      const block = document.getElementById("plan-confirm");
-      if (block) glideToElement(block);
+    showReceipt({
+      kicker: "Request received",
+      title: "Your trip is in.",
+      intro:
+        "Someone who has driven this route will confirm availability and the final price in writing within one working day — usually the same day.",
+      item: `${plan.nights} nights in ${plan.stateName}`,
+      itemNote: `${plan.dayCount} days · ${party.label}`,
+      reference: plan.reference,
+      lines: [
+        { label: "Dates", value: formatRange(plan.startDate, plan.endDate) },
+        {
+          label: "Travellers",
+          value: `${plan.adults} ${plan.adults === 1 ? "adult" : "adults"}${
+            plan.children > 0
+              ? `, ${plan.children} ${plan.children === 1 ? "child" : "children"}`
+              : ""
+          }`,
+        },
+        { label: "Estimated total", value: formatINR(grandTotal) },
+        { label: "Deposit to confirm", value: formatINR(deposit) },
+      ],
+      dueNow: "₹0",
+      footnote:
+        "An estimate, not yet a confirmed booking. The deposit is asked for only once we have confirmed the trip in writing.",
+      accountHref: "/account/trips",
+      accountLabel: "See it in your itineraries",
+      explore: { href: "/destinations", label: "Explore the other states" },
     });
   }
 
@@ -249,37 +272,9 @@ export function PlannerResult({
             }
           >
             {sent ? (
-              <div className="py-4">
-                <BookingReceipt
-                  title="Your trip is in."
-                  intro="Someone who has driven this route will confirm availability and the final price in writing within one working day — usually the same day."
-                  item={`${plan.nights} nights in ${plan.stateName}`}
-                  itemNote={`${plan.dayCount} days · ${party.label}`}
-                  reference={plan.reference}
-                  lines={[
-                    {
-                      label: "Dates",
-                      value: formatRange(plan.startDate, plan.endDate),
-                    },
-                    {
-                      label: "Travellers",
-                      value: `${plan.adults} ${plan.adults === 1 ? "adult" : "adults"}${
-                        plan.children > 0
-                          ? `, ${plan.children} ${plan.children === 1 ? "child" : "children"}`
-                          : ""
-                      }`,
-                    },
-                    { label: "Estimated total", value: formatINR(grandTotal) },
-                    { label: "Deposit to confirm", value: formatINR(deposit) },
-                  ]}
-                  dueNow="₹0"
-                  footnote="An estimate, not yet a confirmed booking. The deposit is asked for only once we have confirmed the trip in writing."
-                  accountHref="/account/trips"
-                  accountLabel="See it in your itineraries"
-                  onDone={onRestart}
-                  doneLabel="Plan another trip"
-                />
-              </div>
+              <p role="status" className="text-16 text-ink-soft">
+                Sent — opening your receipt…
+              </p>
             ) : (
               <div>
                 <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">

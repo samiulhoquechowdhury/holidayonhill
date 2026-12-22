@@ -34,8 +34,7 @@ export function BookingReceipt({
   footnote,
   accountHref = "/account/bookings",
   accountLabel = "See it in your account",
-  onDone,
-  doneLabel,
+  explore,
   className,
 }: {
   kicker?: string;
@@ -51,8 +50,8 @@ export function BookingReceipt({
   footnote: string;
   accountHref?: string;
   accountLabel?: string;
-  onDone?: () => void;
-  doneLabel?: string;
+  /** "More like this", beside the way home. */
+  explore?: { href: string; label: string };
   className?: string;
 }) {
   const reduce = useReducedMotion();
@@ -213,7 +212,7 @@ export function BookingReceipt({
         initial={{ opacity: 0, y: reduce ? 0 : 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: reduce ? 0 : 2, duration: 0.4, ease: EASE }}
-        className="mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center print:hidden"
+        className="mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:justify-center print:hidden"
       >
         <Link
           href={accountHref}
@@ -228,16 +227,28 @@ export function BookingReceipt({
         >
           Print receipt
         </button>
-        {onDone && doneLabel ? (
-          <button
-            type="button"
-            onClick={onDone}
-            className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full px-5 text-16 whitespace-nowrap text-ink-soft underline underline-offset-4 hover:text-ink"
+        {explore ? (
+          <Link
+            href={explore.href}
+            className="inline-flex min-h-12 items-center justify-center rounded-full border border-[var(--ink-hairline-strong)] px-7 text-16 whitespace-nowrap text-ink transition-colors hover:border-ink"
           >
-            {doneLabel}
-          </button>
+            {explore.label}
+          </Link>
         ) : null}
       </motion.div>
+      <motion.p
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: reduce ? 0 : 2.2, duration: 0.4 }}
+        className="mt-5 print:hidden"
+      >
+        <Link
+          href="/"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-shell px-7 text-16 text-ink transition-colors hover:bg-[rgb(46_42_36/0.08)]"
+        >
+          <span aria-hidden="true">←</span> Go to the home page
+        </Link>
+      </motion.p>
     </div>
   );
 }

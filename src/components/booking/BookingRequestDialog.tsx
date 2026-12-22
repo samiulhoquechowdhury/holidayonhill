@@ -6,7 +6,18 @@ import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { formatINR } from "@/lib/currency";
 import { requestBooking, type BookingRequestInput } from "./actions";
 import { currentTraveller } from "@/app/(account)/auth-actions";
-import { BookingReceipt } from "./BookingReceipt";
+import { showReceipt } from "./receipt-store";
+
+/** Where "more like this" goes, by what was booked. */
+const EXPLORE: Record<
+  BookingRequestInput["kind"],
+  { href: string; label: string }
+> = {
+  tour: { href: "/destinations", label: "Explore more trips" },
+  moto: { href: "/motorcycle-tours", label: "Explore more expeditions" },
+  stay: { href: "/homestays", label: "Explore more homestays" },
+  event: { href: "/events", label: "Explore more events" },
+};
 
 type Traveller = { name: string; email: string; phone: string };
 
@@ -114,13 +125,23 @@ export function BookingRequestDialog({
     });
 
     if (result.ok) {
-      setState({
-        status: "sent",
-        who: {
-          name: String(form.get("name") ?? ""),
-          email: String(form.get("email") ?? ""),
-          phone: String(form.get("phone") ?? ""),
-        },
+      const who = {
+        name: String(form.get("name") ?? ""),
+        email: String(form.get("email") ?? ""),
+        phone: String(form.get("phone") ?? ""),
+      };
+      setState({ status: "sent", who });
+      showReceipt({
+        title: "Your request is in.",
+        intro:
+          "Someone from the office will confirm within one working day, by email or phone, with payment details.",
+        item: request.title,
+        lines: summary,
+        traveller: who,
+        dueNow: "₹0",
+        footnote:
+          "A request, not yet a confirmed booking. Nothing is charged until we confirm and you accept.",
+        explore: EXPLORE[request.kind],
       });
       return;
     }
@@ -187,17 +208,9 @@ export function BookingRequestDialog({
           <h2 id="booking-request-heading" className="sr-only">
             Request sent
           </h2>
-          <BookingReceipt
-            title="Your request is in."
-            intro="Someone from the office will confirm within one working day, by email or phone, with payment details."
-            item={request.title}
-            lines={summary}
-            traveller={state.who}
-            dueNow="₹0"
-            footnote="A request, not yet a confirmed booking. Nothing is charged until we confirm and you accept."
-            onDone={onClose}
-            doneLabel="Close"
-          />
+          <p role="status" className="text-16 text-ink-soft">
+            Sent — opening your receipt…
+          </p>
         </div>
       ) : (
         <form
