@@ -238,7 +238,7 @@ export function MenuDrawer({
                 */}
                 <div className="mt-8 flex items-center justify-between gap-4 sm:hidden">
                   <span className="u-label text-ink-soft">Show prices in</span>
-                  <CurrencySwitcher />
+                  <CurrencySwitcher align="end" />
                 </div>
 
                 {/* The two links here are the only ones in the sheet a thumb
