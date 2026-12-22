@@ -90,7 +90,7 @@ export async function DiningTable() {
         <Rise
           as="ul"
           stagger={0.09}
-          className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4"
         >
           {cafes.slice(0, 4).map((cafe) => (
             <li key={cafe.slug}>

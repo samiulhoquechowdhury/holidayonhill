@@ -97,7 +97,7 @@ export default async function CampsitesPage() {
         </SectionShell>
       ) : (
         <SectionShell tint="paper">
-          <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
             {sites.map((site, index) => (
               <li key={site.slug}>
                 <Reveal delay={Math.min(index, 3) * 0.05}>
@@ -139,7 +139,7 @@ function CampsiteCard({
         href={`/campsites/${site.slug}`}
         className="flex h-full flex-col focus-visible:outline-none"
       >
-        <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[var(--radius-media)]">
+        <span className="relative block aspect-square w-full overflow-hidden rounded-[var(--radius-card)]">
           {/*
            * No stock photograph stands in for a real place. Until somebody
            * places a picture of this ground, the card shows its own tint —
@@ -159,15 +159,17 @@ function CampsiteCard({
           )}
         </span>
 
-        <span className="u-label mt-5 block text-ink-faint">
+        <span className="u-label mt-3 block truncate text-ink-faint sm:mt-4">
           {site.locality} · {stateName}
         </span>
-        <h2 className="mt-2 font-display text-28 leading-[var(--leading-display)] group-hover:underline group-hover:underline-offset-4">
+        <h2 className="mt-1.5 text-16 leading-snug group-hover:underline sm:text-18">
           {site.name}
         </h2>
-        <p className="mt-2 flex-1 text-16 text-ink-soft">{site.strapline}</p>
+        <p className="mt-1 line-clamp-2 text-14 text-ink-soft max-sm:hidden">
+          {site.strapline}
+        </p>
 
-        <span className="mt-4 flex flex-wrap gap-2">
+        <span className="mt-3 flex flex-wrap gap-1.5 max-sm:hidden">
           <Chip>{site.ground}</Chip>
           {site.altitude ? (
             <Chip>{site.altitude.toLocaleString("en-IN")} m</Chip>
@@ -175,7 +177,7 @@ function CampsiteCard({
           {needsPermit ? <Chip tone="ember">Permit state</Chip> : null}
         </span>
 
-        <span className="mt-5 block border-t border-[var(--ink-hairline)] pt-4">
+        <span className="mt-3 block">
           {/*
            * The warning, not the sell. An empty facilities list is the
            * common case and the one worth stating in words.

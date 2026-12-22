@@ -3,7 +3,6 @@ import { cn } from "@/lib/cn";
 import { Price } from "@/components/currency/Price";
 import { formatMedium } from "@/lib/date";
 import { Media } from "@/components/primitives/Media";
-import { Chip } from "@/components/primitives/Chip";
 import { regionColour } from "@/config/palette";
 import { activityShots } from "@/config/showcase";
 import type { WeaveRegion } from "@/components/layout/weave-motifs";
@@ -107,156 +106,114 @@ export function ResultCard({
 }: ResultCardProps) {
   const dark = tone === "onDark";
   const colour = regionColour(region);
-  const rule = dark
-    ? "border-[var(--night-hairline)]"
-    : "border-[var(--ink-hairline)]";
   const soft = dark ? "text-night-text-soft" : "text-ink-faint";
 
+  /*
+   * The site's one listing card: a square photograph with rounded corners
+   * and a glass chip on it, then a small label, the name, a line about it
+   * and the price — the same shape as the homestay, café, expedition and
+   * event tiles, so a grid of anything on the site reads as one family.
+   * Four to a row on a laptop, two on a phone.
+   */
+  const [lead, ...rest] = chips;
   return (
-    <article className={cn("group relative flex flex-col", className)}>
-      {/*
-       * Portrait, not landscape. 4:5 is the crop a place looks best in when
-       * the subject is a valley or a ridge — the old 3:2 cut the height out
-       * of everything — and a column of tall frames sets a slower rhythm
-       * down the page, which is the whole point of this design.
-       */}
-      <div className="relative overflow-hidden rounded-[var(--radius-card)]">
+    <article className={cn("group relative flex min-w-0 flex-col", className)}>
+      <div className="relative overflow-hidden rounded-[var(--radius-card)] bg-shell">
         <Media
           alt={imageAlt}
           src={imageSrc}
           seed={href}
           region={region}
-          aspect="4/5"
+          aspect="1/1"
           priority={priority}
-          sizes={sizes}
-          // The image scales inside the frame; the card itself never moves.
+          sizes={
+            sizes ?? "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+          }
           imageClassName="transition-transform duration-[var(--dur-image)] ease-brand motion-safe:group-hover:scale-[1.04]"
         />
-
-        {/*
-         * The state's own colour, as a bar across the foot of the frame. It
-         * is the cheapest possible way to carry the palette onto a grid of
-         * forty cards: no extra element competing for attention, no chip
-         * covering the photograph, and the colour still reads at a glance
-         * when the grid is scanned rather than read.
-         */}
-        <span
-          aria-hidden="true"
-          className={cn(
-            "absolute inset-x-0 bottom-0 h-1 origin-left transition-transform duration-[var(--dur)] ease-brand",
-            "scale-x-0 group-hover:scale-x-100",
-          )}
-          style={{ backgroundColor: colour.surface }}
-        />
+        {lead ? (
+          <span className="u-glass u-label absolute top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full px-3 py-1.5 text-ink sm:top-3 sm:left-3">
+            {lead}
+          </span>
+        ) : null}
       </div>
 
-      <div className="mt-7 flex flex-1 flex-col">
-        <p
-          className="u-label flex items-center gap-2.5"
-          style={{ color: dark ? undefined : colour.ink }}
+      <p
+        className={cn(
+          "u-label mt-3 flex min-w-0 items-center gap-1.5 sm:mt-4",
+          soft,
+        )}
+      >
+        <span
+          aria-hidden="true"
+          className="size-1.5 shrink-0 rounded-full"
+          style={{ backgroundColor: colour.surface }}
+        />
+        <span className="truncate">{eyebrow}</span>
+      </p>
+
+      <h3
+        className={cn(
+          "mt-1.5 text-16 leading-snug sm:text-18",
+          dark && "text-night-text",
+        )}
+      >
+        {/* The whole card is the hit area, via this stretched link. */}
+        <Link
+          href={href}
+          className="group-hover:underline after:absolute after:inset-0"
         >
-          <span
-            aria-hidden="true"
-            className="size-1.5 shrink-0 rounded-full"
-            style={{ backgroundColor: colour.surface }}
-          />
-          <span className={cn(dark && "text-night-text-soft")}>{eyebrow}</span>
+          {title}
+        </Link>
+      </h3>
+
+      {strapline ? (
+        <p
+          className={cn(
+            "mt-1 line-clamp-2 text-14 max-sm:hidden",
+            dark ? "text-night-text-soft" : "text-ink-soft",
+          )}
+        >
+          {strapline}
         </p>
+      ) : null}
 
-        <h3 className={cn("mt-4 text-22", dark && "text-night-text")}>
-          {/* The whole card is the hit area, via this stretched link. The
-              rule under the title is the only hover feedback in the caption:
-              the old version lifted the entire text block 4px, which in a
-              grid of twelve made the page look like it was breathing. */}
-          <Link href={href} className="after:absolute after:inset-0">
-            <span className="relative inline">
-              {title}
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "absolute -bottom-1 left-0 block h-px w-full origin-right scale-x-0",
-                  "transition-transform duration-[var(--dur-micro)] ease-brand",
-                  "group-hover:origin-left group-hover:scale-x-100",
-                  dark ? "bg-night-text" : "bg-ink",
-                )}
-              />
-            </span>
-          </Link>
-        </h3>
+      {rest.length > 0 ? (
+        <p className={cn("u-label mt-1.5 truncate", soft)}>
+          {rest.join(" · ")}
+        </p>
+      ) : null}
 
-        {strapline ? (
+      <div className="mt-2 sm:mt-3">
+        {/* A free event says "free", not "from ₹0"; a house whose rate we
+            have not been given says so rather than showing a number. */}
+        {price === undefined ? (
+          <p className={cn("text-14 sm:text-16", soft)}>{NO_PRICE[variant]}</p>
+        ) : price === 0 ? (
+          <p className={cn("text-14 sm:text-16", dark && "text-night-text")}>
+            Free
+          </p>
+        ) : (
+          <p className="text-14 sm:text-16">
+            <span className={soft}>From </span>
+            <span
+              className={cn("u-num font-medium", dark && "text-night-text")}
+            >
+              <Price rupees={price} />
+            </span>{" "}
+            <span className={soft}>{priceUnit ?? DEFAULT_UNIT[variant]}</span>
+          </p>
+        )}
+        {note ? (
           <p
             className={cn(
-              "mt-3 text-16",
-              dark ? "text-night-text-soft" : "text-ink-soft",
+              "u-label mt-1",
+              noteUrgent ? (dark ? "text-ember-glow" : "text-ember-ink") : soft,
             )}
           >
-            {strapline}
+            {note}
           </p>
         ) : null}
-
-        {chips.length > 0 ? (
-          <ul className="mt-5 flex flex-wrap gap-2">
-            {chips.map((chip) => (
-              <li key={chip}>
-                <Chip tone={dark ? "onDark" : "neutral"}>{chip}</Chip>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        {/* `mt-auto` pins the price to the bottom of the cell, so a row of
-            cards with different strapline lengths still lines its prices up. */}
-        <div
-          className={cn(
-            "mt-auto flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t pt-6",
-            rule,
-          )}
-        >
-          {/* A free event says "free", not "from ₹0"; a house whose rate we
-              have not been given says so rather than showing a number. */}
-          {price === undefined ? (
-            <p className={cn("text-16", soft)}>{NO_PRICE[variant]}</p>
-          ) : price === 0 ? (
-            <p
-              className={cn(
-                "font-display text-22 leading-none",
-                dark && "text-night-text",
-              )}
-            >
-              Free
-            </p>
-          ) : (
-            <p className="flex items-baseline gap-2">
-              <span className={cn("u-label", soft)}>from</span>
-              <span
-                className={cn(
-                  "u-num font-display text-22 leading-none",
-                  dark && "text-night-text",
-                )}
-              >
-                <Price rupees={price} />
-              </span>
-              <span className={cn("u-label", soft)}>
-                {priceUnit ?? DEFAULT_UNIT[variant]}
-              </span>
-            </p>
-          )}
-          {note ? (
-            <p
-              className={cn(
-                "u-label",
-                noteUrgent
-                  ? dark
-                    ? "text-ember-glow"
-                    : "text-ember-ink"
-                  : soft,
-              )}
-            >
-              {note}
-            </p>
-          ) : null}
-        </div>
       </div>
     </article>
   );

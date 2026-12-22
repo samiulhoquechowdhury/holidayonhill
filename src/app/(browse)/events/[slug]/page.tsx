@@ -42,7 +42,7 @@ export default async function EventDetailPage({
   const event = await getEventBySlug(slug);
   if (!event) notFound();
 
-  const stays = (await getHomestaysByState(event.state)).slice(0, 3);
+  const stays = (await getHomestaysByState(event.state)).slice(0, 4);
   const others = (await getEventsByState(event.state)).filter(
     (e) => e.slug !== slug,
   );
@@ -151,7 +151,7 @@ export default async function EventDetailPage({
               link={{ href: "/homestays", label: "All homestays" }}
               align="split"
             />
-            <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {stays.map((stay, index) => (
                 <li key={stay.slug}>
                   <Reveal delay={index * 0.06}>
@@ -173,7 +173,7 @@ export default async function EventDetailPage({
               link={{ href: "/events", label: "All events" }}
               align="split"
             />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {others.map((other, index) => (
                 <li key={other.slug}>
                   <Reveal delay={index * 0.06}>

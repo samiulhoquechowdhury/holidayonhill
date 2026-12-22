@@ -425,7 +425,7 @@ export default async function HomestayPage({
               link={{ href: "/homestays", label: "All homestays" }}
               align="split"
             />
-            <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {nearby.map((other, index) => (
                 <li key={other.slug}>
                   <Reveal delay={index * 0.06}>

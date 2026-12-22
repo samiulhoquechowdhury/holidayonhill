@@ -43,11 +43,11 @@ export function MotoTile({
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           imageClassName="transition-transform duration-[var(--dur-image)] ease-brand motion-safe:group-hover:scale-[1.04]"
         />
-        <span className="u-glass u-label absolute top-3 left-3 rounded-full px-3 py-1.5 text-ink">
+        <span className="u-glass u-label absolute top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full px-3 py-1.5 text-ink sm:top-3 sm:left-3">
           {DIFFICULTY[tour.difficulty]}
         </span>
         {next && next.seatsLeft <= 2 ? (
-          <span className="u-glass u-label absolute top-3 right-3 rounded-full px-3 py-1.5 text-clay-ink">
+          <span className="u-glass u-label absolute bottom-2.5 left-2.5 rounded-full px-3 py-1.5 text-clay-ink sm:bottom-3 sm:left-3">
             {next.seatsLeft === 1
               ? "1 seat left"
               : `${next.seatsLeft} seats left`}
@@ -55,17 +55,17 @@ export function MotoTile({
         ) : null}
       </span>
 
-      <span className="u-label mt-4 block truncate text-ink-faint">
+      <span className="u-label mt-3 block truncate text-ink-faint sm:mt-4">
         {tour.days} days in {states}
       </span>
-      <span className="mt-1.5 block text-18 group-hover:underline">
+      <span className="mt-1.5 block text-16 leading-snug group-hover:underline sm:text-18">
         {tour.title}
       </span>
-      <span className="u-label mt-1.5 block text-ink-faint">
+      <span className="u-label mt-1.5 block truncate text-ink-faint">
         {tour.distanceKm.toLocaleString("en-IN")} km ·{" "}
         {tour.maxAltitude.toLocaleString("en-IN")} m high · support truck
       </span>
-      <span className="mt-3 block text-16">
+      <span className="mt-2 block text-14 sm:mt-3 sm:text-16">
         <span className="text-ink-soft">
           {next ? "Priced on your dates" : "Departures to be announced"}
         </span>

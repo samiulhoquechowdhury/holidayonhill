@@ -57,7 +57,7 @@ export default async function TourDetailPage({
   const tour = await getTourBySlug(slug);
   if (!tour) notFound();
 
-  const related = await getRelatedTours(slug, 3);
+  const related = await getRelatedTours(slug, 4);
   const stays = await getHomestaysNear(tour.states, 2);
 
   return (
@@ -189,7 +189,7 @@ export default async function TourDetailPage({
               link={{ href: "/homestays", label: "All homestays" }}
               align="split"
             />
-            <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {stays.map((stay, index) => (
                 <li key={stay.slug}>
                   <Reveal delay={index * 0.06}>
@@ -211,7 +211,7 @@ export default async function TourDetailPage({
               link={{ href: "/tours", label: "All trips" }}
               align="split"
             />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {related.map((other, index) => (
                 <li key={other.slug}>
                   <Reveal delay={index * 0.06}>

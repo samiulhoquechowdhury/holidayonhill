@@ -507,9 +507,18 @@ export const getEventBySlug = cache(
   },
 );
 
+/**
+ * Featured events first, topped up with the next ones coming, so a row of
+ * four is always full. Past events are left out: a festival that has been
+ * is not something to send anybody to.
+ */
 export async function getFeaturedEvents(limit = 3): Promise<NEEvent[]> {
-  const events = await getEvents();
-  return events.filter((e) => e.featured).slice(0, limit);
+  const today = new Date().toISOString().slice(0, 10);
+  const coming = (await getEvents()).filter((e) => e.endDate >= today);
+  return [
+    ...coming.filter((e) => e.featured),
+    ...coming.filter((e) => !e.featured),
+  ].slice(0, limit);
 }
 
 export async function getEventsByState(state: StateSlug): Promise<NEEvent[]> {

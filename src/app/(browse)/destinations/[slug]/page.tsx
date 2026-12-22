@@ -56,9 +56,9 @@ export default async function DestinationDetailPage({
   const state = destination.slug as StateSlug;
   const motos = (await getMotorcycleTours())
     .filter((t) => t.states.includes(state))
-    .slice(0, 3);
-  const stays = await getHomestaysByState(state);
-  const events = await getEventsByState(state);
+    .slice(0, 4);
+  const stays = (await getHomestaysByState(state)).slice(0, 4);
+  const events = (await getEventsByState(state)).slice(0, 4);
 
   return (
     <>
@@ -186,7 +186,7 @@ export default async function DestinationDetailPage({
               link={{ href: "/motorcycle-tours", label: "All expeditions" }}
               align="split"
             />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {motos.map((tour, index) => (
                 <li key={tour.slug}>
                   <Reveal delay={index * 0.06}>
@@ -212,7 +212,7 @@ export default async function DestinationDetailPage({
               link={{ href: "/homestays", label: "All homestays" }}
               align="split"
             />
-            <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {stays.map((stay, index) => (
                 <li key={stay.slug}>
                   <Reveal delay={index * 0.06}>
@@ -234,7 +234,7 @@ export default async function DestinationDetailPage({
               link={{ href: "/events", label: "All events" }}
               align="split"
             />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {events.map((event, index) => (
                 <li key={event.slug}>
                   <Reveal delay={index * 0.06}>

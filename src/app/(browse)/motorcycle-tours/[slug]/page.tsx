@@ -55,7 +55,7 @@ export default async function MotorcycleTourDetailPage({
   const tour = await getMotorcycleTourBySlug(slug);
   if (!tour) notFound();
 
-  const related = await getRelatedMotorcycleTours(slug, 3);
+  const related = await getRelatedMotorcycleTours(slug, 4);
 
   return (
     <>
@@ -242,7 +242,7 @@ export default async function MotorcycleTourDetailPage({
               link={{ href: "/motorcycle-tours", label: "All expeditions" }}
               align="split"
             />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {related.map((other, index) => (
                 <li key={other.slug}>
                   <Reveal delay={index * 0.06}>

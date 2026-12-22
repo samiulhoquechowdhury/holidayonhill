@@ -28,7 +28,7 @@ import { formatMedium } from "@/lib/date";
  * 3:2 turns it into scenery.
  */
 export async function FestivalRail() {
-  const events = await getFeaturedEvents(3);
+  const events = await getFeaturedEvents(4);
 
   return (
     <section className="relative bg-blush py-[var(--section-pad)]">
@@ -61,19 +61,21 @@ export async function FestivalRail() {
         <Rise
           as="ul"
           stagger={0.09}
-          className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5"
+          className="mt-12 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4"
         >
           {events.map((event, index) => (
             <li key={event.slug}>
               <Link
                 href={`/events/${event.slug}`}
-                className="group relative isolate flex h-full min-h-[26rem] flex-col justify-end overflow-hidden rounded-[var(--radius-card)] bg-night p-6 text-night-text lg:min-h-[32rem] lg:p-7"
+                className="group relative isolate flex aspect-[4/5] h-full flex-col justify-end overflow-hidden rounded-[var(--radius-card)] bg-night p-4 text-night-text sm:p-6"
               >
                 <Image
-                  src={eventShots[index % eventShots.length] ?? ""}
+                  src={
+                    event.image ?? eventShots[index % eventShots.length] ?? ""
+                  }
                   alt={event.heroAlt}
                   fill
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 32vw"
+                  sizes="(max-width: 1024px) 50vw, 25vw"
                   className="u-media-push -z-10 object-cover"
                 />
                 <span
@@ -85,20 +87,20 @@ export async function FestivalRail() {
                     is the most important thing on it — a festival you cannot
                     reach in time is not a product. */}
                 <span
-                  className="u-label absolute top-6 left-6 rounded-full px-4 py-2 text-night-text lg:top-7 lg:left-7"
+                  className="u-label absolute top-3 left-3 rounded-full px-3 py-1.5 text-night-text sm:top-5 sm:left-5"
                   style={{ backgroundColor: colourFor(event.state).surface }}
                 >
                   {formatMedium(event.startDate)}
                 </span>
 
-                <span className="block font-display text-36 lg:text-48">
+                <span className="block font-display text-22 leading-tight sm:text-28">
                   {event.name}
                 </span>
-                <span className="mt-2 block text-14 text-night-text-soft">
+                <span className="mt-1.5 line-clamp-2 block text-14 text-night-text-soft max-sm:hidden">
                   {event.venue} · {getDestinationName(event.state)}
                 </span>
 
-                <span className="mt-6 flex items-end justify-between gap-4 border-t border-[var(--night-hairline)] pt-5">
+                <span className="mt-4 flex items-end justify-between gap-4 border-t border-[var(--night-hairline)] pt-4 max-sm:hidden">
                   <span className="u-label text-clay">{event.category}</span>
                   <ArrowButton tone="paper" className="size-10" />
                 </span>

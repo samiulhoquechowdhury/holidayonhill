@@ -290,7 +290,7 @@ export function HomestayBrowser({ houses }: { houses: Homestay[] }) {
           {shown.length > 0 ? (
             <ul
               className={cn(
-                "grid gap-x-6 gap-y-10 sm:grid-cols-2",
+                "grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6",
                 showMap ? "lg:grid-cols-2" : "lg:grid-cols-4",
               )}
             >

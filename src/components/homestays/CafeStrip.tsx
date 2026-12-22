@@ -28,7 +28,7 @@ import type { Cafe } from "@/content/cafes";
  */
 export function CafeStrip({ cafes }: { cafes: Cafe[] }) {
   return (
-    <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
       {cafes.map((cafe) => (
         <li key={cafe.slug}>
           <CafeCard cafe={cafe} />

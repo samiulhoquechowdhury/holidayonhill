@@ -153,7 +153,7 @@ export async function StayStack() {
         <Rise
           as="ul"
           stagger={0.09}
-          className="mt-24 grid gap-6 border-t border-[var(--ink-hairline)] pt-14 sm:grid-cols-2 lg:mt-32 lg:grid-cols-4"
+          className="mt-24 grid grid-cols-2 gap-x-4 gap-y-10 border-t border-[var(--ink-hairline)] pt-14 sm:gap-x-6 lg:mt-32 lg:grid-cols-4"
         >
           {stays.map((stay, index) => (
             <li key={stay.slug}>

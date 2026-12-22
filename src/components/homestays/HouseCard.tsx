@@ -43,13 +43,13 @@ export function HouseCard({
           className="object-cover transition-transform duration-[var(--dur-image)] ease-brand motion-safe:group-hover:scale-[1.04]"
         />
         {stay.mealsIncluded === "full-board" ? (
-          <span className="u-glass u-label absolute top-3 left-3 rounded-full px-3 py-1.5 text-ink">
+          <span className="u-glass u-label absolute top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full px-3 py-1.5 text-ink sm:top-3 sm:left-3">
             All meals
           </span>
         ) : null}
       </span>
 
-      <span className="mt-4 flex items-baseline justify-between gap-3">
+      <span className="mt-3 flex items-baseline justify-between gap-3 sm:mt-4">
         <span className="u-label min-w-0 truncate text-ink-faint">
           Homestay in {stay.locality.split(",")[0]}
         </span>
@@ -68,7 +68,7 @@ export function HouseCard({
         ) : null}
       </span>
 
-      <span className="mt-1.5 block text-18 group-hover:underline">
+      <span className="mt-1.5 block text-16 leading-snug group-hover:underline sm:text-18">
         {stay.name}
       </span>
 
@@ -83,7 +83,7 @@ export function HouseCard({
           stay.mealsIncluded ? MEALS[stay.mealsIncluded] : null,
         ].filter(Boolean);
         return meta.length > 0 ? (
-          <span className="u-label mt-1.5 block text-ink-faint">
+          <span className="u-label mt-1.5 block truncate text-ink-faint">
             {meta.join(" · ")}
           </span>
         ) : null;
@@ -102,7 +102,7 @@ export function HouseCard({
       */}
       {stay.fromPrice !== undefined ? (
         <>
-          <span className="mt-3 block text-16">
+          <span className="mt-2 block text-14 sm:mt-3 sm:text-16">
             <span className="u-num font-medium">
               <Price rupees={stay.fromPrice} />
             </span>{" "}
