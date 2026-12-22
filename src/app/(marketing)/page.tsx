@@ -91,10 +91,10 @@ export default async function HomePage() {
       <StayStack />
       <DiningTable />
       <FestivalRail />
+      <CreatorBand />
       <ProofBand />
       <PermitPanel />
       <JournalGrid />
-      <CreatorBand />
       <ClosingCard />
     </>
   );

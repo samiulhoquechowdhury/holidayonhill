@@ -2,42 +2,35 @@ import Image from "next/image";
 import Link from "next/link";
 import { SectionHeader } from "@/components/layout/SectionHeader";
 import { Rise } from "@/components/motion/Rise";
-import { getDiningExperiences } from "@/lib/content-db";
-import { Price } from "@/components/currency/Price";
-import { cn } from "@/lib/cn";
-import type { DiningExperience } from "@/config/dining";
+import { ArrowButton } from "@/components/primitives/LuxeButton";
+import { getCafes } from "@/lib/content-db";
 
 /**
- * Where you eat.
+ * "At the table" on the home page: the cafés we send people to.
  *
- * It sits directly after the homestays and before the festivals, which is the
- * order the questions actually arrive in: where you sleep, what you eat, when
- * to come. Food was the one part of a trip here the page never mentioned,
- * and in this region that is a strange omission — a Naga kitchen and an
- * Assamese thali are a reason to come, not an amenity.
+ * ## What used to be here
  *
- * Four, laid out 4–2 over 3–3 on a six-column grid. The asymmetry is doing a
- * job: the long table is the showpiece and is twice the width of the private
- * dinner beside it, so the row has a subject rather than being two equal
- * halves. Below `lg` it stacks and the order alone carries the hierarchy.
+ * Four arranged dinners — an alfresco grand dinner, a chef's table, a
+ * market-to-kitchen evening and a thali — from `dining_experiences`. The
+ * client asked for them to come off the home page and the cafés to go in
+ * their place, under the same heading. The rows are untouched in the
+ * database and `getDiningExperiences` still reads them; only this section
+ * stopped asking. The previous version is in git history.
  *
- * Deliberately not a bento of photographs with the type over them — the
- * signature routes two sections up already are that, and repeating the device
- * would make the page feel like one idea stretched. Here the picture sits
- * above its own caption block on the section's own ground, which is the
- * quieter of the two treatments and the right one this far down the page.
+ * ## Why the cards look like the homestay cards
+ *
+ * Asked for, and right: the section sits directly under the homestays, so
+ * the same card — photograph, glass chip, name, one line, arrow — reads as
+ * one family of "places we know" rather than a second design.
+ *
+ * The cafés are the client's own list with their own photographs, managed
+ * in the admin under Cafés. They have no pages of their own, so each card
+ * goes to the cafés section of the homestays page, where all four photos
+ * of each can be flicked through.
  */
 export async function DiningTable() {
-  const experiences = await getDiningExperiences();
-
-  /*
-   * Nothing published means no section, rather than a heading with an empty
-   * grid under it. The office can unpublish all four while it rewrites them
-   * and the home page simply closes over the gap.
-   */
-  if (experiences.length === 0) return null;
-
-  const [feature, ...rest] = experiences;
+  const cafes = await getCafes();
+  if (cafes.length === 0) return null;
 
   return (
     <section className="relative bg-sand py-[var(--section-pad)]">
@@ -46,144 +39,53 @@ export async function DiningTable() {
           eyebrow="At the table"
           title="Dinner is part of the trip"
           accent="Dinner"
-          intro="Not a restaurant list. Four evenings we arrange ourselves, on nights you are already there — from a long table on a tea-estate lawn to the thali the region actually eats at home."
+          intro="The cafés we actually send people to in Guwahati — the short list we would give a guest, photographed by the people who run them."
           align="split"
+          link={{ href: "/homestays#cafes", label: "All the cafés" }}
         />
 
-        <div className="mt-14 grid gap-4 lg:mt-20 lg:grid-cols-6 lg:gap-5">
-          {feature ? (
-            <div className="lg:col-span-4">
-              <Rise>
-                <DiningCard item={feature} feature priority />
-              </Rise>
-            </div>
-          ) : null}
-          {rest[0] ? (
-            <div className="lg:col-span-2">
-              <Rise delay={0.08}>
-                <DiningCard item={rest[0]} />
-              </Rise>
-            </div>
-          ) : null}
-          {rest.slice(1).map((item, index) => (
-            <div key={item.slug} className="lg:col-span-3">
-              <Rise delay={0.12 + index * 0.06}>
-                <DiningCard item={item} />
-              </Rise>
-            </div>
-          ))}
-        </div>
+        <Rise
+          as="ul"
+          stagger={0.09}
+          className="mt-14 grid gap-6 sm:grid-cols-2 lg:mt-20 lg:grid-cols-4"
+        >
+          {cafes.slice(0, 4).map((cafe) => (
+            <li key={cafe.slug}>
+              <Link href="/homestays#cafes" className="group block h-full">
+                <span className="relative block aspect-[3/2] overflow-hidden rounded-[var(--radius-card)] bg-shell">
+                  {cafe.images[0] ? (
+                    <Image
+                      src={cafe.images[0]}
+                      alt={cafe.alt}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 30vw"
+                      className="u-media-push object-cover"
+                    />
+                  ) : null}
+                  <span className="u-glass u-label absolute top-4 right-4 rounded-full px-3.5 py-1.5">
+                    Café
+                  </span>
+                </span>
 
-        {/*
-         * One way out, and it is the planner rather than a dining index.
-         * These are not sold on their own — they go onto a night of an
-         * itinerary — so the honest link is the place where the nights exist.
-         */}
-        <p className="mt-12 max-w-xl text-16 text-ink-soft">
-          Tell us which nights you would like one of these on, and we will book
-          it into the itinerary.{" "}
-          <Link href="/destinations#plan" className="u-link">
-            Plan the days first
-          </Link>
-          .
-        </p>
+                <span className="mt-5 flex items-start justify-between gap-5">
+                  <span className="min-w-0">
+                    <span className="block text-22">{cafe.name}</span>
+                    <span className="mt-1.5 line-clamp-2 block text-14 text-ink-soft">
+                      {cafe.note}
+                    </span>
+                    <span className="u-label mt-4 block text-clay-ink">
+                      {cafe.locality === "Guwahati"
+                        ? "Guwahati"
+                        : `${cafe.locality}, Guwahati`}
+                    </span>
+                  </span>
+                  <ArrowButton tone="glass" className="size-10" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </Rise>
       </div>
     </section>
-  );
-}
-
-/**
- * One evening.
- *
- * `feature` widens the crop rather than changing anything else — the same
- * component, so the four cannot drift apart as they get edited.
- */
-function DiningCard({
-  item,
-  feature = false,
-  priority = false,
-}: {
-  item: DiningExperience;
-  feature?: boolean;
-  priority?: boolean;
-}) {
-  return (
-    <article className="group flex h-full flex-col">
-      <span
-        className={cn(
-          "relative block w-full overflow-hidden rounded-[var(--radius-media)]",
-          feature ? "aspect-[16/10]" : "aspect-[4/3]",
-        )}
-      >
-        {/*
-         * An evening with no photograph yet shows its own ground rather
-         * than a broken frame. `next/image` throws on an empty `src`, so
-         * this is a guard and not only a nicety — one unset image would
-         * take the whole home page down.
-         */}
-        {item.image ? (
-          <Image
-            src={item.image}
-            alt={item.alt}
-            fill
-            priority={priority}
-            sizes={
-              feature
-                ? "(max-width: 1024px) 100vw, 56vw"
-                : "(max-width: 1024px) 100vw, 30vw"
-            }
-            className="object-cover transition-transform duration-[var(--dur-image)] ease-brand motion-safe:group-hover:scale-[1.04]"
-          />
-        ) : (
-          <span className="absolute inset-0 bg-shell" />
-        )}
-        <span className="u-glass u-label absolute top-4 left-4 rounded-full px-4 py-2 text-ink">
-          {item.kind}
-        </span>
-      </span>
-
-      <div className="mt-6 flex flex-1 flex-col">
-        <h3
-          className={cn(
-            "font-display leading-[var(--leading-display)]",
-            feature ? "text-36 lg:text-48" : "text-28",
-          )}
-        >
-          {item.name}
-        </h3>
-        <p
-          className={cn(
-            "mt-3 text-ink-soft",
-            feature ? "max-w-xl text-18" : "text-16",
-          )}
-        >
-          {item.copy}
-        </p>
-
-        {/*
-         * No arrow button.
-         *
-         * There was one on the feature card and it did nothing: the card is
-         * an `<article>`, not a link, and these evenings have no page of
-         * their own to go to. An affordance that looks like a control and
-         * is not one is worse than no affordance, and the section's one
-         * real way out — the planner — is in the paragraph below the grid.
-         */}
-        <div className="mt-6 border-t border-[var(--ink-hairline)] pt-5">
-          <p className="u-label text-ink-faint">{item.where}</p>
-          {/*
-           * A price only where there is one. These are quoted per evening
-           * and the office sets them from the dashboard; until then the
-           * card says where it is and nothing about money, which is the
-           * honest state rather than "From ₹0".
-           */}
-          {item.fromPrice === undefined ? null : (
-            <p className="u-num u-label mt-2 text-clay-ink">
-              From <Price rupees={item.fromPrice} /> per person
-            </p>
-          )}
-        </div>
-      </div>
-    </article>
   );
 }
