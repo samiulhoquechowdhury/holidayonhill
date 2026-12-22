@@ -28,6 +28,7 @@ export const primaryNav: NavLink[] = [
   { label: "Homestays", href: "/homestays" },
   { label: "Events", href: "/events" },
   { label: "Permits", href: "/ilp" },
+  { label: "Creators Program", href: "/influencers" },
 ];
 
 /** Shown in the mobile sheet below the primary items. */
