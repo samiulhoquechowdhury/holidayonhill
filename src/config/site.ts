@@ -54,7 +54,7 @@ export const site = {
     alt: "Holiday on Hill",
   },
   contact: {
-    email: "hello@holidayonhill.example",
+    email: "holidayonhillguwahati@gmail.com",
     phone: "+91 92824 48756",
     /*
      * Shared with BeepDrive: one WhatsApp line answers both businesses.
