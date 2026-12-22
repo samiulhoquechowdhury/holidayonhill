@@ -211,7 +211,14 @@ export function CurrencySwitcher({
           aria-label="Show prices in"
           aria-activedescendant={open ? `${id}-opt-${active}` : undefined}
           onKeyDown={onListKey}
-          className="max-h-[min(22rem,60vh)] overflow-y-auto overscroll-contain p-1.5 outline-none"
+          /*
+           * `data-lenis-prevent`: the site's smooth scroll takes every wheel
+           * event on the page, so without it the list never scrolled and the
+           * page moved under it. `overscroll-contain` stops the page taking
+           * over at the list's ends on touch.
+           */
+          data-lenis-prevent=""
+          className="u-scrollbar-slim max-h-[min(22rem,60vh)] overflow-y-auto overscroll-contain p-1.5 outline-none"
         >
           {CURRENCIES.map((currency, index) => {
             const selected = currency.code === code;
