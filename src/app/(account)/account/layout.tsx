@@ -59,8 +59,11 @@ export default async function AccountLayout({
   const me = await currentTraveller();
 
   return (
-    <div className="u-container-wide pt-[calc(var(--header-h)+2.5rem)] pb-24 lg:pt-[calc(var(--header-h)+3.5rem)]">
-      <div className="grid gap-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-16">
+    <div className="u-container-wide pt-[calc(var(--header-h)+1.5rem)] pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pt-[calc(var(--header-h)+2.5rem)] lg:pt-[calc(var(--header-h)+3.5rem)] lg:pb-24">
+      {/* `grid-cols-1` is minmax(0,1fr), not `auto`: an implicit column sizes
+          to its widest child, and on a phone that was the scrolling tab row —
+          the whole page came out twice the width of the screen. */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-16">
         <AccountSidebar
           name={me?.name || session.user.name || null}
           email={me?.email ?? session.user.email ?? ""}

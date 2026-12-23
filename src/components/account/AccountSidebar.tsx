@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { signOutAction } from "@/app/(account)/auth-actions";
 import { cn } from "@/lib/cn";
@@ -36,23 +37,44 @@ export function AccountSidebar({
 
   return (
     <aside className="lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:self-start">
-      <div className="flex items-center gap-4 rounded-[var(--radius-card)] bg-shell p-4 lg:p-5">
+      {/*
+        The member card. On a phone it shows on the Overview tab only — on
+        every other tab it would be the same block pushed above the content
+        five times over, where an app shows the profile once, at home.
+      */}
+      <div
+        className={cn(
+          "relative isolate overflow-hidden rounded-[var(--radius-card)] bg-night p-5 text-night-text",
+          pathname !== "/account" && "max-lg:hidden",
+        )}
+      >
         <span
           aria-hidden="true"
-          className="grid size-12 shrink-0 place-items-center rounded-full bg-ink font-display text-22 text-night-text"
-        >
-          {initial}
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate text-16 text-ink">
-            {name || "Traveller"}
+          className="pointer-events-none absolute -top-16 -right-12 -z-10 size-48 rounded-full bg-[radial-gradient(circle,rgb(214_120_72/0.45),transparent_70%)]"
+        />
+        <p className="u-label text-night-text/60">
+          Holiday on Hill · Traveller
+        </p>
+        <div className="mt-5 flex items-center gap-4">
+          <span
+            aria-hidden="true"
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-paper font-display text-22 text-ink ring-4 ring-white/10"
+          >
+            {initial}
           </span>
-          <span className="block truncate text-14 text-ink-faint">{email}</span>
-        </span>
+          <span className="min-w-0">
+            <span className="block truncate text-18">
+              {name || "Traveller"}
+            </span>
+            <span className="block truncate text-14 text-night-text/65">
+              {email}
+            </span>
+          </span>
+        </div>
       </div>
 
-      <nav aria-label="Account" className="mt-4">
-        <ul className="-mx-5 flex scrollbar-none gap-2 overflow-x-auto px-5 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0">
+      <nav aria-label="Account" className="mt-4 hidden lg:block">
+        <ul className="flex flex-col gap-1">
           {ACCOUNT_LINKS.map((link) => {
             const active = isActive(link.href);
             return (
@@ -61,10 +83,10 @@ export function AccountSidebar({
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-11 items-center gap-3 rounded-full px-4 text-16 whitespace-nowrap transition-colors duration-[var(--dur-micro)] ease-brand lg:rounded-[var(--radius-input)]",
+                    "flex min-h-11 items-center gap-3 rounded-[var(--radius-input)] px-4 text-16 whitespace-nowrap transition-colors duration-[var(--dur-micro)] ease-brand",
                     active
                       ? "bg-ink text-night-text"
-                      : "border border-[var(--ink-hairline)] text-ink-soft hover:bg-shell hover:text-ink lg:border-transparent",
+                      : "text-ink-soft hover:bg-shell hover:text-ink",
                   )}
                 >
                   <Icon name={link.icon} />
@@ -75,6 +97,8 @@ export function AccountSidebar({
           })}
         </ul>
       </nav>
+
+      <MobileTabBar isActive={isActive} />
 
       <form
         action={signOutAction}
@@ -93,6 +117,70 @@ export function AccountSidebar({
 }
 
 /** Sign out, for the foot of the page on a phone, where there is no sidebar. */
+/**
+ * The account's navigation on a phone: a tab bar fixed to the foot of the
+ * screen, the way a native app does it.
+ *
+ * Five destinations is the most a bottom bar should carry, and these are
+ * exactly five. Each has an icon *and* a label — icon-only tabs make people
+ * guess. The bar clears the home indicator through `safe-area-inset-bottom`,
+ * and the page under it is padded by the same amount in the layout, so the
+ * last line of content is never hidden behind it.
+ *
+ * The highlight behind the current tab is one element moved with a shared
+ * `layoutId`, so switching tabs slides it across rather than blinking.
+ */
+const TAB_LABEL: Record<string, string> = {
+  "/account": "Overview",
+  "/account/bookings": "Bookings",
+  "/account/trips": "Trips",
+  "/account/permits": "Permits",
+  "/account/details": "Profile",
+};
+
+function MobileTabBar({ isActive }: { isActive: (href: string) => boolean }) {
+  const reduced = useReducedMotion();
+  return (
+    <nav
+      aria-label="Account sections"
+      className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden"
+    >
+      <ul className="mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[1.75rem] border border-[var(--ink-hairline)] bg-paper/85 p-1.5 shadow-[0_12px_40px_-12px_rgb(46_42_36/0.35)] backdrop-blur-xl backdrop-saturate-150">
+        {ACCOUNT_LINKS.map((link) => {
+          const active = isActive(link.href);
+          return (
+            <li key={link.href}>
+              <Link
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative isolate flex min-h-14 flex-col items-center justify-center gap-1 rounded-[1.375rem] text-12 transition-colors duration-[var(--dur-micro)] active:scale-[0.96]",
+                  active ? "text-night-text" : "text-ink-soft",
+                )}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="account-tab"
+                    aria-hidden="true"
+                    className="absolute inset-0 -z-10 rounded-[1.375rem] bg-ink"
+                    transition={
+                      reduced
+                        ? { duration: 0 }
+                        : { type: "spring", stiffness: 520, damping: 40 }
+                    }
+                  />
+                ) : null}
+                <Icon name={link.icon} />
+                <span className="leading-none">{TAB_LABEL[link.href]}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
 export function MobileSignOut() {
   return (
     <form
