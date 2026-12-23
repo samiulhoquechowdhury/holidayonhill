@@ -23,6 +23,7 @@ import {
   planTripAction,
   submitTripAction,
 } from "@/app/(browse)/tours/plan-actions";
+import { currentTraveller } from "@/app/(account)/auth-actions";
 import type { PlannerState } from "./types";
 import type { TripPlan } from "@/lib/plan";
 import type { Selections } from "@/lib/extras";
@@ -128,6 +129,32 @@ export function TripPlanner({
   /* Set when a trip was put back after the sign-in detour. */
   const [resumed, setResumed] = useState<Selections | null>(null);
   const [pending, startPlanning] = useTransition();
+
+  /*
+   * A signed-in traveller should not type their own name, email and mobile
+   * into the planner — the account already has them. Filled when the
+   * travellers step opens, and only into fields that are still empty, so
+   * nothing the traveller typed is overwritten. Signed out, this is a no-op
+   * and the fields stay blank.
+   */
+  useEffect(() => {
+    if (step !== "travellers") return;
+    let cancelled = false;
+    void currentTraveller().then((me) => {
+      if (cancelled || !me) return;
+      setDraft((current) => ({
+        ...current,
+        lead: {
+          name: current.lead.name || me.name,
+          email: current.lead.email || me.email,
+          phone: current.lead.phone || me.phone,
+        },
+      }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [step]);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const chosenState = states.find((s) => s.slug === stateSlug);
@@ -610,7 +637,7 @@ export function TripPlanner({
             // across the bottom of a phone is 60px of the viewport spent
             // saying what the user is already doing.
             hasPinnedAction &&
-              "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:mt-0 max-lg:flex-nowrap max-lg:justify-between max-lg:bg-paper/95 max-lg:px-[var(--gutter)] max-lg:py-3 max-lg:backdrop-blur-md",
+              "max-lg:fixed max-lg:inset-x-3 max-lg:bottom-[calc(0.5rem+env(safe-area-inset-bottom))] max-lg:z-40 max-lg:mx-auto max-lg:mt-0 max-lg:max-w-xl max-lg:flex-nowrap max-lg:justify-between max-lg:rounded-[1.75rem] max-lg:border max-lg:border-[var(--ink-hairline)] max-lg:bg-paper/85 max-lg:p-1.5 max-lg:shadow-[0_12px_40px_-12px_rgb(46_42_36/0.35)] max-lg:backdrop-blur-xl max-lg:backdrop-saturate-150",
           )}
         >
           {step !== "state" ? (

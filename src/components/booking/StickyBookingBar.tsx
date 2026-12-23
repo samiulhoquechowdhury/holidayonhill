@@ -57,10 +57,9 @@ export function StickyBookingBar({
           animate={reduced ? { opacity: 1 } : { y: 0 }}
           exit={reduced ? { opacity: 0 } : { y: "100%" }}
           transition={reduced ? { duration: 0.2 } : stickySpring}
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--ink-hairline)] bg-plate shadow-[var(--shadow-lift)] lg:hidden"
-          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+          className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden"
         >
-          <div className="u-container flex items-center justify-between gap-4 py-3">
+          <div className="mx-auto flex max-w-xl items-center justify-between gap-4 rounded-[1.75rem] border border-[var(--ink-hairline)] bg-paper/85 py-2 pr-2 pl-5 shadow-[0_12px_40px_-12px_rgb(46_42_36/0.35)] backdrop-blur-xl backdrop-saturate-150">
             <div className="min-w-0">
               <p className="u-label truncate text-ink-soft">{label}</p>
               {amount === undefined ? (

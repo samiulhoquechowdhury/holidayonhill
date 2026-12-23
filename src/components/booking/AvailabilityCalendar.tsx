@@ -53,7 +53,15 @@ export function AvailabilityCalendar({
   showPrices?: boolean;
   className?: string;
 }) {
-  if (departures.length === 0) {
+  /*
+   * A departure that has already left is not something to book. It used to
+   * stay in the list as "Available · departed" and could be picked.
+   */
+  const upcoming = departures.filter(
+    (departure) => relativeToNow(departure.date) !== "departed",
+  );
+
+  if (upcoming.length === 0) {
     return (
       <p className="text-16 text-ink-soft">
         No dates are published for this season yet. Ask us and we will run it
@@ -66,7 +74,7 @@ export function AvailabilityCalendar({
     <fieldset className={cn("min-w-0", className)}>
       <legend className="u-sr-only">Choose a departure date</legend>
       <ul className="flex flex-col gap-2">
-        {departures.map((departure) => {
+        {upcoming.map((departure) => {
           const soldOut = departure.status === "sold-out";
           const isSelected = selected === departure.date;
           const id = `${name}-${departure.date}`;

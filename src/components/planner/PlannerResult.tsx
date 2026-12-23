@@ -578,7 +578,7 @@ export function PlannerResult({
        * `SectionShell` sets `overflow: hidden`, which stops sticky sticking.
        */}
       {!sent ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 border-t border-[var(--ink-hairline)] bg-paper/95 px-[var(--gutter)] py-3 backdrop-blur-md lg:hidden">
+        <div className="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-xl items-center justify-between gap-4 rounded-[1.75rem] border border-[var(--ink-hairline)] bg-paper/85 py-1.5 pr-1.5 pl-5 shadow-[0_12px_40px_-12px_rgb(46_42_36/0.35)] backdrop-blur-xl backdrop-saturate-150 lg:hidden">
           <span className="min-w-0">
             <span className="u-label block text-ink-faint">
               {extras.total > 0 ? "Total, with your extras" : "Total"}

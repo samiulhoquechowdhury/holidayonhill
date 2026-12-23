@@ -292,7 +292,7 @@ export function StayDetailsDialog({
         className={cn(
           /* The element is the viewport; the panel inside it is the dialog. */
           "fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none",
-          "place-items-center overflow-hidden bg-transparent p-4 open:grid",
+          "place-items-center overflow-hidden bg-transparent p-4 open:grid max-sm:place-items-end max-sm:p-0",
           "backdrop:bg-[rgb(28_25_21/0.62)] backdrop:backdrop-blur-md",
         )}
       >
@@ -306,7 +306,7 @@ export function StayDetailsDialog({
                reaches the window — including the ones over this panel. */
             data-lenis-prevent
             className={cn(
-              "u-scrollbar-slim flex max-h-[calc(100dvh_-_2rem)] w-full max-w-[44rem] flex-col",
+              "u-scrollbar-slim flex max-h-[calc(100dvh_-_2rem)] w-full max-w-[44rem] flex-col motion-reduce:animate-none max-sm:max-h-[92dvh] max-sm:[animation:sheet-rise_420ms_cubic-bezier(0.22,1,0.36,1)] max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)]",
               "overflow-y-auto overscroll-contain rounded-[var(--radius-card)] bg-paper text-ink",
               "shadow-[0_40px_90px_-30px_rgb(28_25_21/0.55)]",
             )}

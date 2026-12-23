@@ -12,6 +12,11 @@ import { AvailabilityCalendar } from "@/components/booking/AvailabilityCalendar"
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { LuxeButton } from "@/components/primitives/LuxeButton";
 import { Button } from "@/components/primitives/Button";
+import {
+  PhoneActionBar,
+  PhoneBackButton,
+  PhonePrimaryButton,
+} from "@/components/primitives/PhoneActionBar";
 import { Field, TextInput, TextArea } from "@/components/primitives/Field";
 import { cn } from "@/lib/cn";
 import { formatMedium, addDays } from "@/lib/date";
@@ -188,7 +193,10 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
     <div className="min-w-0">
       {/* ---- The rail ------------------------------------------------ */}
       {step !== "pick" ? (
-        <ol className="mb-10 flex scrollbar-none items-center gap-1.5 overflow-x-auto pb-1">
+        <MobileProgress index={index} label={STEPS[index]?.label ?? ""} />
+      ) : null}
+      {step !== "pick" ? (
+        <ol className="mb-10 hidden scrollbar-none items-center gap-1.5 overflow-x-auto pb-1 sm:flex">
           {STEPS.map((s, i) => {
             const done = i < index;
             const here = i === index;
@@ -332,7 +340,7 @@ export function MotoBooking({ tours }: { tours: MotorcycleTour[] }) {
       ) : null}
 
       {step !== "pick" && tour ? (
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="grid grid-cols-1 gap-8 max-sm:pb-28 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="min-w-0">
             {/* ---- 2. Dates ------------------------------------------------ */}
             {step === "dates" && tour ? (
@@ -612,16 +620,68 @@ function Actions({
   hint?: string;
 }) {
   return (
-    <div className="mt-10 flex flex-col gap-4 border-t border-[var(--ink-hairline)] pt-7 sm:flex-row sm:items-center sm:justify-between">
-      <Button type="button" variant="ghost" onClick={onBack}>
-        {backLabel}
-      </Button>
-      <span className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-5">
-        {hint ? <span className="u-label text-ink-faint">{hint}</span> : null}
-        <LuxeButton variant="clay" onClick={onNext} disabled={disabled}>
+    <>
+      <div className="mt-10 hidden items-center justify-between gap-4 border-t border-[var(--ink-hairline)] pt-7 sm:flex">
+        <Button type="button" variant="ghost" onClick={onBack}>
+          {backLabel}
+        </Button>
+        <span className="flex items-center gap-5">
+          {hint ? <span className="u-label text-ink-faint">{hint}</span> : null}
+          <LuxeButton variant="clay" onClick={onNext} disabled={disabled}>
+            {nextLabel}
+          </LuxeButton>
+        </span>
+      </div>
+
+      {/*
+        On a phone the pair floats at the foot of the screen, where a thumb
+        already is, instead of waiting at the end of a long step. The flow
+        is padded underneath (`max-sm:pb-28`) so nothing hides behind it,
+        and it clears the home indicator through the safe-area inset.
+      */}
+      <PhoneActionBar hint={hint}>
+        <PhoneBackButton label={backLabel} onClick={onBack} />
+        <PhonePrimaryButton onClick={onNext} disabled={disabled}>
           {nextLabel}
-        </LuxeButton>
-      </span>
+          <span aria-hidden="true">→</span>
+        </PhonePrimaryButton>
+      </PhoneActionBar>
+    </>
+  );
+}
+
+/**
+ * The step rail on a phone: where you are, in words, and a bar of five
+ * segments. The pill rail above `sm` scrolls sideways at this width and
+ * hides the step you are on half the time.
+ */
+function MobileProgress({ index, label }: { index: number; label: string }) {
+  return (
+    <div className="mb-6 sm:hidden">
+      <p className="u-label flex items-center justify-between text-ink-faint">
+        <span>
+          Step {index + 1} of {STEPS.length}
+        </span>
+        <span className="text-ink">{label}</span>
+      </p>
+      <div
+        role="progressbar"
+        aria-valuemin={1}
+        aria-valuemax={STEPS.length}
+        aria-valuenow={index + 1}
+        aria-label="Booking progress"
+        className="mt-3 grid grid-cols-5 gap-1"
+      >
+        {STEPS.map((s, i) => (
+          <span
+            key={s.id}
+            className={cn(
+              "h-1 rounded-full transition-colors duration-[var(--dur-micro)]",
+              i <= index ? "bg-ink" : "bg-[var(--ink-hairline-strong)]",
+            )}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -750,8 +810,36 @@ function Summary({
   ];
   return (
     <aside className="u-sticky-panel order-first lg:order-none lg:self-start">
+      {/* Phones: one strip — picture, name, where the booking stands. */}
       <div
-        className="overflow-hidden rounded-[var(--radius-panel)] border bg-paper"
+        className="flex items-center gap-3 rounded-[var(--radius-card)] border bg-paper p-2.5 sm:hidden"
+        style={{ borderColor: colour.surface }}
+      >
+        <div className="w-16 shrink-0 overflow-hidden rounded-[calc(var(--radius-card)-6px)]">
+          <Media
+            src={tour.image}
+            alt=""
+            seed={`/motorcycle-tours/${tour.slug}`}
+            region={tour.region}
+            aspect="1/1"
+            sizes="64px"
+          />
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-16 leading-snug">{tour.title}</p>
+          <p className="u-num mt-1 truncate text-12 text-ink-faint">
+            {departure
+              ? `${formatMedium(departure.date)} – ${formatMedium(departure.endDate)}`
+              : `${tour.days} days · ${tour.distanceKm.toLocaleString("en-IN")} km`}
+            {step !== "dates" && departure
+              ? ` · ${riders + pillions} ${riders + pillions === 1 ? "person" : "people"}`
+              : ""}
+          </p>
+        </div>
+      </div>
+
+      <div
+        className="overflow-hidden rounded-[var(--radius-panel)] border bg-paper max-sm:hidden"
         style={{ borderColor: colour.surface }}
       >
         <div className="max-lg:hidden">

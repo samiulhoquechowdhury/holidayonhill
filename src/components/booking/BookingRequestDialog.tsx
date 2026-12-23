@@ -185,9 +185,15 @@ export function BookingRequestDialog({
        * open, and the next click on the CTA does nothing.
        */
       onCancel={onClose}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-[var(--radius-panel)] border border-[var(--ink-hairline)] bg-paper p-0 text-ink backdrop:bg-[rgb(20_18_15/0.55)]"
+      className="u-sheet m-auto w-[min(32rem,calc(100vw-2rem))] rounded-[var(--radius-panel)] border border-[var(--ink-hairline)] bg-paper p-0 text-ink backdrop:bg-[rgb(20_18_15/0.55)] backdrop:backdrop-blur-sm"
       aria-labelledby="booking-request-heading"
     >
+      {/* The sheet's grab handle — a phone-only cue that this rises from
+          the bottom and goes back down. Decorative. */}
+      <span
+        aria-hidden="true"
+        className="mx-auto mt-3 block h-1 w-10 rounded-full bg-[var(--ink-hairline-strong)] sm:hidden"
+      />
       {state.status === "checking" || state.status === "signin" ? (
         <div className="p-7 sm:p-8" role="status">
           <Eyebrow>Request to book</Eyebrow>
@@ -308,7 +314,7 @@ export function BookingRequestDialog({
             payment details within one working day.
           </p>
 
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap gap-3 max-sm:sticky max-sm:bottom-0 max-sm:-mx-7 max-sm:mb-[-1.75rem] max-sm:flex-col-reverse max-sm:border-t max-sm:border-[var(--ink-hairline)] max-sm:bg-paper/95 max-sm:px-7 max-sm:pt-3 max-sm:pb-4 max-sm:backdrop-blur max-sm:[&>*]:w-full">
             <Button
               type="submit"
               variant="primary"
