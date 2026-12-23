@@ -100,11 +100,7 @@ export function AuthForm({
         type="password"
         autoComplete={isRegister ? "new-password" : "current-password"}
         required
-        hint={
-          isRegister
-            ? "At least 12 characters. A short phrase works well."
-            : undefined
-        }
+        hint={isRegister ? "At least 6 characters." : undefined}
         error={state?.field === "password" ? state.error : undefined}
         className="mt-4"
       />

@@ -26,6 +26,10 @@ import { Logo } from "@/components/layout/Logo";
  * is short enough to fit, and a sign-in page that scrolls looks unfinished.
  * Only on a window too short for the form does its own column scroll, so
  * nothing is ever cut off.
+ *
+ * The form hangs from a fixed point near the top rather than being centred.
+ * The register form is taller than the sign-in one, so centring moved the
+ * tabs and the Google button every time the visitor switched between them.
  */
 export default function AuthLayout({
   children,
@@ -93,7 +97,7 @@ export default function AuthLayout({
           </Link>
         </div>
 
-        <div className="flex flex-1 items-center justify-center py-4">
+        <div className="flex flex-1 justify-center pt-3 pb-8 sm:pt-[clamp(0.5rem,7svh,4.5rem)]">
           <div className="w-full max-w-[26rem]">{children}</div>
         </div>
       </div>

@@ -44,16 +44,16 @@ const emailField = z
   .transform((v) => v.trim().toLowerCase());
 
 /**
- * At least 12 characters, and no composition rules.
+ * At least 6 characters, and no composition rules.
  *
  * Mixed-class requirements push people to `Password1!`; NIST SP 800-63B
  * advises against them. Length is what actually costs an attacker. The floor
  * matches the API's validator and the seed script, so a password set in one
- * place is never rejected by another.
+ * place is never rejected by another. (The seed script keeps its own, stricter floor for the admin.)
  */
 const passwordField = z
   .string()
-  .min(12, "Use at least 12 characters — a short phrase works well.")
+  .min(6, "Use at least 6 characters.")
   .max(200, "That is longer than 200 characters.");
 
 const signInSchema = z.object({
