@@ -1,28 +1,26 @@
 import type { ReactNode } from "react";
 
 /**
- * The pieces every homepage section repeats.
- *
- * Kept together so the rhythm is decided once: one label style, one heading
- * size, one arrow disc. A section that invents its own heading is the first
- * sign of a page drifting into a collection of pages.
+ * The pieces every homepage section repeats, so the rhythm is decided once:
+ * one width, one label, one heading size, one arrow.
  */
 
-/** The page's width. Slabs fill it; content sits inside with padding. */
-export const WRAP = "mx-auto w-full max-w-[86rem] px-3 sm:px-4";
+/** The page's width. Sections sit inside it with their own padding. */
+export const WRAP = "mx-auto w-full max-w-[90rem] px-5 sm:px-10 lg:px-14";
 
 /** The round arrow that means "this whole card goes somewhere". */
 export function ArrowDisc({
   tone = "lime",
   className = "",
 }: {
-  tone?: "lime" | "ink" | "paper";
+  tone?: "lime" | "ink" | "paper" | "night";
   className?: string;
 }) {
   const tones = {
-    lime: "bg-[var(--color-beep)] text-ink",
-    ink: "bg-ink text-paper",
+    lime: "bg-[var(--color-beep)] text-night",
+    ink: "bg-bone text-night",
     paper: "bg-paper text-ink",
+    night: "bg-night text-[var(--color-beep)]",
   };
   return (
     <span
@@ -44,10 +42,10 @@ export function ArrowDisc({
   );
 }
 
-/** The small uppercase label with a coloured dot. */
+/** The small uppercase label with a glowing dot. */
 export function Eyebrow({
   children,
-  dot = "ember",
+  dot = "lime",
   className = "",
 }: {
   children: ReactNode;
@@ -55,10 +53,10 @@ export function Eyebrow({
   className?: string;
 }) {
   return (
-    <p className={`eyebrow ${className}`}>
+    <p className={`eyebrow text-ink-soft ${className}`}>
       <span
         aria-hidden="true"
-        className={`size-1.5 rounded-full ${dot === "lime" ? "bg-[var(--color-beep)]" : "bg-[var(--color-ember)]"}`}
+        className={`size-1.5 rounded-full ${dot === "lime" ? "bg-[var(--color-beep)] shadow-[0_0_10px_var(--color-beep)]" : "bg-[var(--color-ember)]"}`}
       />
       {children}
     </p>
@@ -66,10 +64,8 @@ export function Eyebrow({
 }
 
 /**
- * A section heading.
- *
- * Wrap the stressed words in `<Accent>`; the serif italic does the emphasis,
- * so the heading never needs a second colour or weight to make its point.
+ * A section heading. Wrap the stressed words in `<Accent>`: the serif italic
+ * in lime does the emphasis, so nothing else has to.
  */
 export function Heading({
   children,
@@ -82,7 +78,7 @@ export function Heading({
 }) {
   return (
     <Tag
-      className={`display text-[clamp(2.5rem,6vw,4.75rem)] text-balance ${className}`}
+      className={`display text-[clamp(2.75rem,7vw,6.5rem)] text-balance ${className}`}
     >
       {children}
     </Tag>
@@ -90,7 +86,11 @@ export function Heading({
 }
 
 export function Accent({ children }: { children: ReactNode }) {
-  return <span className="accent">{children}</span>;
+  return (
+    <span className="accent pr-[0.04em] text-[var(--color-beep)]">
+      {children}
+    </span>
+  );
 }
 
 /** An icon in a disc, top-left of a service or rate card. */

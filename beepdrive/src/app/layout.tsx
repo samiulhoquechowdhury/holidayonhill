@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Inter_Tight, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { Footer } from "@/components/Chrome";
 import { Nav } from "@/components/Nav";
+import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { site } from "@/config/site";
 
 /*
@@ -28,6 +29,11 @@ const instrument = Instrument_Serif({
   variable: "--font-instrument",
   display: "swap",
 });
+
+export const viewport: Viewport = {
+  themeColor: "#121614",
+  colorScheme: "dark",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -65,13 +71,15 @@ export default function RootLayout({
       <body>
         <a
           href="#main"
-          className="sr-only text-14 focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-[var(--radius-input)] focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
+          className="sr-only text-14 focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-[var(--radius-input)] focus:bg-[var(--color-beep)] focus:px-4 focus:py-2 focus:text-night"
         >
           Skip to content
         </a>
+        <SmoothScroll />
         <Nav />
         <main id="main">{children}</main>
         <Footer />
+        <div aria-hidden="true" className="grain" />
       </body>
     </html>
   );

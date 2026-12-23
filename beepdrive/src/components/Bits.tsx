@@ -17,21 +17,33 @@ export function PageHead({
      * rather than the observer — this is always above the fold, and a
      * reveal that depends on script would flash here.
      */
-    <div className="mx-auto max-w-6xl px-5 pt-12 pb-8">
+    <div className="relative mx-auto max-w-6xl px-5 pt-16 pb-10 sm:pt-24">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-40 right-0 -z-10 h-[30rem] w-[40rem] max-w-full"
+        style={{
+          background:
+            "radial-gradient(closest-side, color-mix(in oklab, var(--color-beep) 12%, transparent), transparent)",
+        }}
+      />
       {eyebrow ? (
-        <p className="rise text-12 font-medium tracking-[0.1em] text-[var(--color-beep-ink)] uppercase">
+        <p className="rise eyebrow text-ink-soft">
+          <span
+            aria-hidden="true"
+            className="size-1.5 rounded-full bg-[var(--color-beep)] shadow-[0_0_10px_var(--color-beep)]"
+          />
           {eyebrow}
         </p>
       ) : null}
       <h1
-        className="rise text-40 sm:text-56 mt-2 font-semibold text-balance"
+        className="rise display mt-5 text-[clamp(3rem,8vw,6.5rem)] text-balance"
         style={{ animationDelay: "70ms" }}
       >
         {title}
       </h1>
       {intro ? (
         <p
-          className="rise mt-4 max-w-2xl text-16 text-ink-soft sm:text-18"
+          className="rise mt-6 max-w-2xl text-16 text-ink-soft sm:text-18"
           style={{ animationDelay: "140ms" }}
         >
           {intro}
@@ -54,7 +66,7 @@ export function Section({
 }) {
   return (
     <section className={`mx-auto max-w-6xl px-5 ${tight ? "py-8" : "py-14"}`}>
-      {title ? <h2 className="text-28 font-semibold">{title}</h2> : null}
+      {title ? <h2 className="display text-[2.25rem]">{title}</h2> : null}
       {intro ? (
         <p className="text-15 mt-2 max-w-2xl text-ink-soft">{intro}</p>
       ) : null}
@@ -82,7 +94,7 @@ export function Button({
   const base =
     "press text-15 inline-flex items-center justify-center gap-2 rounded-[var(--radius-pill)] px-6 py-3 font-medium";
   const tones = {
-    solid: "bg-ink text-paper hover:opacity-90",
+    solid: "bg-[var(--color-beep)] text-night font-semibold hover:bg-bone",
     outline: "border border-line-strong text-ink hover:bg-sunken",
   };
   return (

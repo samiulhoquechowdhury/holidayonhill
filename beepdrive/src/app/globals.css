@@ -1,76 +1,54 @@
 @import "tailwindcss";
+@import "lenis/dist/lenis.css";
 
 /*
- * BeepDrive's own identity.
+ * BeepDrive, after dark.
  *
- * Deliberately not Holiday on Hill's. That site is warm paper, a serif
- * display face and a lot of air — it is selling a holiday somebody thinks
- * about for a month. This one is selling a scooter somebody needs on
- * Thursday: it wants to look quick, legible on a phone in daylight, and
- * obviously a different company, so that a customer who has seen both does
- * not think they have landed on the wrong one.
+ * Deliberately not Holiday on Hill's warm paper. This is a garage at night:
+ * a near-black that leans faintly green, bone-white type, and the logo's
+ * electric lime as the only colour that ever shouts. Photography carries the
+ * warmth; the interface stays out of its way.
  *
- * So: near-black, a single electric-lime accent, one grotesque at several
- * weights, and tight radii.
+ * ## How the dark theme is wired
+ *
+ * The token *names* are the old ones — `ink` is still "the text colour",
+ * `paper` is still "a card" — and only their values changed. So every page
+ * built on them (fleet, terms, the booking form) turned dark without being
+ * touched, and a `bg-ink text-paper` button simply became the inverted,
+ * bone-on-black primary it should be.
+ *
+ * Two fixed colours sit beside them for the few places that must not flip:
+ * `night` (always dark — text on a lime fill) and `bone` (always light).
  */
 @theme {
-  --color-ink: oklch(0.21 0.015 250);
-  --color-ink-soft: oklch(0.44 0.012 250);
-  --color-ink-faint: oklch(0.62 0.01 250);
+  --color-ink: oklch(0.965 0.006 110);
+  --color-ink-soft: oklch(0.79 0.008 110);
+  --color-ink-faint: oklch(0.62 0.008 110);
 
-  --color-paper: oklch(1 0 0);
-  /*
-   * The page itself is not white.
-   *
-   * A warm, faintly green-grey canvas — the layout this site follows does
-   * the same — so that white cards read as objects sitting on something,
-   * and the dark slabs have a colour to be cut out of. On pure white every
-   * card needs a border to exist at all.
-   */
-  --color-canvas: oklch(0.94 0.008 115);
-  --color-shell: oklch(0.975 0.004 250);
-  --color-sunken: oklch(0.955 0.006 250);
+  --color-paper: oklch(0.205 0.006 150);
+  --color-canvas: oklch(0.135 0.005 150);
+  --color-shell: oklch(0.175 0.006 150);
+  --color-sunken: oklch(0.245 0.007 150);
 
-  --color-line: oklch(0.905 0.006 250);
-  --color-line-strong: oklch(0.82 0.008 250);
+  --color-line: oklch(1 0 0 / 0.09);
+  --color-line-strong: oklch(1 0 0 / 0.18);
 
-  /*
-   * The accent, sampled from the logo: #b9fe07, the lime of the wordmark.
-   *
-   * The raw colour is for dark surfaces only. On white it is about 1.3:1
-   * against the background — unreadable as text, and not a borderline call —
-   * so `--color-beep-ink` is the darkened version used for any lime-coloured
-   * *words* on this site, and the raw one appears on the near-black panels
-   * and as a fill. Keeping the two apart is what stops the logo colour
-   * quietly becoming an accessibility problem the first time somebody sets a
-   * price in it.
-   */
+  --color-night: oklch(0.135 0.005 150);
+  --color-bone: oklch(0.965 0.006 110);
+
+  /* The logo's lime, #b9fe07. On this ground it is legible as text too, so
+     `beep-ink` — once the darkened version for white — is now the colour
+     itself. */
   --color-beep: #b9fe07;
-  --color-beep-ink: oklch(0.47 0.14 125);
-  --color-beep-wash: oklch(0.96 0.06 125);
+  --color-beep-ink: #b9fe07;
+  --color-beep-wash: oklch(0.92 0.22 125 / 0.12);
 
-  /*
-   * Two supporting colours, for the step numbers and the service tiles.
-   * Neither is ever used for body text on white: ember is for a dot, a
-   * number in a disc, a search button; sky is a tile background that always
-   * carries dark text.
-   */
-  --color-sky: oklch(0.89 0.035 235);
-  --color-ember: oklch(0.64 0.19 38);
+  --color-sky: oklch(0.32 0.04 235);
+  --color-ember: oklch(0.68 0.19 38);
 
-  /* For a warning that has to be read: the experience note on a big bike. */
-  --color-flag: oklch(0.58 0.17 35);
-  --color-flag-wash: oklch(0.96 0.03 45);
+  --color-flag: oklch(0.74 0.15 40);
+  --color-flag-wash: oklch(0.62 0.17 35 / 0.15);
 
-  /*
-   * Three faces, all self-hosted by next/font at build time — no request to
-   * Google from a visitor's browser.
-   *
-   * Inter for reading. Inter Tight for the display sizes, where Inter's
-   * spacing is too open at 90px. An italic serif for the one or two words
-   * in a headline that carry the stress — the contrast does the emphasis,
-   * so no headline needs bold *and* size *and* colour to make its point.
-   */
   --font-sans:
     var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -78,34 +56,17 @@
   --font-serif: var(--font-instrument), Georgia, serif;
 
   --radius-card: 1.5rem;
-  --radius-input: 0.625rem;
-  /* The hero and the nav are one continuous rounded shape at the top of the
-   * page; they share a radius so the nav looks like it is floating *on* the
-   * hero rather than near it. */
+  --radius-input: 0.75rem;
   --radius-slab: 2rem;
   --radius-pill: 999px;
 
-  /*
-   * Motion, as three tokens rather than a duration per component.
-   *
-   * Short for a colour or an opacity the finger is already on; medium for
-   * something that moves; slow only for an entrance, which is the one case
-   * where the eye is tracking the movement rather than waiting for it.
-   * Exits reuse `--ease-out` at `--t-fast`, because a thing leaving should
-   * never make somebody wait.
-   */
   --t-fast: 140ms;
-  --t-med: 260ms;
-  --t-slow: 620ms;
+  --t-med: 280ms;
+  --t-slow: 700ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
-/*
- * A type scale as utilities, so a size is chosen from a list rather than
- * invented per component. The names are the pixel sizes, which is the one
- * naming scheme nobody has to learn.
- */
 @utility text-12 {
   font-size: 0.75rem;
   line-height: 1.5;
@@ -150,33 +111,28 @@
   line-height: 1.02;
   letter-spacing: -0.035em;
 }
-/*
- * The two display sizes exist only for the hero.
- *
- * Both set `line-height` below 1 — legal here and nowhere else, because at
- * this size the gap between lines reads as a hole rather than as breathing
- * room, and the ascenders and descenders of a single two-word headline do
- * not collide.
- */
-@utility text-72 {
-  font-size: 4.5rem;
-  line-height: 0.95;
-  letter-spacing: -0.04em;
-}
-@utility text-96 {
-  font-size: 6rem;
-  line-height: 0.92;
-  letter-spacing: -0.045em;
-}
 
 html {
-  scroll-behavior: smooth;
+  background: var(--color-canvas);
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* clip, not hidden: it keeps the sticky sections working */
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-beep);
+  color: var(--color-night);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   *,
   *::before,
   *::after {
@@ -186,28 +142,21 @@ html {
   }
 }
 
-body {
-  background: var(--color-canvas);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-}
-
-/*
- * Prices and distances line up in a column.
- *
- * Without this, ₹1,400 and ₹450 put their digits in different places and a
- * fleet grid reads as ragged even when it is aligned.
- */
 .tnum {
   font-variant-numeric: tabular-nums;
 }
 
-/* The focus ring, once, rather than per component. */
 :focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
-  border-radius: 2px;
+  outline: 2px solid var(--color-beep);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Native date pickers and selects, told they are on a dark page. */
+input,
+select,
+textarea {
+  color-scheme: dark;
 }
 
 /* ===================================================================== */
@@ -215,33 +164,14 @@ body {
 /* ===================================================================== */
 
 /*
- * Two mechanisms, deliberately different, because they fail differently.
- *
- * ## 1. The hero: a pure CSS entrance
- *
- * `rise` runs on load. Nothing JavaScript does can leave it hidden — if the
- * bundle never arrives, the keyframe has still run and the headline is on
- * the screen. That matters above the fold and on the connection this site is
- * actually opened on.
- *
- * ## 2. Below the fold: an observer, and why it only hides after mount
- *
- * The obvious way to do a scroll reveal is to set `opacity: 0` in CSS and
- * let script add a class. Do that and a failed hydration leaves the entire
- * page blank — a worse outcome than no animation at all, and the likeliest
- * failure on a bad connection.
- *
- * So the hidden state is scoped to `[data-reveal="ready"]`, an attribute
- * only the client component sets, and only once it has an observer watching
- * the element. No script, or script that dies before mounting: nothing is
- * ever hidden. The flash this would normally cause does not happen because
- * these elements are below the fold by definition — by the time one is
- * scrolled into view the observer has long since run.
+ * Above the fold: a CSS entrance that cannot leave anything hidden if the
+ * bundle never arrives. Below the fold: `Reveal`, which only hides once its
+ * observer exists (see Reveal.tsx).
  */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0);
+    transform: translate3d(0, 24px, 0);
   }
   to {
     opacity: 1;
@@ -253,12 +183,34 @@ body {
   animation: rise var(--t-slow) var(--ease-out) both;
 }
 
+/* A line of display type sliding up out of its own mask. */
+@keyframes line-up {
+  from {
+    transform: translate3d(0, 105%, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@utility line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+
+@utility line-up {
+  display: block;
+  animation: line-up 1.1s var(--ease-out) both;
+}
+
 [data-reveal="ready"] {
   opacity: 0;
-  transform: translate3d(0, 20px, 0);
+  transform: translate3d(0, 32px, 0);
   transition:
-    opacity var(--t-slow) var(--ease-out),
-    transform var(--t-slow) var(--ease-out);
+    opacity 900ms var(--ease-out),
+    transform 900ms var(--ease-out);
 }
 
 [data-reveal="ready"].is-in {
@@ -266,31 +218,44 @@ body {
   transform: none;
 }
 
-/*
- * Reduced motion.
- *
- * The blanket rule further up already collapses every duration, but a
- * *reveal* needs more than that: with the transition gone the element would
- * simply sit at `opacity: 0` forever, waiting for a class that arrives via a
- * transition that no longer runs. So the hidden state is switched off
- * outright rather than sped up.
- */
 @media (prefers-reduced-motion: reduce) {
   [data-reveal="ready"] {
     opacity: 1;
     transform: none;
   }
-  .rise {
+  .rise,
+  .line-up {
     animation: none;
   }
 }
 
-/*
- * A surface that lifts under the pointer.
- *
- * `translate3d` and `box-shadow` only — never `top` or `margin`, which would
- * reflow the grid around the card on every hover.
- */
+/* The scroll cue: a short lime bead falling down a hairline. */
+@keyframes cue {
+  from {
+    transform: translate3d(0, -100%, 0);
+  }
+  to {
+    transform: translate3d(0, 200%, 0);
+  }
+}
+
+/* The endless band of facts under the hero. Two copies, shifted by half. */
+@keyframes marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@utility marquee {
+  animation: marquee 38s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    animation: none;
+  }
+}
+
 @utility lift {
   transition:
     transform var(--t-med) var(--ease-out),
@@ -299,25 +264,9 @@ body {
 
   &:hover {
     transform: translate3d(0, -4px, 0);
-    box-shadow:
-      0 1px 2px rgb(16 20 26 / 0.04),
-      0 12px 28px -8px rgb(16 20 26 / 0.14);
   }
 }
 
-/*
- * Pressed feedback, and every other transition a button has.
- *
- * This utility owns the whole transition list on purpose. Paired with
- * Tailwind's `transition-colors`, the two fight over `transition-property`
- * and whichever is emitted last wins — so either the colour fade or the
- * press-scale silently snaps, depending on an ordering nobody chose. One
- * owner, one list, no ordering to get wrong.
- *
- * The press itself runs at `--t-fast` (via the `:active` override) so the
- * tap is acknowledged inside the ~100ms it needs; the release and the
- * colour changes run at `--t-med`.
- */
 @utility press {
   transition-property:
     transform, opacity, color, background-color, border-color, box-shadow;
@@ -330,29 +279,51 @@ body {
   }
 }
 
-/* The floating bar and the stat chips. */
 @utility float-card {
   box-shadow:
-    0 1px 2px rgb(16 20 26 / 0.05),
-    0 10px 30px -12px rgb(16 20 26 / 0.22);
+    0 1px 0 rgb(255 255 255 / 0.04) inset,
+    0 18px 40px -18px rgb(0 0 0 / 0.7);
+}
+
+/* Smoked glass: the nav, the chips on the hero, the search dock. */
+@utility glass {
+  background-color: oklch(0.2 0.006 150 / 0.55);
+  border: 1px solid oklch(1 0 0 / 0.1);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/*
+ * Film grain over the whole page, at 4%. It is the difference between a
+ * flat digital black and one that reads as printed — and it costs one
+ * fixed, non-interactive layer with an inline SVG.
+ */
+@utility grain {
+  pointer-events: none;
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Outlined display type, for the giant wordmark that drifts on the hero. */
+@utility outline-text {
+  color: transparent;
+  -webkit-text-stroke: 1px oklch(1 0 0 / 0.22);
 }
 
 /* ===================================================================== */
 /* Display type                                                          */
 /* ===================================================================== */
 
-/*
- * The headline voice. Tight, because a display face at this size with
- * default tracking reads as a row of separate letters.
- */
 @utility display {
   font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: -0.05em;
-  line-height: 0.95;
+  letter-spacing: -0.055em;
+  line-height: 0.92;
 }
 
-/* The stressed word inside a display headline. */
 @utility accent {
   font-family: var(--font-serif);
   font-style: italic;
@@ -360,13 +331,12 @@ body {
   letter-spacing: -0.02em;
 }
 
-/* The small uppercase label above a section heading, with its dot. */
 @utility eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
 }

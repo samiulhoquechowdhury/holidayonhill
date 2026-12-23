@@ -62,7 +62,8 @@ export const NAV = [
 ];
 
 /**
- * The footer: a dark slab with the page's own width, the way the hero is.
+ * The footer: the name set enormous at the foot of the page, the columns
+ * above it, and a row of real searches.
  *
  * "Popular in Guwahati" is a row of real searches — a category of the fleet,
  * or a destination's own entry on the places page — so every one of them
@@ -80,28 +81,39 @@ export function Footer() {
   ];
 
   return (
-    <footer className="mx-auto mt-24 w-full max-w-[86rem] px-3 pb-3 sm:px-4">
-      <div className="relative overflow-hidden rounded-[var(--radius-slab)] bg-ink px-6 pt-14 pb-8 text-paper sm:px-10">
-        <div className="relative grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <footer className="border-line relative mt-36 overflow-hidden border-t bg-shell">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[30rem]"
+        style={{
+          background:
+            "radial-gradient(60rem 22rem at 50% 115%, color-mix(in oklab, var(--color-beep) 16%, transparent), transparent 70%)",
+        }}
+      />
+      <div className="relative mx-auto w-full max-w-[90rem] px-5 pt-20 sm:px-10 lg:px-14">
+        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
           <div>
             <p className="flex items-center gap-3 text-22">
-              <Logo size={44} />
+              <Logo size={46} />
               <span className="font-semibold tracking-[-0.03em]">
                 Beep<span className="text-[var(--color-beep)]">Drive</span>
               </span>
             </p>
-            <p className="text-15 mt-4 max-w-xs text-paper/60">
+            <p className="text-15 mt-5 max-w-xs text-ink-soft">
               {site.tagline}. By the day, the week or the month.
             </p>
+            <Link
+              href="/fleet"
+              className="press text-15 hover:bg-bone mt-7 inline-flex h-12 items-center rounded-full bg-[var(--color-beep)] px-6 font-semibold text-night"
+            >
+              Book a bike
+            </Link>
           </div>
 
           <FooterColumn title="Hiring">
             {NAV.map((item) => (
               <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="text-paper/70 hover:text-paper"
-                >
+                <Link href={item.href} className="text-ink-soft hover:text-ink">
                   {item.label}
                 </Link>
               </li>
@@ -109,11 +121,9 @@ export function Footer() {
           </FooterColumn>
 
           <FooterColumn title="Get in touch">
-            {/* A placeholder number is printed, never linked — see the
-                note on `hasRealPhone`. */}
-            <li className="text-paper/70">
+            <li className="text-ink-soft">
               {hasRealPhone ? (
-                <a href={phoneHref} className="hover:text-paper">
+                <a href={phoneHref} className="hover:text-ink">
                   {site.contact.phone}
                 </a>
               ) : (
@@ -123,20 +133,20 @@ export function Footer() {
             <li>
               <a
                 href={`mailto:${site.contact.email}`}
-                className="text-paper/70 hover:text-paper"
+                className="text-ink-soft hover:text-ink"
               >
                 {site.contact.email}
               </a>
             </li>
-            <li className="text-paper/70">{site.contact.address}</li>
+            <li className="text-ink-soft">{site.contact.address}</li>
           </FooterColumn>
 
           <FooterColumn title="Also ours">
-            <li className="text-paper/70">
+            <li className="text-ink-soft">
               Planning a trip rather than hiring a bike?{" "}
               <a
                 href="https://holidayonhill.com"
-                className="text-paper underline underline-offset-4"
+                className="text-ink underline underline-offset-4"
               >
                 Holiday on Hill
               </a>{" "}
@@ -145,8 +155,8 @@ export function Footer() {
           </FooterColumn>
         </div>
 
-        <div className="relative mt-12 border-t border-paper/10 pt-8">
-          <h2 className="text-12 font-medium tracking-[0.1em] text-paper/45 uppercase">
+        <div className="border-line mt-16 border-t pt-8">
+          <h2 className="text-12 font-medium tracking-[0.14em] text-ink-faint uppercase">
             Popular in Guwahati
           </h2>
           <ul className="mt-4 flex flex-wrap gap-2">
@@ -154,7 +164,7 @@ export function Footer() {
               <li key={p.href}>
                 <Link
                   href={p.href}
-                  className="press inline-flex rounded-full border border-paper/15 px-4 py-2 text-14 text-paper/75 hover:border-paper/40 hover:text-paper"
+                  className="press border-line-strong inline-flex rounded-full border px-4 py-2 text-14 text-ink-soft hover:border-[var(--color-beep)] hover:text-ink"
                 >
                   {p.label}
                 </Link>
@@ -163,17 +173,21 @@ export function Footer() {
           </ul>
         </div>
 
-        {/* The name, set across the whole slab and nearly invisible. */}
         <p
           aria-hidden="true"
-          className="display pointer-events-none mt-10 -mb-[0.2em] text-center text-[clamp(4rem,19vw,17rem)] leading-[0.8] text-paper/[0.06] select-none"
+          className="display pointer-events-none mt-14 -mb-[0.18em] text-center text-[clamp(4.5rem,21vw,21rem)] leading-[0.8] text-transparent select-none [-webkit-text-stroke:1px_oklch(1_0_0/0.14)]"
         >
           BeepDrive
         </p>
 
-        <p className="text-13 relative mt-6 text-paper/45">
-          © {new Date().getFullYear()} {site.name}. {site.city}, {site.state}.
-        </p>
+        <div className="border-line text-13 relative flex flex-wrap items-center justify-between gap-3 border-t py-6 text-ink-faint">
+          <p>
+            © {new Date().getFullYear()} {site.name}. {site.city}, {site.state}.
+          </p>
+          <Link href="/credits" className="hover:text-ink">
+            Photo credits
+          </Link>
+        </div>
       </div>
     </footer>
   );
@@ -188,10 +202,10 @@ function FooterColumn({
 }) {
   return (
     <div>
-      <h2 className="text-12 font-medium tracking-[0.1em] text-paper/45 uppercase">
+      <h2 className="text-12 font-medium tracking-[0.14em] text-ink-faint uppercase">
         {title}
       </h2>
-      <ul className="text-15 mt-4 grid gap-2.5">{children}</ul>
+      <ul className="text-15 mt-5 grid gap-3">{children}</ul>
     </div>
   );
 }

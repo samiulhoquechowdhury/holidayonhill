@@ -1,112 +1,159 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { rupees } from "@/lib/fleet";
+import { rupees, type Category } from "@/lib/fleet";
 import { spelled, type FleetFacts } from "@/lib/fleet-facts";
 import { PLACES, placeId } from "@/lib/places";
 import { site, hasRealPhone, phoneHref, whatsappHref } from "@/config/site";
+import { SCENES, src, srcSmall } from "@/config/stock";
 import { Reveal } from "@/components/Reveal";
+import { Parallax } from "@/components/motion/Parallax";
+import { SearchForm } from "@/components/SearchForm";
 import { Accent, ArrowDisc, Eyebrow, Heading, IconDisc, WRAP } from "./Parts";
 
 /*
- * The homepage below the bento, one export per section.
+ * The homepage below the hero, one export per section.
  *
  * Every figure in here comes from `FleetFacts`. Where the fleet cannot
  * answer — no weekly rates, no bikes at all — the claim is left out rather
  * than printed as a zero or a dash.
  */
 
-/* --- Where to go ------------------------------------------------------- */
+/* --- The band of facts --------------------------------------------------- */
 
-export function Destinations() {
-  const shown = PLACES.slice(0, 4);
+export function Marquee({ facts }: { facts: FleetFacts }) {
+  const items = [
+    "Delivered to your door",
+    "Airport pickup & drop",
+    facts.helmets ? `${spelled(facts.helmets)} helmets included` : null,
+    facts.cheapest ? `From ${rupees(facts.cheapest.pricePerDay)} a day` : null,
+    facts.bestWeeklySaving
+      ? `Up to ${facts.bestWeeklySaving}% off by the week`
+      : null,
+    "Refundable deposit",
+  ].filter((x): x is string => Boolean(x));
+
+  const row = (hidden: boolean) => (
+    <ul
+      aria-hidden={hidden || undefined}
+      className="flex shrink-0 items-center gap-10 pr-10"
+    >
+      {items.map((item) => (
+        <li
+          key={item}
+          className="display flex items-center gap-10 text-[clamp(1.5rem,3vw,2.5rem)] whitespace-nowrap"
+        >
+          {item}
+          <Star />
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
-    <Reveal as="section" className={`${WRAP} mt-24`}>
-      <div className="rounded-[var(--radius-slab)] bg-ink px-5 py-12 text-paper sm:px-10 sm:py-16">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <Eyebrow dot="lime" className="text-paper/60">
-              From Guwahati, on two wheels
-            </Eyebrow>
-            <Heading className="mt-4 max-w-2xl">
-              Where the road <Accent>takes you</Accent>
-            </Heading>
-          </div>
-          <Link
-            href="/places"
-            className="press text-15 inline-flex h-12 items-center rounded-full bg-paper px-6 font-medium text-ink hover:bg-[var(--color-beep)]"
-          >
-            All destinations
-          </Link>
+    // The tilt pokes the band's corners past the screen edge; clip sideways only.
+    <div className="relative z-10 overflow-x-clip">
+      <div className="-rotate-1 overflow-hidden bg-[var(--color-beep)] py-5 text-night">
+        <div className="marquee flex w-max">
+          {row(false)}
+          {row(true)}
         </div>
-
-        <ul className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {shown.map((place, i) => (
-            <li
-              key={place.name}
-              /* The staggered drop the layout uses, on wide screens only:
-                 on a phone, a stagger is just wasted height. */
-              className={i % 2 === 1 ? "lg:mt-10" : ""}
-            >
-              <Link
-                href={`/places#${placeId(place.name)}`}
-                className="group lift relative flex h-[22rem] flex-col justify-between overflow-hidden rounded-[var(--radius-card)] bg-paper/[0.06] p-5 ring-1 ring-paper/10 hover:ring-paper/25"
-              >
-                {place.image ? (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- a local or API path */}
-                    <img
-                      src={place.image}
-                      alt=""
-                      loading="lazy"
-                      className="absolute inset-0 size-full object-cover transition-transform duration-[var(--t-slow)] group-hover:scale-105"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-linear-to-t from-ink via-ink/40 to-transparent"
-                    />
-                  </>
-                ) : (
-                  /* No photograph: the distance, set large, is the picture. */
-                  <span
-                    aria-hidden="true"
-                    className="display absolute top-14 -right-2 text-[6.5rem] text-paper/[0.06]"
-                  >
-                    {place.km}
-                  </span>
-                )}
-
-                <span className="relative flex items-start justify-between gap-3">
-                  <span className="tnum text-13 rounded-full bg-paper px-3 py-1 font-medium text-ink">
-                    {place.km} km
-                  </span>
-                  {place.permit ? (
-                    <span className="rounded-full bg-[var(--color-ember)] px-3 py-1 text-12 font-medium text-paper">
-                      Permit needed
-                    </span>
-                  ) : null}
-                </span>
-
-                <span className="relative flex items-end justify-between gap-3">
-                  <span>
-                    <span className="text-13 block text-paper/60">
-                      {place.state} · {place.hours}
-                    </span>
-                    <span className="display mt-1 block text-[1.9rem] leading-none">
-                      {place.name}
-                    </span>
-                  </span>
-                  <ArrowDisc />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
       </div>
-    </Reveal>
+    </div>
   );
 }
 
-/* --- Ways to hire -------------------------------------------------------- */
+function Star() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="size-6 shrink-0"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M12 0c.6 6.4 5.6 11.4 12 12-6.4.6-11.4 5.6-12 12-.6-6.4-5.6-11.4-12-12C6.4 11.4 11.4 6.4 12 0Z" />
+    </svg>
+  );
+}
+
+/* --- Search ---------------------------------------------------------------- */
+
+export function SearchDock({
+  kinds,
+  today,
+}: {
+  kinds: Category[];
+  today: string;
+}) {
+  return (
+    <section className={`${WRAP} relative z-10 mt-20`}>
+      <Reveal className="border-line grid gap-8 rounded-[var(--radius-slab)] border bg-shell p-6 sm:p-10 lg:grid-cols-[0.8fr_1.6fr] lg:items-center">
+        <div>
+          <Eyebrow>Plan the ride</Eyebrow>
+          <h2 className="display mt-4 text-[clamp(2.25rem,4vw,3.5rem)]">
+            What&rsquo;s free on <Accent>your dates?</Accent>
+          </h2>
+        </div>
+        <SearchForm compact kinds={kinds} today={today} />
+      </Reveal>
+    </section>
+  );
+}
+
+/* --- Where to go ----------------------------------------------------------- */
+
+export function Destinations() {
+  return (
+    <section className={`${WRAP} mt-32`}>
+      <Reveal className="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <Eyebrow>From Guwahati, on two wheels</Eyebrow>
+          <Heading className="mt-4 max-w-4xl">
+            Where the road <Accent>takes you</Accent>
+          </Heading>
+        </div>
+        <Link
+          href="/places"
+          className="press group border-line-strong text-15 inline-flex h-12 items-center gap-3 rounded-full border pr-1.5 pl-5 font-medium hover:border-[var(--color-beep)]"
+        >
+          All destinations
+          <ArrowDisc className="size-9" />
+        </Link>
+      </Reveal>
+
+      <ul className="border-line mt-14 border-t">
+        {PLACES.map((place, i) => (
+          <Reveal as="li" key={place.name} delay={i * 50}>
+            <Link
+              href={`/places#${placeId(place.name)}`}
+              className="group border-line grid grid-cols-[auto_1fr_auto] items-center gap-x-5 gap-y-1 border-b py-6 transition-colors duration-[var(--t-med)] hover:bg-paper/60 sm:grid-cols-[4rem_1fr_auto_auto] sm:gap-x-8 sm:px-4"
+            >
+              <span className="tnum text-15 font-[family-name:var(--font-display)] text-ink-faint">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span className="display text-[clamp(1.9rem,4.5vw,3.75rem)] transition-transform duration-[var(--t-slow)] ease-[var(--ease-out)] group-hover:translate-x-3">
+                {place.name}
+              </span>
+              <span className="col-start-2 row-start-2 text-14 text-ink-soft sm:col-start-auto sm:row-start-auto sm:text-right">
+                {place.state} · {place.hours}
+                {place.permit ? (
+                  <span className="ml-2 rounded-full bg-[var(--color-ember)]/20 px-2.5 py-0.5 text-12 font-medium text-[var(--color-flag)]">
+                    Permit
+                  </span>
+                ) : null}
+              </span>
+              <span className="tnum row-span-2 flex items-center gap-4 text-18 font-semibold sm:row-span-1">
+                <span className="hidden sm:inline">{place.km} km</span>
+                <ArrowDisc className="size-10" />
+              </span>
+            </Link>
+          </Reveal>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* --- Ways to hire ---------------------------------------------------------- */
 
 export function Services({ facts }: { facts: FleetFacts }) {
   if (!facts.cheapest) return null;
@@ -115,29 +162,60 @@ export function Services({ facts }: { facts: FleetFacts }) {
   const cruiser = facts.fromByCategory.cruiser;
 
   return (
-    <Reveal as="section" className={`${WRAP} mt-24`}>
-      <div className="px-2 sm:px-4">
+    <section className={`${WRAP} mt-36`}>
+      <Reveal>
         <Eyebrow>Ways to hire</Eyebrow>
-        <Heading className="mt-4 max-w-3xl">
-          A day, a week, <Accent>or the whole season</Accent>
+        <Heading className="mt-4 max-w-4xl">
+          A day, a week, <Accent>or the season</Accent>
         </Heading>
-      </div>
+      </Reveal>
 
-      <div className="mt-10 grid gap-3 lg:grid-cols-3 lg:grid-rows-[auto_auto]">
-        <ServiceCard
-          href="/fleet"
-          tone="ink"
-          className="lg:row-span-2"
-          icon={<ClockIcon />}
-          title="By the day"
-          body="Twenty-four hours, delivered and collected. The shortest hire is four hours, for a ride round the city."
-          from={facts.cheapest.pricePerDay}
-          unit="day"
-        />
+      <div className="mt-14 grid gap-4 lg:grid-cols-3 lg:grid-rows-[auto_auto]">
+        {/* The tall card carries a photograph, drifting inside its frame. */}
+        <Reveal className="lg:row-span-2">
+          <Link
+            href="/fleet"
+            className="group text-bone relative flex h-full min-h-[34rem] flex-col justify-end overflow-hidden rounded-[var(--radius-slab)] p-7 sm:p-9"
+          >
+            <Parallax
+              speed={0.18}
+              className="absolute inset-x-0 -inset-y-[12%] -z-10"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- local WebP */}
+              <img
+                src={srcSmall(SCENES.scooterCurve)}
+                alt=""
+                loading="lazy"
+                className="size-full object-cover transition-transform duration-[1200ms] ease-[var(--ease-out)] group-hover:scale-105"
+              />
+            </Parallax>
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 -z-10 bg-linear-to-t from-night via-night/50 to-transparent"
+            />
+            <span className="absolute top-7 right-7">
+              <ArrowDisc />
+            </span>
+            <span className="display text-[clamp(2.25rem,3.5vw,3.25rem)]">
+              By the day
+            </span>
+            <span className="text-15 text-bone/75 mt-3 max-w-sm">
+              Twenty-four hours, delivered and collected. The shortest hire is
+              four hours, for a ride round the city.
+            </span>
+            <span className="tnum text-15 mt-6">
+              From{" "}
+              <strong className="text-28 font-semibold">
+                {rupees(facts.cheapest.pricePerDay)}
+              </strong>{" "}
+              <span className="text-bone/60">/ day</span>
+            </span>
+          </Link>
+        </Reveal>
+
         {facts.minWeek !== null ? (
           <ServiceCard
             href="/fleet"
-            tone="sky"
             icon={<CalendarIcon />}
             title="By the week"
             body={
@@ -152,7 +230,6 @@ export function Services({ facts }: { facts: FleetFacts }) {
         {facts.minMonth !== null ? (
           <ServiceCard
             href="/fleet"
-            tone="paper"
             icon={<StackIcon />}
             title="By the month"
             body="For people working in Guwahati for a while, or riding the whole Northeast slowly."
@@ -162,7 +239,7 @@ export function Services({ facts }: { facts: FleetFacts }) {
         ) : null}
         <ServiceCard
           href="/how-it-works"
-          tone="lime"
+          lime
           className="lg:col-span-2"
           icon={<PinIcon />}
           title="Brought to you"
@@ -176,102 +253,89 @@ export function Services({ facts }: { facts: FleetFacts }) {
             .join(" ")}
         />
       </div>
-    </Reveal>
+    </section>
   );
 }
 
 function ServiceCard({
   href,
-  tone,
   icon,
   title,
   body,
   from,
   unit,
+  lime = false,
   className = "",
 }: {
   href: string;
-  tone: "ink" | "sky" | "paper" | "lime";
   icon: ReactNode;
   title: string;
   body: string;
   from?: number;
   unit?: string;
+  lime?: boolean;
   className?: string;
 }) {
-  const tones = {
-    ink: {
-      card: "bg-ink text-paper",
-      soft: "text-paper/65",
-      disc: "bg-paper/10 text-[var(--color-beep)]",
-      arrow: "lime" as const,
-    },
-    sky: {
-      card: "bg-[var(--color-sky)] text-ink",
-      soft: "text-ink/70",
-      disc: "bg-paper text-ink",
-      arrow: "ink" as const,
-    },
-    paper: {
-      card: "bg-paper text-ink",
-      soft: "text-ink-soft",
-      disc: "bg-[var(--color-canvas)] text-ink",
-      arrow: "ink" as const,
-    },
-    lime: {
-      card: "bg-[var(--color-beep)] text-ink",
-      soft: "text-ink/70",
-      disc: "bg-ink text-[var(--color-beep)]",
-      arrow: "ink" as const,
-    },
-  }[tone];
-
   return (
-    <Link
-      href={href}
-      className={`group lift flex min-h-[15rem] flex-col justify-between gap-8 rounded-[var(--radius-slab)] p-6 sm:p-8 ${tones.card} ${className}`}
-    >
-      <span className="flex items-start justify-between gap-4">
-        <IconDisc className={tones.disc}>{icon}</IconDisc>
-        <ArrowDisc tone={tones.arrow} />
-      </span>
-      <span>
-        <span className="display block text-[clamp(1.75rem,3vw,2.5rem)]">
-          {title}
+    <Reveal className={className}>
+      <Link
+        href={href}
+        className={`group lift flex h-full min-h-[16rem] flex-col justify-between gap-10 rounded-[var(--radius-slab)] p-7 sm:p-9 ${lime ? "bg-[var(--color-beep)] text-night" : "border-line hover:border-line-strong border bg-paper text-ink"}`}
+      >
+        <span className="flex items-start justify-between gap-4">
+          <IconDisc
+            className={
+              lime
+                ? "bg-night text-[var(--color-beep)]"
+                : "bg-sunken text-[var(--color-beep)]"
+            }
+          >
+            {icon}
+          </IconDisc>
+          <ArrowDisc tone={lime ? "night" : "lime"} />
         </span>
-        <span className={`text-15 mt-2 block max-w-md ${tones.soft}`}>
-          {body}
-        </span>
-        {from !== undefined ? (
-          <span className="tnum text-15 mt-5 block">
-            From{" "}
-            <strong className="text-22 font-semibold">{rupees(from)}</strong>{" "}
-            <span className={tones.soft}>/ {unit}</span>
+        <span>
+          <span className="display block text-[clamp(2rem,3vw,2.75rem)]">
+            {title}
           </span>
-        ) : null}
-      </span>
-    </Link>
+          <span
+            className={`text-15 mt-2 block max-w-md ${lime ? "text-night/70" : "text-ink-soft"}`}
+          >
+            {body}
+          </span>
+          {from !== undefined ? (
+            <span className="tnum text-15 mt-5 block">
+              From{" "}
+              <strong className="text-22 font-semibold">{rupees(from)}</strong>{" "}
+              <span className={lime ? "text-night/60" : "text-ink-soft"}>
+                / {unit}
+              </span>
+            </span>
+          ) : null}
+        </span>
+      </Link>
+    </Reveal>
   );
 }
 
-/* --- How it works -------------------------------------------------------- */
+/* --- How it works: cards that stack as you scroll ----------------------- */
 
 export function Steps({ facts }: { facts: FleetFacts }) {
   const steps = [
     {
       t: "Pick a bike and dates",
       d: "Day rate, deposit and kilometre allowance are on every bike's page. The total updates as you change the dates.",
-      disc: "bg-[var(--color-sky)]",
+      photo: SCENES.tank,
     },
     {
       t: "We bring it to you",
       d: "To your door, your hotel or the airport. Licence and ID checked on the spot, helmets handed over.",
-      disc: "bg-[var(--color-beep)]",
+      photo: SCENES.dusk,
     },
     {
       t: "Ride, then hand it back",
       d: "Same fuel level, same place unless you said otherwise. The deposit comes back.",
-      disc: "bg-[var(--color-ember)] text-paper",
+      photo: SCENES.highPass,
     },
   ];
 
@@ -292,68 +356,79 @@ export function Steps({ facts }: { facts: FleetFacts }) {
   ].filter((s): s is { v: string; l: string } => Boolean(s));
 
   return (
-    <Reveal as="section" className={`${WRAP} mt-24`}>
-      <div className="grid gap-10 px-2 sm:px-4 lg:grid-cols-[1fr_2fr]">
-        <div>
+    <section className={`${WRAP} mt-36`}>
+      <div className="grid gap-12 lg:grid-cols-[1fr_1.5fr]">
+        <div className="lg:sticky lg:top-32 lg:self-start">
           <Eyebrow>How it works</Eyebrow>
           <Heading className="mt-4">
-            Three steps, <Accent>one is riding</Accent>
+            Three steps. <Accent>One is riding.</Accent>
           </Heading>
           <Link
             href="/how-it-works"
-            className="text-15 mt-6 inline-block font-medium underline underline-offset-4"
+            className="text-15 mt-8 inline-flex items-center gap-2 font-medium text-[var(--color-beep)] underline-offset-4 hover:underline"
           >
-            The full process and documents
+            The full process and documents →
           </Link>
+
+          {stats.length > 0 ? (
+            <dl className="border-line mt-12 grid grid-cols-2 gap-x-6 gap-y-8 border-t pt-8">
+              {stats.map((s) => (
+                <div key={s.l} className="flex flex-col-reverse">
+                  <dt className="text-13 mt-1 text-ink-soft">{s.l}</dt>
+                  <dd className="display tnum text-[clamp(2.25rem,4vw,3.25rem)]">
+                    {s.v}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
         </div>
 
-        <ol className="grid gap-3 sm:grid-cols-3">
+        {/* Each card sticks a little lower than the last, so they pile up. */}
+        <ol className="grid gap-6">
           {steps.map((s, i) => (
             <li
               key={s.t}
-              className="flex flex-col rounded-[var(--radius-card)] bg-paper p-6"
+              className="border-line sticky overflow-hidden rounded-[var(--radius-slab)] border bg-paper shadow-[0_-24px_60px_-30px_rgb(0_0_0/0.9)] sm:h-[21rem]"
+              style={{ top: `${7 + i * 1.5}rem` }}
             >
-              <span
-                aria-hidden="true"
-                className={`tnum inline-flex size-12 items-center justify-center rounded-full text-16 font-semibold ${s.disc}`}
-              >
-                {i + 1}
-              </span>
-              <h3 className="mt-8 text-18 font-semibold">{s.t}</h3>
-              <p className="mt-2 text-14 text-ink-soft">{s.d}</p>
+              <div className="grid h-full sm:grid-cols-[1fr_1.1fr]">
+                <div className="flex flex-col justify-between gap-12 p-7 sm:p-9">
+                  <span
+                    aria-hidden="true"
+                    className="display tnum text-[4.5rem] text-[var(--color-beep)]"
+                  >
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <div>
+                    <h3 className="display text-[2rem]">{s.t}</h3>
+                    <p className="text-15 mt-3 text-ink-soft">{s.d}</p>
+                  </div>
+                </div>
+                <div className="relative min-h-56 overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local WebP */}
+                  <img
+                    src={srcSmall(s.photo)}
+                    alt=""
+                    loading="lazy"
+                    className="absolute inset-0 size-full object-cover"
+                  />
+                </div>
+              </div>
             </li>
           ))}
         </ol>
       </div>
-
-      {stats.length > 0 ? (
-        <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {stats.map((s) => (
-            <div
-              key={s.l}
-              className="border-line-strong flex flex-col-reverse rounded-[var(--radius-card)] border p-6"
-            >
-              <dt className="mt-1 text-14 text-ink-soft">{s.l}</dt>
-              <dd className="display tnum text-[clamp(2rem,4vw,3rem)]">
-                {s.v}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-    </Reveal>
+    </section>
   );
 }
 
 /* --- What's included (in place of reviews) ------------------------------- */
 
 /**
- * Where the layout puts customer reviews.
- *
- * BeepDrive has none yet, and an invented quote with a stock face is the
- * one thing on a rental site that a customer will hold against it. What it
- * does have are terms a customer can rely on, so those go in the same
- * three cards.
+ * Where a rental site usually puts reviews. BeepDrive has none yet, and an
+ * invented quote is the one thing a customer will hold against it, so this
+ * shows the terms they can rely on instead.
  */
 export function Included({ facts }: { facts: FleetFacts }) {
   if (!facts.cheapest || !facts.deposit) return null;
@@ -375,51 +450,63 @@ export function Included({ facts }: { facts: FleetFacts }) {
       : `A refundable deposit of ${rupees(facts.deposit.min)} to ${rupees(facts.deposit.max)}, depending on the bike.`;
 
   return (
-    <Reveal as="section" className={`${WRAP} mt-24`}>
-      <div className="px-2 sm:px-4">
+    <section className={`${WRAP} mt-36`}>
+      <Reveal>
         <Eyebrow>No small print</Eyebrow>
-        <Heading className="mt-4 max-w-3xl">
+        <Heading className="mt-4 max-w-4xl">
           What the price <Accent>already covers</Accent>
         </Heading>
-      </div>
+      </Reveal>
 
-      <div className="mt-10 grid gap-3 lg:grid-cols-[1.4fr_1fr_1fr]">
-        <div className="flex flex-col justify-between gap-10 rounded-[var(--radius-slab)] bg-[var(--color-beep)] p-7 sm:p-10">
-          <QuoteMark />
+      <div className="mt-14 grid gap-4 lg:grid-cols-[1.5fr_1fr_1fr]">
+        <Reveal className="flex flex-col justify-between gap-12 rounded-[var(--radius-slab)] bg-[var(--color-beep)] p-8 text-night sm:p-11">
+          <span aria-hidden="true" className="accent text-[5rem] leading-[0.5]">
+            &ldquo;
+          </span>
           <div>
-            <p className="display text-[clamp(1.75rem,3vw,2.6rem)] text-balance">
+            <p className="display text-[clamp(2rem,3.4vw,3rem)] text-balance">
               The price on the page is the price you pay.
             </p>
-            <p className="text-15 mt-4 max-w-md text-ink/70">
+            <p className="text-15 mt-4 max-w-md text-night/70">
               {deposit} It comes back when the bike does, less any damage or
               missing fuel.
             </p>
           </div>
-        </div>
-        {helmets ? <IncludedCard title="Helmets" body={helmets} /> : null}
-        {km ? <IncludedCard title="Kilometres" body={km} /> : null}
+        </Reveal>
+        {helmets ? (
+          <IncludedCard title="Helmets" body={helmets} delay={80} />
+        ) : null}
+        {km ? <IncludedCard title="Kilometres" body={km} delay={160} /> : null}
       </div>
-    </Reveal>
+    </section>
   );
 }
 
-function IncludedCard({ title, body }: { title: string; body: string }) {
+function IncludedCard({
+  title,
+  body,
+  delay,
+}: {
+  title: string;
+  body: string;
+  delay: number;
+}) {
   return (
-    <div className="flex flex-col justify-between gap-10 rounded-[var(--radius-slab)] bg-paper p-7">
-      <QuoteMark />
+    <Reveal
+      delay={delay}
+      className="border-line flex flex-col justify-between gap-12 rounded-[var(--radius-slab)] border bg-paper p-8"
+    >
+      <span
+        aria-hidden="true"
+        className="accent text-[5rem] leading-[0.5] text-[var(--color-beep)]"
+      >
+        &ldquo;
+      </span>
       <div>
-        <h3 className="text-18 font-semibold">{title}</h3>
+        <h3 className="display text-[1.75rem]">{title}</h3>
         <p className="text-15 mt-2 text-ink-soft">{body}</p>
       </div>
-    </div>
-  );
-}
-
-function QuoteMark() {
-  return (
-    <span aria-hidden="true" className="accent text-[4.5rem] leading-[0.5]">
-      &ldquo;
-    </span>
+    </Reveal>
   );
 }
 
@@ -477,38 +564,44 @@ export function Faq({ facts }: { facts: FleetFacts }) {
   };
 
   return (
-    <Reveal as="section" className={`${WRAP} mt-24`}>
-      <div className="grid gap-10 px-2 sm:px-4 lg:grid-cols-[1fr_1.4fr]">
-        <div>
+    <section className={`${WRAP} mt-36`}>
+      <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr]">
+        <Reveal>
           <Eyebrow>Questions</Eyebrow>
           <Heading className="mt-4">
             Asked <Accent>before every ride</Accent>
           </Heading>
-          <p className="text-15 mt-5 max-w-sm text-ink-soft">
+          <p className="text-15 mt-6 max-w-sm text-ink-soft">
             Something else?{" "}
-            <Link href="/contact" className="underline underline-offset-4">
+            <Link
+              href="/contact"
+              className="text-ink underline underline-offset-4"
+            >
               Ask us
             </Link>
             , or read the{" "}
-            <Link href="/terms" className="underline underline-offset-4">
+            <Link
+              href="/terms"
+              className="text-ink underline underline-offset-4"
+            >
               hire terms
             </Link>
             .
           </p>
-        </div>
+        </Reveal>
 
-        <div className="grid gap-2">
+        <div className="border-line border-t">
           {items.map((item, i) => (
             <details
               key={item.q}
               open={i === 0}
-              className="group rounded-[var(--radius-card)] bg-paper px-6 open:pb-6"
+              className="group border-line border-b open:pb-7"
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-16 font-medium [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-18 font-medium [&::-webkit-details-marker]:hidden">
                 {item.q}
                 <span
                   aria-hidden="true"
-                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-canvas)] transition-[transform,background-color] duration-[var(--t-med)] ease-[var(--ease-spring)] group-open:rotate-45 group-open:bg-[var(--color-beep)]"
+                  className="border-line-strong inline-flex size-10 shrink-0 items-center justify-center rounded-full border transition-[transform,background-color,color,border-color] duration-[var(--t-med)] ease-[var(--ease-spring)] group-open:rotate-45 group-open:border-[var(--color-beep)] group-open:bg-[var(--color-beep)] group-open:text-night"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -522,7 +615,7 @@ export function Faq({ facts }: { facts: FleetFacts }) {
                   </svg>
                 </span>
               </summary>
-              <p className="text-15 max-w-2xl text-ink-soft">{item.a}</p>
+              <p className="max-w-2xl text-16 text-ink-soft">{item.a}</p>
             </details>
           ))}
         </div>
@@ -533,7 +626,7 @@ export function Faq({ facts }: { facts: FleetFacts }) {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-    </Reveal>
+    </section>
   );
 }
 
@@ -541,58 +634,76 @@ export function Faq({ facts }: { facts: FleetFacts }) {
 
 export function ClosingCta() {
   return (
-    <Reveal as="section" className={`${WRAP} mt-24`}>
-      <div
-        className="relative overflow-hidden rounded-[var(--radius-slab)] bg-ink px-6 py-16 text-center text-paper sm:py-24"
-        style={{
-          backgroundImage:
-            "radial-gradient(40rem 22rem at 50% 120%, color-mix(in oklab, var(--color-beep) 30%, transparent), transparent 70%)",
-        }}
-      >
-        <Eyebrow dot="lime" className="justify-center text-paper/60">
-          {site.city}, {site.state}
-        </Eyebrow>
-        <Heading className="mx-auto mt-5 max-w-3xl">
-          Your bike, <Accent>outside by morning</Accent>
-        </Heading>
-        <p className="mx-auto mt-5 max-w-md text-16 text-paper/70">
-          Pick a bike, say when, and we will have it at your door, your hotel or
-          the airport.
-        </p>
-        <p className="mt-9 flex flex-wrap justify-center gap-3">
-          <Link
-            href="/fleet"
-            className="press group inline-flex h-14 items-center gap-3 rounded-full bg-[var(--color-beep)] pr-2 pl-7 text-16 font-medium text-ink hover:bg-paper"
-          >
-            Book your ride
-            <ArrowDisc tone="ink" className="size-10" />
-          </Link>
-          {hasRealPhone ? (
-            <>
-              <a
-                href={whatsappHref}
-                className="press inline-flex h-14 items-center rounded-full border border-paper/25 px-7 text-16 font-medium hover:bg-paper/10"
-              >
-                Book on WhatsApp
-              </a>
-              <a
-                href={phoneHref}
-                className="press inline-flex h-14 items-center rounded-full border border-paper/25 px-7 text-16 font-medium hover:bg-paper/10"
-              >
-                Call {site.contact.phone}
-              </a>
-            </>
-          ) : (
+    <section className={`${WRAP} mt-36`}>
+      <div className="text-bone relative isolate overflow-hidden rounded-[var(--radius-slab)] px-6 py-24 text-center sm:py-36">
+        <Parallax
+          speed={0.3}
+          scale={[1.25, 1.05]}
+          className="absolute inset-x-0 -inset-y-[20%] -z-10"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- local WebP */}
+          <img
+            src={src(SCENES.sunset)}
+            alt=""
+            loading="lazy"
+            className="size-full object-cover"
+          />
+        </Parallax>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-night/60"
+          style={{
+            backgroundImage:
+              "radial-gradient(50rem 26rem at 50% 120%, color-mix(in oklab, var(--color-beep) 28%, transparent), transparent 70%)",
+          }}
+        />
+
+        <Reveal>
+          <Eyebrow className="text-bone/70 justify-center">
+            {site.city}, {site.state}
+          </Eyebrow>
+          <Heading className="mx-auto mt-6 max-w-4xl">
+            Your bike, <Accent>outside by morning</Accent>
+          </Heading>
+          <p className="text-bone/80 mx-auto mt-6 max-w-md text-18">
+            Pick a bike, say when, and we will have it at your door, your hotel
+            or the airport.
+          </p>
+          <p className="mt-10 flex flex-wrap justify-center gap-3">
             <Link
-              href="/contact"
-              className="press inline-flex h-14 items-center rounded-full border border-paper/25 px-7 text-16 font-medium hover:bg-paper/10"
+              href="/fleet"
+              className="press group hover:bg-bone inline-flex h-16 items-center gap-4 rounded-full bg-[var(--color-beep)] pr-2 pl-7 text-18 font-semibold text-night"
             >
-              Get in touch
+              Book your ride
+              <ArrowDisc tone="night" className="size-12" />
             </Link>
-          )}
-        </p>
+            {hasRealPhone ? (
+              <>
+                <a
+                  href={whatsappHref}
+                  className="press glass hover:bg-bone/15 inline-flex h-16 items-center rounded-full px-7 text-18 font-medium"
+                >
+                  Book on WhatsApp
+                </a>
+                <a
+                  href={phoneHref}
+                  className="press glass hover:bg-bone/15 inline-flex h-16 items-center rounded-full px-7 text-18 font-medium"
+                >
+                  Call {site.contact.phone}
+                </a>
+              </>
+            ) : (
+              <Link
+                href="/contact"
+                className="press glass hover:bg-bone/15 inline-flex h-16 items-center rounded-full px-7 text-18 font-medium"
+              >
+                Get in touch
+              </Link>
+            )}
+          </p>
+        </Reveal>
       </div>
-    </Reveal>
+    </section>
   );
 }
 
@@ -611,14 +722,6 @@ function Svg({ children }: { children: ReactNode }) {
     >
       {children}
     </svg>
-  );
-}
-function ClockIcon() {
-  return (
-    <Svg>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
-    </Svg>
   );
 }
 function CalendarIcon() {

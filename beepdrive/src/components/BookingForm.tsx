@@ -285,7 +285,7 @@ function Submit() {
     <button
       type="submit"
       disabled={pending}
-      className="w-full rounded-[var(--radius-input)] bg-ink px-5 py-3 text-16 font-medium text-paper transition-opacity hover:opacity-90 disabled:opacity-60 sm:w-auto"
+      className="press hover:bg-bone w-full rounded-full bg-[var(--color-beep)] px-7 py-3.5 text-16 font-semibold text-night shadow-[0_0_34px_-8px_var(--color-beep)] disabled:opacity-60 sm:w-auto"
     >
       {pending ? "Holding it for you…" : "Book this bike"}
     </button>

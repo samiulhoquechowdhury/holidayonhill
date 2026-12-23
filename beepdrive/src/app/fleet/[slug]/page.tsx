@@ -5,6 +5,7 @@ import { getBike, categoryLabel, rupees } from "@/lib/fleet";
 import { BookingForm } from "@/components/BookingForm";
 import { parseRange } from "@/lib/dates";
 import { site } from "@/config/site";
+import { bikePhoto } from "@/lib/photo";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,7 @@ export default async function BikePage({
   if (bike.status !== "published") notFound();
 
   const unlimited = bike.kmPerDayIncluded === null;
+  const photo = bikePhoto(bike);
 
   const specs: { label: string; value: string }[] = [
     { label: "Kind", value: categoryLabel(bike.category) },
@@ -144,21 +146,34 @@ export default async function BikePage({
 
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-8 lg:grid-cols-[1.1fr_1fr]">
         <div>
-          <div className="border-line bg-sunken overflow-hidden rounded-[var(--radius-card)] border">
-            {bike.image ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={bike.image}
-                alt={bike.heroAlt}
-                className="aspect-[4/3] w-full object-cover"
-              />
-            ) : (
-              <div className="flex aspect-[4/3] items-center justify-center px-8 text-center text-14 text-ink-faint">
-                We have not photographed this one yet. Ask us and we will send
-                you a picture of the actual bike.
-              </div>
-            )}
-          </div>
+          <figure>
+            <div className="border-line bg-sunken relative overflow-hidden rounded-[1.75rem] border">
+              {photo ? (
+                /* eslint-disable-next-line @next/next/no-img-element -- local WebP or API path */
+                <img
+                  src={photo.src}
+                  alt={photo.alt}
+                  className="aspect-[4/3] w-full object-cover"
+                  style={{ objectPosition: photo.focus }}
+                />
+              ) : (
+                <div className="flex aspect-[4/3] items-center justify-center px-8 text-center text-14 text-ink-faint">
+                  We have not photographed this one yet. Ask us and we will send
+                  you a picture of the actual bike.
+                </div>
+              )}
+              <span className="glass text-bone absolute top-4 left-4 rounded-full px-3 py-1.5 text-12 font-medium">
+                {categoryLabel(bike.category)}
+              </span>
+            </div>
+            {photo && !bike.image ? (
+              <figcaption className="mt-2 text-12 text-ink-faint">
+                Representative photo of this model
+                {photo.credit ? ` · ${photo.credit}` : ""}. Ask us for a picture
+                of the actual bike.
+              </figcaption>
+            ) : null}
+          </figure>
 
           {bike.gallery.length > 0 ? (
             <div className="mt-3 grid grid-cols-4 gap-3">
@@ -175,7 +190,9 @@ export default async function BikePage({
             </div>
           ) : null}
 
-          <h1 className="text-40 mt-7 font-semibold">{bike.name}</h1>
+          <h1 className="display mt-9 text-[clamp(2.75rem,6vw,4.75rem)]">
+            {bike.name}
+          </h1>
           <p className="mt-2 text-16 text-ink-soft sm:text-18">
             {bike.strapline}
           </p>
@@ -189,7 +206,7 @@ export default async function BikePage({
             </p>
           ) : null}
 
-          <h2 className="mt-9 text-22 font-semibold">The machine</h2>
+          <h2 className="display mt-12 text-[1.9rem]">The machine</h2>
           <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
             {specs.map((spec) => (
               <div key={spec.label} className="border-line border-b pb-2">
@@ -203,7 +220,7 @@ export default async function BikePage({
 
           {bike.features.length > 0 ? (
             <>
-              <h2 className="mt-9 text-22 font-semibold">What it has</h2>
+              <h2 className="display mt-12 text-[1.9rem]">What it has</h2>
               <ul className="text-15 mt-3 grid gap-1.5 sm:grid-cols-2">
                 {bike.features.map((feature) => (
                   <li key={feature} className="text-ink-soft">
@@ -214,7 +231,7 @@ export default async function BikePage({
             </>
           ) : null}
 
-          <h2 className="mt-9 text-22 font-semibold">What it costs</h2>
+          <h2 className="display mt-12 text-[1.9rem]">What it costs</h2>
           <dl className="mt-4 grid gap-2">
             {rates.map((rate) => (
               <div
@@ -238,10 +255,10 @@ export default async function BikePage({
           the specification is what somebody is checking while they fill it in.
           On a phone it simply follows.
         */}
-        <div className="lg:sticky lg:top-24 lg:self-start">
-          <div className="border-line rounded-[var(--radius-card)] border bg-shell p-5 sm:p-6">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <div className="border-line rounded-[1.75rem] border bg-shell p-6 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)] sm:p-7">
             <p className="text-14 text-ink-soft">
-              <span className="tnum text-28 font-semibold text-ink">
+              <span className="tnum display text-[2.6rem] text-[var(--color-beep)]">
                 {rupees(bike.pricePerDay)}
               </span>{" "}
               a day

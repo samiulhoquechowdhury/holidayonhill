@@ -7,92 +7,87 @@ import { Logo, NAV } from "@/components/Chrome";
 import { site, hasRealPhone, phoneHref, whatsappHref } from "@/config/site";
 
 /**
- * The navigation: separate floating pills rather than one bar.
+ * Floating smoked-glass pills, over the page rather than above it.
  *
- * ## Why the height is fixed
+ * ## The height is a fixed fact
  *
- * On the homepage the hero slides up underneath the nav, so the nav sits on
- * the photograph the way it does on the site this layout follows. That
- * needs the hero to know exactly how tall the nav is. Every pill here is
- * `h-12` and the header is `h-16` with `pt-4` — fixed classes, not a height
- * that falls out of the content — so `--nav-h` in globals.css is a fact
- * rather than a guess that drifts the first time somebody changes a font.
+ * The header is `h-20` (pills `h-12` inside `pt-4`), and the homepage hero
+ * pulls up by exactly that (`-mt-20`) so the pills sit on the photograph.
+ * Change one, change the other.
  *
- * ## Why it is a client component
+ * ## The glass firms up as you scroll
  *
- * Marking the current page, and the phone menu. A nav that never says where
- * you are is the commonest reason a site feels unfinished, and
- * `aria-current` answers the same question for a screen reader.
+ * At the top of a page the pills are mostly transparent, so the hero shows
+ * through. Past the first 40px they take on more tint and blur, because by
+ * then they are floating over text and need to separate from it.
  *
- * ## Why the contact pills may be missing
+ * ## The phone menu is a whole screen
  *
- * `hasRealPhone` gates them; today the number is a placeholder. See the note
- * in `config/site.ts`.
+ * A dropdown of seven links under a 48px button is cramped and easy to
+ * mis-tap. A full-screen sheet with big type is the same seven links, with
+ * targets a thumb can hit.
  */
 export function Nav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
-  /* Close on navigation, or the panel sits over the page it just opened. */
   useEffect(() => setOpen(false), [pathname]);
 
-  /* Escape closes it: a menu that traps you is a menu people stop opening. */
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 40);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
   }, [open]);
 
   const isHere = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-  const pill =
-    "float-card flex h-12 items-center rounded-[var(--radius-pill)] bg-paper";
+  const pill = [
+    "flex h-12 items-center rounded-full border transition-[background-color,border-color,backdrop-filter] duration-[var(--t-med)] backdrop-blur-xl backdrop-saturate-150",
+    scrolled || open
+      ? "border-line-strong bg-night/75"
+      : "border-bone/10 bg-night/25",
+  ].join(" ");
 
   return (
-    <header className="pointer-events-none sticky top-0 z-50 h-16 px-3 pt-4 sm:px-7">
-      <div className="pointer-events-auto relative mx-auto flex max-w-[86rem] items-center gap-2">
-        {/* The menu control comes first, as in the reference, but only where
-            the links themselves do not fit. */}
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls="nav-panel"
-          aria-label={open ? "Close the menu" : "Open the menu"}
-          className={`${pill} press hover:bg-sunken w-12 justify-center text-ink lg:hidden`}
-        >
-          <BurgerIcon open={open} />
-        </button>
-
-        {/* Mark */}
+    <header className="pointer-events-none sticky top-0 z-50 h-20 px-3 pt-4 sm:px-6">
+      <div className="pointer-events-auto relative mx-auto flex max-w-[90rem] items-center gap-2">
         <Link
           href="/"
-          className={`${pill} press hover:bg-sunken gap-2.5 pr-5 pl-1.5`}
+          className={`${pill} press text-bone hover:border-line-strong gap-2.5 pr-5 pl-1.5`}
         >
           <Logo size={38} />
           <span className="leading-none">
             <span className="text-15 block font-[family-name:var(--font-display)] font-semibold tracking-[-0.03em]">
-              BeepDrive
+              Beep<span className="text-[var(--color-beep)]">Drive</span>
             </span>
-            <span className="mt-0.5 block text-[0.6rem] font-medium tracking-[0.22em] text-ink-faint uppercase">
+            <span className="text-bone/55 mt-0.5 block text-[0.6rem] font-medium tracking-[0.22em] uppercase">
               Self drive
             </span>
           </span>
           <span className="sr-only">— {site.tagline}</span>
         </Link>
 
-        {/* Links */}
         <nav
           aria-label="Main"
           className={`${pill} hidden gap-0.5 px-1.5 lg:flex`}
         >
-          <NavLink href="/" here={pathname === "/"}>
-            Home
-          </NavLink>
           {NAV.map((item) => (
             <NavLink key={item.href} href={item.href} here={isHere(item.href)}>
               {item.label}
@@ -100,20 +95,19 @@ export function Nav() {
           ))}
         </nav>
 
-        {/* Actions */}
         <div className="ml-auto flex items-center gap-2">
           {hasRealPhone ? (
             <>
               <a
                 href={whatsappHref}
                 aria-label={`Message ${site.name} on WhatsApp`}
-                className={`${pill} press hover:bg-sunken hidden w-12 justify-center text-ink sm:flex`}
+                className={`${pill} press text-bone hidden w-12 justify-center hover:text-[var(--color-beep)] sm:flex`}
               >
                 <WhatsAppIcon />
               </a>
               <a
                 href={phoneHref}
-                className="float-card press hidden h-12 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-sky)] px-5 text-14 font-medium text-ink hover:brightness-95 md:flex"
+                className={`${pill} press text-bone hidden gap-2 px-5 text-14 font-medium hover:text-[var(--color-beep)] md:flex`}
               >
                 <PhoneIcon />
                 Call us
@@ -123,61 +117,78 @@ export function Nav() {
 
           <Link
             href="/fleet"
-            className={`${pill} press hover:bg-sunken px-5 text-14 font-semibold text-ink`}
+            className="press hover:bg-bone flex h-12 items-center rounded-full bg-[var(--color-beep)] px-5 text-14 font-semibold text-night shadow-[0_0_30px_-6px_var(--color-beep)]"
           >
             Book now
           </Link>
-        </div>
 
-        {/*
-          The phone panel. Absolute, so opening it covers the page instead of
-          shoving it down; `0fr → 1fr` animates to a height nobody measured.
-        */}
-        <div
-          id="nav-panel"
-          className={[
-            "absolute inset-x-0 top-full grid overflow-hidden transition-all duration-[var(--t-med)] ease-[var(--ease-out)] lg:hidden",
-            open
-              ? "visible mt-2 grid-rows-[1fr] opacity-100"
-              : "invisible mt-0 grid-rows-[0fr] opacity-0",
-          ].join(" ")}
-        >
-          <div className="min-h-0">
-            <nav
-              aria-label="Main, expanded"
-              className="float-card grid gap-0.5 rounded-[var(--radius-slab)] bg-paper p-2"
-            >
-              {[{ href: "/", label: "Home" }, ...NAV].map((item) => {
-                const here =
-                  item.href === "/" ? pathname === "/" : isHere(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={here ? "page" : undefined}
-                    tabIndex={open ? undefined : -1}
-                    className={[
-                      "text-15 rounded-[var(--radius-input)] px-4 py-3 font-medium transition-colors duration-[var(--t-med)]",
-                      here ? "bg-ink text-paper" : "hover:bg-sunken text-ink",
-                    ].join(" ")}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-              {hasRealPhone ? (
-                <a
-                  href={phoneHref}
-                  tabIndex={open ? undefined : -1}
-                  className="text-15 mt-1 flex items-center gap-2 rounded-[var(--radius-input)] bg-[var(--color-sky)] px-4 py-3 font-medium"
-                >
-                  <PhoneIcon />
-                  {site.contact.phone}
-                </a>
-              ) : null}
-            </nav>
-          </div>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="nav-panel"
+            aria-label={open ? "Close the menu" : "Open the menu"}
+            className={`${pill} press text-bone w-12 justify-center lg:hidden`}
+          >
+            <BurgerIcon open={open} />
+          </button>
         </div>
+      </div>
+
+      {/* The phone sheet. */}
+      <div
+        id="nav-panel"
+        className={[
+          "pointer-events-auto fixed inset-0 -z-10 flex flex-col bg-night/95 px-6 pt-28 pb-10 backdrop-blur-2xl transition-[opacity,visibility] duration-[var(--t-med)] lg:hidden",
+          open ? "visible opacity-100" : "invisible opacity-0",
+        ].join(" ")}
+      >
+        <nav aria-label="Main, expanded" className="grid">
+          {[{ href: "/", label: "Home" }, ...NAV].map((item, i) => {
+            const here = isHere(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={here ? "page" : undefined}
+                tabIndex={open ? undefined : -1}
+                className={[
+                  "display border-line flex items-baseline justify-between border-b py-4 text-[2.4rem] transition-[transform,opacity,color] duration-[var(--t-slow)] ease-[var(--ease-out)]",
+                  here ? "text-[var(--color-beep)]" : "text-bone",
+                  open
+                    ? "translate-y-0 opacity-100"
+                    : "translate-y-6 opacity-0",
+                ].join(" ")}
+                style={{ transitionDelay: open ? `${80 + i * 45}ms` : "0ms" }}
+              >
+                {item.label}
+                <span className="tnum text-14 font-normal tracking-normal text-ink-faint">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
+        {hasRealPhone ? (
+          <div className="mt-auto grid gap-3 sm:grid-cols-2">
+            <a
+              href={phoneHref}
+              tabIndex={open ? undefined : -1}
+              className="border-line-strong flex h-14 items-center justify-center gap-2 rounded-full border text-16 font-medium"
+            >
+              <PhoneIcon />
+              {site.contact.phone}
+            </a>
+            <a
+              href={whatsappHref}
+              tabIndex={open ? undefined : -1}
+              className="flex h-14 items-center justify-center gap-2 rounded-full bg-[var(--color-beep)] text-16 font-semibold text-night"
+            >
+              <WhatsAppIcon />
+              WhatsApp us
+            </a>
+          </div>
+        ) : null}
       </div>
     </header>
   );
@@ -197,19 +208,16 @@ function NavLink({
       href={href}
       aria-current={here ? "page" : undefined}
       className={[
-        "flex h-9 items-center rounded-[var(--radius-pill)] px-4 text-14 transition-colors duration-[var(--t-med)]",
+        "flex h-9 items-center rounded-full px-4 text-14 transition-colors duration-[var(--t-med)]",
         here
-          ? "bg-ink font-medium text-paper"
-          : "hover:bg-sunken text-ink-soft hover:text-ink",
+          ? "bg-bone font-medium text-night"
+          : "text-bone/75 hover:bg-bone/10 hover:text-bone",
       ].join(" ")}
     >
       {children}
     </Link>
   );
 }
-
-/* Inline icons: three do not justify a dependency. All are decorative —
- * each sits beside a label or carries an aria-label on its control. */
 
 function PhoneIcon() {
   return (
@@ -241,7 +249,6 @@ function WhatsAppIcon() {
   );
 }
 
-/** Two bars that rotate into a cross: one control changing state. */
 function BurgerIcon({ open }: { open: boolean }) {
   const bar =
     "absolute h-[1.5px] w-4 bg-current transition-transform duration-[var(--t-med)] ease-[var(--ease-out)]";

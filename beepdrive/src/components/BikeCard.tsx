@@ -5,24 +5,19 @@ import {
   type Availability,
   type Bike,
 } from "@/lib/fleet";
+import { bikePhoto } from "@/lib/photo";
+import { ArrowDisc } from "@/components/home/Parts";
 
 /**
- * One bike in a grid.
- *
- * ## What is on it, and why that
+ * One bike in the fleet grid.
  *
  * The day rate, big, because it is the thing being compared. Then the four
  * facts that decide whether this is the right machine — gears or not, engine
- * size, mileage, and the kilometre allowance — and the deposit, which is the
- * number people are most often surprised by at the counter. Everything else
- * is on the bike's own page.
+ * size, mileage and the kilometre allowance — and the deposit, which is the
+ * number people are most often surprised by at the counter.
  *
- * The photograph is a plain `<img>`, not `next/image`. The files live on the
- * API's Railway volume and are reached through a rewrite, so the optimiser
- * would have to be told about a remote pattern it then fetches over the
- * network on every cold render; the images are already WebP at known widths
- * because the admin's uploader made them that way. The cost of the plain tag
- * is no automatic srcset, which is why `sizes` is set by hand below.
+ * The photograph is the office's own upload when there is one, otherwise a
+ * stock photo of the same model (`lib/photo.ts`).
  */
 export function BikeCard({
   bike,
@@ -38,82 +33,74 @@ export function BikeCard({
   const unlimited = bike.kmPerDayIncluded === null;
   const href = `/fleet/${bike.slug}${query}`;
   const soldOut = quote !== undefined && quote.unitsAvailable === 0;
+  const photo = bikePhoto(bike);
+
+  const specs = [
+    bike.transmission === "automatic" ? "Automatic" : "Geared",
+    bike.engineCc === null ? "Electric" : `${bike.engineCc}cc`,
+    bike.mileageKmpl === null ? null : `${bike.mileageKmpl} km/l`,
+    unlimited ? "Unlimited km" : `${bike.kmPerDayIncluded} km/day`,
+  ].filter((s): s is string => s !== null);
 
   return (
-    <article className="lift group border-line hover:border-line-strong flex flex-col overflow-hidden rounded-[var(--radius-card)] border bg-paper">
-      <Link href={href} className="block">
+    <article className="group border-line hover:border-line-strong relative flex flex-col overflow-hidden rounded-[1.75rem] border bg-paper transition-[border-color,transform] duration-[var(--t-med)] ease-[var(--ease-out)] hover:-translate-y-1">
+      <Link href={href} className="block" tabIndex={-1} aria-hidden="true">
         <div className="bg-sunken relative aspect-[4/3] overflow-hidden">
-          {bike.image ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
+          {photo ? (
+            /* eslint-disable-next-line @next/next/no-img-element -- local WebP or API path */
             <img
-              src={bike.image}
-              alt={bike.heroAlt}
+              src={photo.small}
+              alt=""
               loading="lazy"
-              className="size-full object-cover transition-transform duration-[var(--t-slow)] ease-[var(--ease-out)] group-hover:scale-[1.04]"
+              className="size-full object-cover transition-transform duration-[1200ms] ease-[var(--ease-out)] group-hover:scale-[1.06]"
+              style={{ objectPosition: photo.focus }}
             />
           ) : (
-            /*
-             * No photograph yet. An empty grey box with the model name is
-             * honest; a stock photograph of a different bike is not, and the
-             * customer finds out at the counter.
-             */
-            <div className="flex size-full items-center justify-center px-6 text-center">
-              <span className="text-13 text-ink-faint">
-                Photograph coming — ask us for one
-              </span>
+            <div className="text-13 flex size-full items-center justify-center px-6 text-center text-ink-faint">
+              Photograph coming — ask us for one
             </div>
           )}
-
-          <span className="absolute top-3 left-3 rounded-full bg-paper/95 px-2.5 py-1 text-12 font-medium">
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 bg-linear-to-t from-paper via-transparent to-transparent"
+          />
+          <span className="glass text-bone absolute top-4 left-4 rounded-full px-3 py-1.5 text-12 font-medium">
             {categoryLabel(bike.category)}
           </span>
         </div>
       </Link>
 
-      <div className="flex flex-1 flex-col p-4">
-        <h3 className="text-16 font-semibold">
-          <Link href={href} className="hover:underline">
+      <div className="flex flex-1 flex-col px-6 pb-6">
+        <h3 className="display text-[1.85rem] leading-none">
+          <Link
+            href={href}
+            className="after:absolute after:inset-0 after:content-['']"
+          >
             {bike.name}
           </Link>
         </h3>
-        <p className="text-13 mt-1 text-ink-soft">{bike.strapline}</p>
+        <p className="mt-2 text-14 text-ink-soft">{bike.strapline}</p>
 
-        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-12 text-ink-soft">
-          <div className="flex gap-1.5">
-            <dt className="sr-only">Transmission</dt>
-            <dd>
-              {bike.transmission === "automatic" ? "Automatic" : "Geared"}
-            </dd>
-          </div>
-          <div className="flex gap-1.5">
-            <dt className="sr-only">Engine</dt>
-            <dd className="tnum">
-              {bike.engineCc === null ? "Electric" : `${bike.engineCc}cc`}
-            </dd>
-          </div>
-          <div className="flex gap-1.5">
-            <dt className="sr-only">Mileage</dt>
-            <dd className="tnum">
-              {bike.mileageKmpl === null ? "—" : `${bike.mileageKmpl} km/l`}
-            </dd>
-          </div>
-          <div className="flex gap-1.5">
-            <dt className="sr-only">Kilometres a day</dt>
-            <dd className="tnum">
-              {unlimited ? "Unlimited km" : `${bike.kmPerDayIncluded} km/day`}
-            </dd>
-          </div>
-        </dl>
+        <ul className="mt-4 flex flex-wrap gap-1.5">
+          {specs.map((s) => (
+            <li
+              key={s}
+              className="tnum border-line rounded-full border px-2.5 py-1 text-12 text-ink-soft"
+            >
+              {s}
+            </li>
+          ))}
+        </ul>
 
         {quote ? (
           <p
-            className={`text-13 mt-4 rounded-[0.9rem] px-3 py-2 ${soldOut ? "bg-[var(--color-flag-wash)] text-[var(--color-flag)]" : "bg-[var(--color-beep-wash)] text-ink"}`}
+            className={`text-13 mt-4 rounded-[0.9rem] px-3.5 py-2.5 ${soldOut ? "bg-[var(--color-flag-wash)] text-[var(--color-flag)]" : "bg-[var(--color-beep-wash)] text-ink"}`}
           >
             {soldOut ? (
               "All booked for these dates"
             ) : (
               <>
-                <strong className="tnum font-semibold">
+                <strong className="tnum font-semibold text-[var(--color-beep)]">
                   {rupees(quote.total)}
                 </strong>{" "}
                 for {quote.days} {quote.days === 1 ? "day" : "days"} ·{" "}
@@ -126,9 +113,10 @@ export function BikeCard({
           </p>
         ) : null}
 
-        <div className="border-line mt-4 flex items-end justify-between gap-3 border-t pt-3.5">
+        <div aria-hidden="true" className="min-h-5 flex-1" />
+        <div className="border-line flex items-end justify-between gap-3 border-t pt-4">
           <p>
-            <span className="tnum text-22 font-semibold">
+            <span className="tnum text-28 font-semibold">
               {rupees(bike.pricePerDay)}
             </span>
             <span className="text-13 text-ink-soft"> / day</span>
@@ -136,13 +124,7 @@ export function BikeCard({
               + {rupees(bike.deposit)} deposit, refundable
             </span>
           </p>
-
-          <Link
-            href={href}
-            className="border-line-strong hover:bg-sunken rounded-[var(--radius-input)] border px-3.5 py-2 text-14 font-medium whitespace-nowrap transition-colors"
-          >
-            Details
-          </Link>
+          <ArrowDisc className="size-12" />
         </div>
       </div>
     </article>

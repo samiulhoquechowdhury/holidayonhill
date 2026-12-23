@@ -33,7 +33,7 @@ export function SearchForm({
   compact?: boolean;
 }) {
   const box =
-    "h-14 w-full rounded-[1rem] bg-canvas px-4 text-15 text-ink outline-offset-2";
+    "h-16 w-full rounded-[1.1rem] border border-line bg-canvas px-4 text-15 text-ink outline-offset-2 transition-colors hover:border-line-strong";
 
   return (
     <form
@@ -82,8 +82,8 @@ export function SearchForm({
       </div>
 
       <div className={compact ? "contents" : "grid grid-cols-2 gap-3"}>
-        <label className="bg-canvas block rounded-[1rem] px-4 pt-2.5 pb-1.5">
-          <span className="block text-12 font-semibold tracking-[0.14em] text-ink-soft uppercase">
+        <label className="border-line bg-canvas hover:border-line-strong block rounded-[1.1rem] border px-4 pt-2.5 pb-2 transition-colors focus-within:border-[var(--color-beep)]">
+          <span className="block text-12 font-semibold tracking-[0.14em] text-ink-faint uppercase">
             Pickup
           </span>
           <input
@@ -94,8 +94,8 @@ export function SearchForm({
             className="text-15 h-7 w-full bg-transparent text-ink"
           />
         </label>
-        <label className="bg-canvas block rounded-[1rem] px-4 pt-2.5 pb-1.5">
-          <span className="block text-12 font-semibold tracking-[0.14em] text-ink-soft uppercase">
+        <label className="border-line bg-canvas hover:border-line-strong block rounded-[1.1rem] border px-4 pt-2.5 pb-2 transition-colors focus-within:border-[var(--color-beep)]">
+          <span className="block text-12 font-semibold tracking-[0.14em] text-ink-faint uppercase">
             Return
           </span>
           <input
@@ -117,7 +117,7 @@ function SearchButton({ wide = false }: { wide?: boolean }) {
   return (
     <button
       type="submit"
-      className={`press inline-flex h-14 items-center justify-center gap-2 rounded-[1rem] bg-[var(--color-ember)] text-paper hover:brightness-110 ${wide ? "text-15 px-6 font-semibold" : "w-14"}`}
+      className={`press hover:bg-bone inline-flex h-16 items-center justify-center gap-2 rounded-[1.1rem] bg-[var(--color-beep)] text-night shadow-[0_0_34px_-8px_var(--color-beep)] ${wide ? "text-15 px-7 font-semibold" : "w-16"}`}
     >
       <svg
         viewBox="0 0 24 24"
