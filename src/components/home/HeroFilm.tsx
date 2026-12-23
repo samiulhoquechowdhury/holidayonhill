@@ -7,7 +7,8 @@ import { cn } from "@/lib/cn";
 import { heroReel } from "@/config/showcase";
 
 /**
- * The hero's framed film — the client's reel, clip after clip, on a loop.
+ * The hero's background film — the client's reel, clip after clip, on a loop,
+ * full-bleed behind the masthead and the headline.
  *
  * The loading contract:
  *
@@ -26,8 +27,8 @@ import { heroReel } from "@/config/showcase";
  *    the last frame of the one before. After the last clip it wraps around.
  *  - Under reduced motion nothing plays. The still is the hero.
  *
- * On top of that, the whole frame scales down a few percent and lifts as the
- * page scrolls past it — a scrubbed transform, so it tracks the wheel exactly.
+ * The footage drifts down a little slower than the page as you scroll past —
+ * a scrubbed parallax on the media layer only, so the type stays put.
  */
 type Reel = {
   clips: readonly { src: string; place: string }[];
@@ -53,14 +54,15 @@ export function HeroFilm({
   reel?: Reel;
   className?: string;
   /**
-   * Glass cards resting on the film. Inside the frame so they scale with it.
-   * `<HeroFilmPlace />` anywhere in here shows the playing clip's place.
+   * The hero's content, laid over the film. `<HeroFilmPlace />` anywhere in
+   * here shows the playing clip's place.
    */
   children?: React.ReactNode;
 }) {
   const [active, setActive] = useState(0);
   const [started, setStarted] = useState(false);
-  const frameRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const mediaRef = useRef<HTMLDivElement>(null);
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
 
   // Start the first clip once, unless motion is reduced.
@@ -98,71 +100,74 @@ export function HeroFilm({
 
   useGSAP(
     () => {
-      const el = frameRef.current;
-      if (!el || prefersReducedMotion()) return;
+      const root = rootRef.current;
+      const media = mediaRef.current;
+      if (!root || !media || prefersReducedMotion()) return;
 
-      gsap.to(el, {
-        scale: 0.94,
-        yPercent: -3,
-        borderRadius: 64,
+      gsap.to(media, {
+        yPercent: 18,
         ease: "none",
         scrollTrigger: {
-          trigger: el,
+          trigger: root,
           start: "top top",
           end: "bottom top",
           scrub: true,
         },
       });
     },
-    { scope: frameRef },
+    { scope: rootRef },
   );
 
   const single = reel.clips.length === 1;
 
   return (
     <div
-      ref={frameRef}
-      className={cn(
-        "relative isolate overflow-hidden rounded-[var(--radius-frame)] bg-[#2E3A2F]",
-        "origin-top will-change-transform",
-        className,
-      )}
+      ref={rootRef}
+      className={cn("relative isolate overflow-hidden bg-night", className)}
     >
-      {/* The first clip's own opening frame — not a separate photograph. */}
-      <Image
-        src={reel.first}
-        alt={reel.alt}
-        fill
-        priority
-        sizes="100vw"
-        className="object-cover"
-      />
-
-      {reel.clips.map((clip, i) => (
-        <video
-          key={clip.src}
-          ref={(el) => {
-            videos.current[i] = el;
-          }}
-          className={cn(
-            "absolute inset-0 size-full object-cover transition-opacity duration-[1200ms] ease-brand",
-            started && active === i ? "opacity-100" : "opacity-0",
-          )}
-          src={clip.src}
-          muted
-          playsInline
-          loop={single}
-          preload={i === 0 ? "auto" : "none"}
-          onPlaying={() => onPlaying(i)}
-          onEnded={() => onEnded(i)}
-          aria-hidden="true"
-          tabIndex={-1}
+      <div
+        ref={mediaRef}
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 will-change-transform"
+      >
+        {/* The first clip's own opening frame — not a separate photograph. */}
+        <Image
+          src={reel.first}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover"
         />
-      ))}
 
-      {/* Corners pulled down so the glass cards resting on the film always
-          have a ground, whatever the footage is doing behind them. */}
-      <div aria-hidden="true" className="u-vignette absolute inset-0" />
+        {reel.clips.map((clip, i) => (
+          <video
+            key={clip.src}
+            ref={(el) => {
+              videos.current[i] = el;
+            }}
+            className={cn(
+              "absolute inset-0 size-full object-cover transition-opacity duration-[1200ms] ease-brand",
+              started && active === i ? "opacity-100" : "opacity-0",
+            )}
+            src={clip.src}
+            muted
+            playsInline
+            loop={single}
+            preload={i === 0 ? "auto" : "none"}
+            onPlaying={() => onPlaying(i)}
+            onEnded={() => onEnded(i)}
+            tabIndex={-1}
+          />
+        ))}
+
+        {/* Scrim: darker at the top for the masthead and headline, darker
+            again at the foot for the cards, lighter through the middle so
+            the footage still reads as footage. */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(20_18_15/0.62)_0%,rgb(20_18_15/0.35)_45%,rgb(20_18_15/0.25)_65%,rgb(20_18_15/0.6)_100%)]" />
+      </div>
+
+      <span className="sr-only">{reel.alt}</span>
 
       <ClipContext value={reel.clips[active] ?? null}>{children}</ClipContext>
     </div>
