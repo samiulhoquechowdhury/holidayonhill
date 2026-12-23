@@ -273,7 +273,9 @@ function PrimaryNav({
                 onPointerEnter={() => setHovered(link.href)}
                 onFocus={() => setHovered(link.href)}
                 className={cn(
-                  "group relative inline-flex h-10 items-center overflow-hidden px-3.5 text-14 whitespace-nowrap",
+                  // Tighter between 1280 and 1440: eight labels at 14px a side ran
+                  // the account control off the right edge of a 1280 laptop.
+                  "group relative inline-flex h-10 items-center overflow-hidden px-2 text-14 whitespace-nowrap min-[90rem]:px-3.5",
                   "transition-colors duration-[var(--dur-micro)] ease-brand",
                   active ? "text-ink" : "text-ink-soft hover:text-ink",
                 )}
@@ -295,7 +297,7 @@ function PrimaryNav({
                       : { type: "spring", stiffness: 520, damping: 40 }
                   }
                   className={cn(
-                    "pointer-events-none absolute inset-x-3.5 bottom-1 block h-px",
+                    "pointer-events-none absolute inset-x-2 bottom-1 block h-px min-[90rem]:inset-x-3.5",
                     active ? "bg-ink" : "bg-[var(--ink-hairline-strong)]",
                   )}
                 />

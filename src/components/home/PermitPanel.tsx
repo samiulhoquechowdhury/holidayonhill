@@ -80,12 +80,12 @@ export async function PermitPanel() {
               {states.map((state) => (
                 <li
                   key={state.slug}
-                  className="flex items-baseline justify-between gap-6 border-b border-[var(--ink-hairline)] py-5"
+                  className="flex items-baseline justify-between gap-4 border-b border-[var(--ink-hairline)] py-5 sm:gap-6"
                 >
-                  <span className="font-display text-22 lg:text-28">
+                  <span className="min-w-0 font-display text-22 lg:text-28">
                     {state.name}
                   </span>
-                  <span className="u-label shrink-0 text-right text-ink-faint">
+                  <span className="u-label max-w-[55%] text-right text-ink-faint sm:max-w-none sm:shrink-0">
                     {state.requiresPAP
                       ? "ILP · PAP for foreign nationals"
                       : "ILP"}
