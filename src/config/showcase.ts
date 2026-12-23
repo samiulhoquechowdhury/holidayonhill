@@ -27,29 +27,24 @@ export const shot = (id: string) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&q=80`;
 
 /**
- * Hero footage. A forest waterfall — the closest stock analogue to Meghalaya
- * that reads at 21:9 without a recognisable non-Indian landmark in it.
+ * Hero footage: the client's own reel, played one clip after the other.
  *
- * Streamed from a remote CDN rather than committed: placeholder MP4 does not
- * belong in the repository, and the real encode will live in `public/media/`
- * instead.
+ * Encoded from the 4K masters to 1280px H.264, 24fps, no audio track,
+ * `+faststart` so playback begins before the file has finished downloading.
+ * That puts each clip at 2–3.3MB, inside the ≤4MB budget in MEDIA.md.
  *
- * **The `sd_640_360` rendition, not `hd_1280_720`.** The HD file is 13.5MB and
- * was on its own three times the whole page's byte budget — it took the home
- * page's Lighthouse performance score to 0.35 and its LCP to 5.3s. Pexels'
- * SD rendition of the same clip is 3.0MB, inside the ≤4MB encode budget in
- * MEDIA.md, and this plays muted and looping behind a headline at 21:9 where
- * nobody is reading detail out of it. The `sd_960_540` middle rendition is
- * 7.8MB and does not fit.
- *
- * When the real footage lands it has to meet the same 4MB ceiling. That is
- * not a stylistic preference; it is the difference between this page passing
- * its performance budget and failing it.
+ * `first` is the opening frame of the first clip, exported as a 22KB WebP.
+ * It is the only thing painted before the footage plays, and because it *is*
+ * that footage's first frame, the hand-over to video is invisible — there is
+ * no separate photograph that flashes and gets replaced.
  */
-export const heroFilm = {
-  src: "https://videos.pexels.com/video-files/2098989/2098989-sd_640_360_30fps.mp4",
-  poster: shot("1470071459604-3b5ec3a7fe05"),
-  alt: "Water falling through dense forest into a still green pool",
+export const heroReel = {
+  clips: [
+    { src: "/video/hero-1.mp4", place: "Northeast India" },
+    { src: "/video/hero-2.mp4", place: "Khasi Hills, Meghalaya" },
+  ],
+  first: "/video/hero-1-first.webp",
+  alt: "A still lake under forested hills, then a waterfall dropping into a gorge in Meghalaya",
 } as const;
 
 /**

@@ -1,68 +1,100 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { createContext, use, useEffect, useRef, useState } from "react";
 import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import { cn } from "@/lib/cn";
-import { heroFilm } from "@/config/showcase";
+import { heroReel } from "@/config/showcase";
 
 /**
- * The hero's framed film.
+ * The hero's framed film — the client's reel, clip after clip, on a loop.
  *
- * The loading contract, which is the reason this is a component and not four
- * lines of JSX:
+ * The loading contract:
  *
- *  - The poster is a real `next/image` and paints immediately. The `<video>`
- *    element does not exist in the DOM at all until after first paint, so no
- *    media fetch competes with the headline for bandwidth on the critical
- *    path. The headline — text on flat paper, above this frame — is the LCP
- *    element, and it stays that way.
- *  - The video fades in over the poster once it can actually play through, so
- *    there is never a black frame or a stall between the two.
- *  - `preload="none"`, muted, `playsInline`. Autoplay with sound is refused by
- *    every browser and deserves to be.
- *  - Under reduced motion the video is never mounted. The poster is the hero.
+ *  - Every clip's `<video>` is in the server HTML, so the first one starts
+ *    downloading as the page parses rather than after hydration. Only the
+ *    first is `preload="auto"`; the rest are asked for once it is playing, so
+ *    they never compete with it for bandwidth.
+ *  - The only picture painted before playback is the first clip's own opening
+ *    frame (`reel.first`, 22KB). The video then fades in *over its own first
+ *    frame*, so nothing visibly changes — there is no unrelated photograph that
+ *    flashes up on first load and is swapped out.
+ *  - Playback is started from an effect with `muted` set as a property. React
+ *    does not serialise `muted` into server HTML, and without it iOS refuses
+ *    to autoplay, so the `autoPlay` attribute alone is not reliable.
+ *  - When a clip ends the next one plays from the start and crossfades in over
+ *    the last frame of the one before. After the last clip it wraps around.
+ *  - Under reduced motion nothing plays. The still is the hero.
  *
  * On top of that, the whole frame scales down a few percent and lifts as the
  * page scrolls past it — a scrubbed transform, so it tracks the wheel exactly.
- * It is the one piece of scroll choreography in the first screen and it does
- * the psychological work of the fold: the frame receding is what tells you
- * there is a page underneath it.
  */
+type Reel = {
+  clips: readonly { src: string; place: string }[];
+  first: string;
+  alt: string;
+};
+
+const ClipContext = createContext<Reel["clips"][number] | null>(null);
+
+/**
+ * The place name of the clip on screen. Rendered by the (server) hero inside
+ * `HeroFilm`'s children, it follows the reel as it changes clip.
+ */
+export function HeroFilmPlace() {
+  return use(ClipContext)?.place ?? null;
+}
+
 export function HeroFilm({
-  film = heroFilm,
+  reel = heroReel,
   className,
   children,
 }: {
-  /**
-   * Which reel to run. Defaults to the home page's. The motorcycle index
-   * passes its own, and any page can — the loading contract below is the
-   * valuable part of this component and it should not be reimplemented per
-   * page just to change the source.
-   */
-  film?: { src: string; poster: string; alt: string };
+  reel?: Reel;
   className?: string;
-  /** Glass cards resting on the film. Inside the frame so they scale with it. */
+  /**
+   * Glass cards resting on the film. Inside the frame so they scale with it.
+   * `<HeroFilmPlace />` anywhere in here shows the playing clip's place.
+   */
   children?: React.ReactNode;
 }) {
-  const [mounted, setMounted] = useState(false);
-  const [playing, setPlaying] = useState(false);
+  const [active, setActive] = useState(0);
+  const [started, setStarted] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
+  const videos = useRef<(HTMLVideoElement | null)[]>([]);
 
+  // Start the first clip once, unless motion is reduced.
   useEffect(() => {
     if (prefersReducedMotion()) return;
-
-    // requestIdleCallback where it exists, a timeout where it does not. Either
-    // way the video is requested after the first screen has settled.
-    const idle =
-      window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 900));
-    const handle = idle(() => setMounted(true));
-    return () => {
-      if (window.cancelIdleCallback && typeof handle === "number") {
-        window.cancelIdleCallback(handle);
-      }
-    };
+    const first = videos.current[0];
+    if (!first) return;
+    first.muted = true;
+    first.play().catch(() => {
+      // Autoplay refused (power saving, data saver). The still stays up.
+    });
   }, []);
+
+  function onPlaying(i: number) {
+    if (i !== 0 || started) return;
+    setStarted(true);
+    // The first clip is running; now let the rest buffer behind it.
+    for (const v of videos.current.slice(1)) {
+      if (v && v.preload !== "auto") {
+        v.preload = "auto";
+        v.load();
+      }
+    }
+  }
+
+  function onEnded(i: number) {
+    const next = (i + 1) % reel.clips.length;
+    const v = videos.current[next];
+    if (!v) return;
+    v.muted = true;
+    v.currentTime = 0;
+    v.play().catch(() => {});
+    setActive(next);
+  }
 
   useGSAP(
     () => {
@@ -85,64 +117,54 @@ export function HeroFilm({
     { scope: frameRef },
   );
 
+  const single = reel.clips.length === 1;
+
   return (
     <div
       ref={frameRef}
       className={cn(
-        "relative isolate overflow-hidden rounded-[var(--radius-frame)] bg-[#E6E0D4]",
+        "relative isolate overflow-hidden rounded-[var(--radius-frame)] bg-[#2E3A2F]",
         "origin-top will-change-transform",
         className,
       )}
     >
+      {/* The first clip's own opening frame — not a separate photograph. */}
       <Image
-        src={film.poster}
-        alt={film.alt}
+        src={reel.first}
+        alt={reel.alt}
         fill
         priority
         sizes="100vw"
-        className={cn(
-          "object-cover transition-opacity duration-[1200ms] ease-brand",
-          playing && "opacity-0",
-        )}
+        className="object-cover"
       />
 
-      {mounted ? (
+      {reel.clips.map((clip, i) => (
         <video
+          key={clip.src}
+          ref={(el) => {
+            videos.current[i] = el;
+          }}
           className={cn(
             "absolute inset-0 size-full object-cover transition-opacity duration-[1200ms] ease-brand",
-            playing ? "opacity-100" : "opacity-0",
+            started && active === i ? "opacity-100" : "opacity-0",
           )}
-          src={film.src}
-          /*
-           * No `poster` here on purpose.
-           *
-           * The `next/image` above is the poster, sized and served at the
-           * width it is drawn at. Setting the attribute as well made the
-           * browser fetch the same photograph a second time at its full
-           * original resolution — 1.4MB on the home page — to paint it
-           * underneath a `<video>` that is `opacity-0` until it plays, so
-           * nobody ever saw it. It was the second-largest request on the
-           * page after the footage itself.
-           */
-          autoPlay
+          src={clip.src}
           muted
-          loop
           playsInline
-          preload="none"
-          // `canplaythrough` rather than `playing`: the latter fires on the
-          // first decoded frame, which on a slow line means crossfading into
-          // footage that then immediately stalls.
-          onCanPlayThrough={() => setPlaying(true)}
+          loop={single}
+          preload={i === 0 ? "auto" : "none"}
+          onPlaying={() => onPlaying(i)}
+          onEnded={() => onEnded(i)}
           aria-hidden="true"
           tabIndex={-1}
         />
-      ) : null}
+      ))}
 
       {/* Corners pulled down so the glass cards resting on the film always
           have a ground, whatever the footage is doing behind them. */}
       <div aria-hidden="true" className="u-vignette absolute inset-0" />
 
-      {children}
+      <ClipContext value={reel.clips[active] ?? null}>{children}</ClipContext>
     </div>
   );
 }

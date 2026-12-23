@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { HeroFilm } from "./HeroFilm";
+import { HeroFilm, HeroFilmPlace } from "./HeroFilm";
 import { Accent } from "@/components/primitives/Accent";
 import { headlineChips } from "@/config/showcase";
 import { LocalClock } from "./LocalClock";
@@ -78,7 +78,7 @@ export function LuxeHero({ fromPrice }: { fromPrice: number }) {
                 aria-hidden="true"
                 className="size-1.5 rounded-full bg-ember"
               />
-              Khasi Hills, Meghalaya
+              <HeroFilmPlace />
             </span>
 
             {/* The qualifier drops below `sm`. At 390px the two columns fight
