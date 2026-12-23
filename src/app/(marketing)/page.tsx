@@ -86,7 +86,12 @@ export default async function HomePage() {
       <Manifesto />
       <SignatureJourneys />
       {/* <JourneyModes /> */}
-      <StateIndex />
+      {/* Hidden on phones at the client's request: eight full-width rows
+          of states is a long scroll on a small screen, and the destinations
+          page and the menu already reach every state. */}
+      <div className="max-sm:hidden">
+        <StateIndex />
+      </div>
       <ExpeditionBand />
       <StayStack />
       <DiningTable />
