@@ -51,6 +51,14 @@ contentRouter.use(
     defaultOrder: [asc(t.tours.sortOrder), asc(t.tours.title)],
     createSchema: v.tourCreate,
     updateSchema: v.tourUpdate,
+    blockedBy: [
+      {
+        table: t.bookings,
+        column: t.bookings.tourId,
+        one: "booking",
+        many: "bookings",
+      },
+    ],
   }),
 );
 
@@ -71,6 +79,14 @@ contentRouter.use(
     ],
     createSchema: v.motoCreate,
     updateSchema: v.motoUpdate,
+    blockedBy: [
+      {
+        table: t.bookings,
+        column: t.bookings.motorcycleTourId,
+        one: "booking",
+        many: "bookings",
+      },
+    ],
   }),
 );
 
@@ -112,6 +128,14 @@ contentRouter.use(
     defaultOrder: [asc(t.homestays.sortOrder), asc(t.homestays.name)],
     createSchema: v.homestayCreate,
     updateSchema: v.homestayUpdate,
+    blockedBy: [
+      {
+        table: t.bookings,
+        column: t.bookings.homestayId,
+        one: "booking",
+        many: "bookings",
+      },
+    ],
   }),
 );
 
@@ -143,6 +167,14 @@ contentRouter.use(
     defaultOrder: [asc(t.events.startDate), asc(t.events.name)],
     createSchema: v.eventCreate,
     updateSchema: v.eventUpdate,
+    blockedBy: [
+      {
+        table: t.bookings,
+        column: t.bookings.eventId,
+        one: "booking",
+        many: "bookings",
+      },
+    ],
   }),
 );
 
@@ -197,6 +229,51 @@ contentRouter.use(
     defaultOrder: [asc(t.cafes.sortOrder), asc(t.cafes.name)],
     createSchema: v.cafeCreate,
     updateSchema: v.cafeUpdate,
+  }),
+);
+
+contentRouter.use(
+  "/dining",
+  resourceRouter({
+    name: "dining_experiences",
+    table: t.diningExperiences,
+    idColumn: t.diningExperiences.id,
+    slugColumn: t.diningExperiences.slug,
+    labelColumn: t.diningExperiences.name,
+    statusColumn: t.diningExperiences.status,
+    searchColumns: [
+      t.diningExperiences.name,
+      t.diningExperiences.slug,
+      t.diningExperiences.location,
+    ],
+    defaultOrder: [
+      asc(t.diningExperiences.sortOrder),
+      asc(t.diningExperiences.name),
+    ],
+    createSchema: v.diningCreate,
+    updateSchema: v.diningUpdate,
+  }),
+);
+
+contentRouter.use(
+  "/campsites",
+  resourceRouter({
+    name: "campsites",
+    table: t.campsites,
+    idColumn: t.campsites.id,
+    slugColumn: t.campsites.slug,
+    labelColumn: t.campsites.name,
+    statusColumn: t.campsites.status,
+    searchColumns: [
+      t.campsites.name,
+      t.campsites.slug,
+      t.campsites.locality,
+      t.campsites.strapline,
+    ],
+    filterColumns: { state: t.campsites.state },
+    defaultOrder: [asc(t.campsites.sortOrder), asc(t.campsites.name)],
+    createSchema: v.campsiteCreate,
+    updateSchema: v.campsiteUpdate,
   }),
 );
 
@@ -400,5 +477,39 @@ contentRouter.use(
     defaultOrder: [asc(t.vehicles.seats), asc(t.vehicles.surcharge)],
     createSchema: v.vehicleCreate,
     updateSchema: v.vehicleUpdate,
+  }),
+);
+
+contentRouter.use(
+  "/rental-bikes",
+  resourceRouter({
+    name: "rental_bikes",
+    table: t.rentalBikes,
+    idColumn: t.rentalBikes.id,
+    slugColumn: t.rentalBikes.slug,
+    labelColumn: t.rentalBikes.name,
+    statusColumn: t.rentalBikes.status,
+    searchColumns: [t.rentalBikes.name, t.rentalBikes.slug],
+    filterColumns: { category: t.rentalBikes.category },
+    /*
+     * Cheapest first within the manual order. The BeepDrive fleet page sorts
+     * by price, and a fleet list in the admin that disagrees with the one on
+     * the site is a list somebody has to translate in their head.
+     */
+    defaultOrder: [
+      asc(t.rentalBikes.sortOrder),
+      asc(t.rentalBikes.pricePerDay),
+      asc(t.rentalBikes.name),
+    ],
+    createSchema: v.rentalBikeCreate,
+    updateSchema: v.rentalBikeUpdate,
+    blockedBy: [
+      {
+        table: t.rentals,
+        column: t.rentals.bikeId,
+        one: "rental",
+        many: "rentals",
+      },
+    ],
   }),
 );

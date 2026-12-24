@@ -114,18 +114,93 @@ export async function makeTour(
  * content would start failing for a reason nowhere in its own file. Listing
  * the tables keeps the blast radius visible.
  */
+/**
+ * A published expedition, for tests that need a booking that is not a tour.
+ *
+ * Every not-null column without a default is filled, so a test asks for an
+ * expedition rather than for a column list — and a new required column is
+ * one edit here instead of one per test.
+ */
+export async function makeMotorcycleTour(overrides: { slug?: string } = {}) {
+  const slug =
+    overrides.slug ?? `test-moto-${Math.random().toString(36).slice(2, 9)}`;
+
+  const [tour] = await db
+    .insert(t.motorcycleTours)
+    .values({
+      slug,
+      title: `Test expedition ${slug}`,
+      strapline: "s",
+      states: ["arunachal-pradesh"],
+      region: "arunachal",
+      nights: 4,
+      days: 5,
+      distanceKm: 900,
+      maxAltitude: 4000,
+      fromPrice: 95_000,
+      pillionPrice: 60_000,
+      intro: "i",
+      difficulty: "moderate",
+      groupSizeMax: 8,
+      startsAt: "Guwahati",
+      endsAt: "Guwahati",
+      ridingExperience: "Comfortable on loose surfaces.",
+      heroAlt: "A road in the hills",
+      status: "published",
+    })
+    .returning();
+
+  return tour!;
+}
+
 export async function resetTables() {
   await db.execute(sql`
     truncate table
       ${t.payments}, ${t.bookings}, ${t.permits},
       ${t.enquiries}, ${t.tripRequests},
       ${t.departures}, ${t.homestayRooms}, ${t.eventTicketTiers},
+      ${t.rentals}, ${t.rentalBikes},
       ${t.auditLog}, ${t.sessions}, ${t.accounts},
       ${t.tours}, ${t.motorcycleTours}, ${t.homestays}, ${t.events},
       ${t.activities}, ${t.cafes}, ${t.journalPosts}, ${t.faqs},
-      ${t.policies}, ${t.users}
+      ${t.policies}, ${t.diningExperiences}, ${t.campsites},
+      ${t.destinations}, ${t.users}
     restart identity cascade
   `);
+}
+
+/** A published rental bike, for the BeepDrive tests. */
+export async function makeRentalBike(
+  overrides: {
+    slug?: string;
+    unitsTotal?: number;
+    pricePerDay?: number;
+    pricePerWeek?: number | null;
+    pricePerMonth?: number | null;
+    deposit?: number;
+  } = {},
+) {
+  const slug =
+    overrides.slug ?? `bike-${Math.random().toString(36).slice(2, 9)}`;
+  const [bike] = await db
+    .insert(t.rentalBikes)
+    .values({
+      slug,
+      name: "Royal Enfield Classic 350",
+      strapline: "The one everybody pictures.",
+      category: "cruiser",
+      engineCc: 349,
+      heroAlt: "A Classic 350 parked on a hill road",
+      pricePerDay: overrides.pricePerDay ?? 1400,
+      pricePerWeek: overrides.pricePerWeek ?? null,
+      pricePerMonth: overrides.pricePerMonth ?? null,
+      deposit: overrides.deposit ?? 3000,
+      unitsTotal: overrides.unitsTotal ?? 1,
+      status: "published",
+    })
+    .returning();
+
+  return bike!;
 }
 
 export { db, pool, t };

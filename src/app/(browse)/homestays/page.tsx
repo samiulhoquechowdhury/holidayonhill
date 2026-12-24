@@ -6,12 +6,14 @@ import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { LuxeButtonLink } from "@/components/primitives/LuxeButton";
 import { HomestayBrowser } from "@/components/homestays/HomestayBrowser";
 import { CafeStrip } from "@/components/homestays/CafeStrip";
-import { getGuwahatiHomestays } from "@/content/homestays";
-import { getCafes } from "@/content/cafes";
-import { getDestinationName, getDestinations } from "@/content/destinations";
+import { getCafes, getDestinations } from "@/lib/content-db";
+import { getGuwahatiHomestays } from "@/lib/content-db";
+
+import { getDestinationName } from "@/content/destinations";
 import { stateColours } from "@/config/palette";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/homestays" },
   title: "Homestays in Guwahati",
   description:
     "Four family-run houses in and around Guwahati — an old town house in Uzan Bazar, a hill home above the Brahmaputra, a north-bank house reached by ferry, and a weaving household at Sualkuchi. The family sets the rate; we take a booking commission and nothing else.",
@@ -46,9 +48,9 @@ export const metadata: Metadata = {
  * @see src/content/homestays.ts — the four Guwahati entries are PLACEHOLDER
  * data and must not launch. The block above them says what to replace.
  */
-export default function HomestaysPage() {
-  const houses = getGuwahatiHomestays();
-  const cafes = getCafes();
+export default async function HomestaysPage() {
+  const houses = await getGuwahatiHomestays();
+  const cafes = await getCafes();
 
   /*
    * Every state we do not yet let you book a house in, west to east.
@@ -59,7 +61,7 @@ export default function HomestaysPage() {
    * specific enough.
    */
   const guwahatiStates = new Set(houses.map((stay) => stay.state));
-  const laterStates = getDestinations()
+  const laterStates = (await getDestinations())
     .filter((destination) => !guwahatiStates.has(destination.slug))
     .map((destination) => ({
       slug: destination.slug,

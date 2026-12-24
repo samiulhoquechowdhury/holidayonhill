@@ -9,21 +9,24 @@ import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { Chip } from "@/components/primitives/Chip";
 import { ButtonLink } from "@/components/primitives/Button";
 import { LuxeButtonLink } from "@/components/primitives/LuxeButton";
-import {
-  TourCard,
-  MotoCard,
-  StayCard,
-  EventCard,
-} from "@/components/cards/ResultCard";
-import { getDestinationBySlug, getDestinations } from "@/content/destinations";
-import { getToursByState, toTourSummary } from "@/content/tours";
-import { getMotorcycleTours } from "@/content/motorcycle-tours";
-import { getHomestaysByState } from "@/content/homestays";
-import { getEventsByState } from "@/content/events";
-import type { StateSlug } from "@/content/types";
+import { MotoCard, EventCard } from "@/components/cards/ResultCard";
+import { HouseCard } from "@/components/homestays/HouseCard";
 
-export function generateStaticParams() {
-  return getDestinations().map((destination) => ({ slug: destination.slug }));
+import {
+  getDestinationBySlug,
+  getDestinations,
+  getEventsByState,
+  getMotorcycleTours,
+} from "@/lib/content-db";
+import { getHomestaysByState } from "@/lib/content-db";
+
+import type { StateSlug } from "@/content/types";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
+
+export async function generateStaticParams() {
+  return (await getDestinations()).map((destination) => ({
+    slug: destination.slug,
+  }));
 }
 
 export async function generateMetadata({
@@ -32,9 +35,10 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const destination = getDestinationBySlug(slug);
+  const destination = await getDestinationBySlug(slug);
   if (!destination) return {};
   return {
+    alternates: { canonical: `/destinations/${slug}` },
     title: destination.name,
     description: destination.intro.slice(0, 155),
   };
@@ -46,19 +50,24 @@ export default async function DestinationDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const destination = getDestinationBySlug(slug);
+  const destination = await getDestinationBySlug(slug);
   if (!destination) notFound();
 
   const state = destination.slug as StateSlug;
-  const tours = getToursByState(state).slice(0, 6);
-  const motos = getMotorcycleTours()
+  const motos = (await getMotorcycleTours())
     .filter((t) => t.states.includes(state))
-    .slice(0, 3);
-  const stays = getHomestaysByState(state);
-  const events = getEventsByState(state);
+    .slice(0, 4);
+  const stays = (await getHomestaysByState(state)).slice(0, 4);
+  const events = (await getEventsByState(state)).slice(0, 4);
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Destinations", path: "/destinations" },
+          { name: destination.name, path: `/destinations/${slug}` },
+        ])}
+      />
       <PageHero
         eyebrow={`Gateway ${destination.gateway}`}
         title={destination.name}
@@ -81,13 +90,6 @@ export default async function DestinationDetailPage({
           >
             Plan a trip to {destination.name}
           </LuxeButtonLink>
-          {tours.length > 0 ? (
-            <LuxeButtonLink href="#trips" variant="ghost" size="lg">
-              {tours.length === 1
-                ? "See the trip we run here"
-                : `See the ${tours.length} we already run`}
-            </LuxeButtonLink>
-          ) : null}
         </div>
       </PageHero>
 
@@ -174,43 +176,6 @@ export default async function DestinationDetailPage({
         </div>
       </SectionShell>
 
-      {tours.length > 0 ? (
-        <>
-          <SectionShell
-            tint="sand"
-            id="trips"
-            // Clears the fixed header, so the in-page jump from the hero
-            // lands on the heading rather than under the bar.
-            className="scroll-mt-[var(--header-h)]"
-          >
-            <SectionHeader
-              eyebrow="Guided tours"
-              title={`Trips through ${destination.name}`}
-              // Was `/tours` labelled "All trips", which stopped being true
-              // when that page became the planner. It carries the state now,
-              // so the link answers the first question on the way through.
-              link={{
-                href: `/destinations?state=${destination.slug}#plan`,
-                label: "Plan your own",
-              }}
-              align="split"
-            />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-              {tours.map((tour, index) => (
-                <li key={tour.slug}>
-                  <Reveal delay={Math.min(index, 3) * 0.05}>
-                    <TourCard
-                      tour={toTourSummary(tour)}
-                      sizes="(max-width: 640px) 100vw, 400px"
-                    />
-                  </Reveal>
-                </li>
-              ))}
-            </ul>
-          </SectionShell>
-        </>
-      ) : null}
-
       {motos.length > 0 ? (
         <>
           <SectionShell tint="night">
@@ -221,7 +186,7 @@ export default async function DestinationDetailPage({
               link={{ href: "/motorcycle-tours", label: "All expeditions" }}
               align="split"
             />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {motos.map((tour, index) => (
                 <li key={tour.slug}>
                   <Reveal delay={index * 0.06}>
@@ -247,14 +212,11 @@ export default async function DestinationDetailPage({
               link={{ href: "/homestays", label: "All homestays" }}
               align="split"
             />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {stays.map((stay, index) => (
                 <li key={stay.slug}>
                   <Reveal delay={index * 0.06}>
-                    <StayCard
-                      stay={stay}
-                      sizes="(max-width: 640px) 100vw, 400px"
-                    />
+                    <HouseCard stay={stay} />
                   </Reveal>
                 </li>
               ))}
@@ -272,7 +234,7 @@ export default async function DestinationDetailPage({
               link={{ href: "/events", label: "All events" }}
               align="split"
             />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {events.map((event, index) => (
                 <li key={event.slug}>
                   <Reveal delay={index * 0.06}>

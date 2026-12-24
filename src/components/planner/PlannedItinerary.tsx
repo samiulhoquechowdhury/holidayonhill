@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { useLayoutEffect, useRef, useState } from "react";
-import { STANDARD_EXCLUDES, STANDARD_INCLUDES } from "@/content/inclusions";
 import type { StayOption } from "@/content/day-options";
 import { StayDetailsDialog } from "./StayDetailsDialog";
 import { cn } from "@/lib/cn";
@@ -75,10 +74,19 @@ export function PlannedItinerary({
   colour,
   ink,
   heads,
+  stayAmenities,
+  terms,
   className,
 }: {
   days: PlannedDay[];
   dayOptions: DayOptions[];
+  /** Room-class copy from the plan — see `TripPlan.stayAmenities`. */
+  stayAmenities: Record<
+    string,
+    { label: string; items: string[]; note: string }
+  >;
+  /** The standard terms from the plan — see `TripPlan.terms`. */
+  terms: { includes: string[]; excludes: string[] };
   selections: Selections;
   onChange: (day: number, next: DaySelection) => void;
   /** The state's colour, so a chosen option is the same colour as the state. */
@@ -388,6 +396,7 @@ export function PlannedItinerary({
                                   : `+${formatINR(option.supplement)} / night`
                               }
                               details={option}
+                              amenities={stayAmenities[option.kind]}
                               colour={colour}
                               ink={ink}
                             />
@@ -497,8 +506,8 @@ export function PlannedItinerary({
        * actually buying".
        */}
       <div className="mt-10 grid gap-4 border-t border-[var(--ink-hairline)] pt-8 sm:grid-cols-2">
-        <TermsCard title="What the price includes" items={STANDARD_INCLUDES} />
-        <TermsCard title="What it does not" items={STANDARD_EXCLUDES} muted />
+        <TermsCard title="What the price includes" items={terms.includes} />
+        <TermsCard title="What it does not" items={terms.excludes} muted />
       </div>
       <p className="mt-4 text-14 text-ink-faint">
         Anything you add above is on top of this. We confirm the whole list in
@@ -662,6 +671,7 @@ function PickCard({
   badge,
   price,
   details,
+  amenities,
   colour,
   ink,
 }: {
@@ -684,6 +694,8 @@ function PickCard({
    * on the card.
    */
   details?: StayOption;
+  /** The room-class copy for `details`, where there is a room. */
+  amenities?: { label: string; items: string[]; note: string };
   colour: string;
   ink: string;
 }) {
@@ -765,7 +777,18 @@ function PickCard({
        * toggles the input it belongs to, so "view details" would have
        * silently changed the night's room on the way out.
        */}
-      {details ? <StayDetailsDialog stay={details} /> : null}
+      {details ? (
+        <StayDetailsDialog
+          stay={details}
+          amenities={
+            amenities ?? {
+              label: "What this room comes with",
+              items: [],
+              note: "",
+            }
+          }
+        />
+      ) : null}
     </div>
   );
 }

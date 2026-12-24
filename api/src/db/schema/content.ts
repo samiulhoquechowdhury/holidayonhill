@@ -402,12 +402,28 @@ export const homestays = pgTable(
       .notNull()
       .default(sql`'{}'::suitability[]`),
 
+    /**
+     * Whether we can actually put somebody in this house today.
+     *
+     * Four of the sixteen are real businesses the office can book right now;
+     * the rest are written up but not yet open, and the site shows them under
+     * "coming soon". That distinction lived in a hard-coded array of slugs in
+     * `src/content/homestays.ts` — so bringing a house online meant a code
+     * change and a deploy, which is precisely the kind of thing the admin
+     * exists to avoid.
+     *
+     * Defaults to false: a house somebody has just written up is not
+     * bookable until a person says it is.
+     */
+    bookable: boolean("bookable").notNull().default(false),
+
     featured: boolean("featured").notNull().default(false),
     status: publishState("status").notNull().default("draft"),
     sortOrder: integer("sort_order").notNull().default(0),
     ...stamps(),
   },
   (t) => [
+    index("homestays_bookable_idx").on(t.bookable),
     index("homestays_status_idx").on(t.status, t.sortOrder),
     index("homestays_state_idx").on(t.state),
     index("homestays_from_price_idx").on(t.fromPrice),
@@ -610,12 +626,139 @@ export const cafes = pgTable(
      * time sends somebody across Guwahati to a closed door.
      */
     heroAlt: text("hero_alt").notNull(),
+    /*
+     * A café is photographs first, so it carries a gallery rather than one
+     * hero. `image` stays as the card image and is the first of `images`;
+     * keeping both means a card does not have to reach into an array, and a
+     * café with no gallery yet still shows something.
+     */
     image: text("image"),
+    images: text("images").array().notNull().default([]),
     status: publishState("status").notNull().default("published"),
     sortOrder: integer("sort_order").notNull().default(0),
     ...stamps(),
   },
   (t) => [index("cafes_status_idx").on(t.status, t.sortOrder)],
+);
+
+/* ======================================================================= */
+/* Dining                                                                  */
+/* ======================================================================= */
+
+/**
+ * The evenings we arrange, as shown on the home page.
+ *
+ * Not the same thing as `cafes`. A café is a real business with an address
+ * that we point people at; this is a dinner we lay on ourselves on a night
+ * somebody is already somewhere, so it has a kind ("the long table") and a
+ * region rather than a street.
+ *
+ * `fromPrice` is nullable and means "not priced yet", which renders as no
+ * price at all. The four that shipped in `config/dining.ts` were invented —
+ * that file said so itself — and a number on a page is a promise, so the
+ * import leaves them unset for the office to fill in.
+ *
+ * `location` rather than `where`, which is a reserved word.
+ */
+export const diningExperiences = pgTable(
+  "dining_experiences",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull().unique(),
+    /** What kind of evening it is, in two or three words. */
+    kind: text("kind").notNull(),
+    name: text("name").notNull(),
+    /** One line. The card carries nothing else. */
+    blurb: text("blurb").notNull(),
+    /** "Jorhat, Assam", or "Across the eight states". */
+    location: text("location").notNull(),
+    /** Per person, whole rupees. Null until the office sets a real one. */
+    fromPrice: integer("from_price"),
+    image: text("image"),
+    heroAlt: text("hero_alt").notNull().default(""),
+    status: publishState("status").notNull().default("published"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    ...stamps(),
+  },
+  (t) => [index("dining_status_idx").on(t.status, t.sortOrder)],
+);
+
+/* ======================================================================= */
+/* Campsites                                                               */
+/* ======================================================================= */
+
+/**
+ * Ground with permission to pitch on it.
+ *
+ * Not a homestay with a flag. A campsite has no rooms, no host living in it
+ * and no bed to count; `bedrooms`, `maxGuests` and the house rules all say
+ * nothing about a field on a ridge. What it has instead is ground, altitude,
+ * how far you carry your kit from the vehicle, and — the part that matters
+ * most — what is *not* there.
+ *
+ * `bring` is that last part, as a list. Most of these have no water on site
+ * and no toilet, and somebody finding that out when they arrive at dusk is
+ * the failure this column exists to prevent. `facilities` being empty is a
+ * legitimate and common state, and the page renders it in words rather than
+ * as a blank.
+ *
+ * `fromPrice` is nullable for the same reason it is on `homestays`: absent
+ * means "ask us", and it must never be defaulted to a number to keep a form
+ * happy.
+ *
+ * Rows default to `draft`, unlike every other content table here. A campsite
+ * is a factual claim about a real place — that you may pitch there, that the
+ * road reaches that far — and those should be looked at by somebody who
+ * knows before they are public.
+ */
+export const campsites = pgTable(
+  "campsites",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    strapline: text("strapline").notNull(),
+
+    state: stateSlug("state").notNull(),
+    locality: text("locality").notNull(),
+    /** Where you leave the vehicle. Often not the same place at all. */
+    nearestTown: text("nearest_town").notNull().default(""),
+
+    /** Riverbank, ridge, forest clearing, meadow, lakeside. */
+    ground: text("ground").notNull(),
+    altitude: integer("altitude"),
+    /** "Forty minutes on foot from the road head, uphill." */
+    access: text("access").notNull().default(""),
+
+    intro: text("intro").notNull().default(""),
+    facilities: text("facilities").array().notNull().default([]),
+    /** What is not there. Said outright rather than left to be discovered. */
+    bring: text("bring").array().notNull().default([]),
+    bestMonths: text("best_months").array().notNull().default([]),
+
+    /** How many tents the ground actually takes. */
+    maxTents: integer("max_tents"),
+    fromPrice: integer("from_price"),
+    /*
+     * No `requiresIlp`. Whether a permit is needed is a fact about the
+     * state and `destinations.requiresIlp` already holds it. A copy here
+     * is a second source of truth that drifts the first time one is edited
+     * and the other is not — which it did, in this file's first draft, for
+     * two of the six seeded sites.
+     */
+
+    image: text("image"),
+    images: text("images").array().notNull().default([]),
+    heroAlt: text("hero_alt").notNull().default(""),
+
+    status: publishState("status").notNull().default("draft"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    ...stamps(),
+  },
+  (t) => [
+    index("campsites_status_idx").on(t.status, t.sortOrder),
+    index("campsites_state_idx").on(t.state),
+  ],
 );
 
 /* ======================================================================= */

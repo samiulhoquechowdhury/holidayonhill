@@ -11,6 +11,9 @@ import { contentRouter } from "./routes/content";
 import { bookingsRouter } from "./routes/bookings";
 import { usersRouter } from "./routes/users";
 import { officeRouter } from "./routes/office";
+import { rentalsRouter } from "./routes/rentals";
+import { mediaRouter } from "./routes/media";
+import { mediaRoot } from "./lib/media-store";
 import { accountRouter } from "./routes/account";
 import { intakeRouter } from "./routes/intake";
 
@@ -131,7 +134,13 @@ export function createApp() {
    */
   app.use("/api/v1", intakeRouter);
 
+  app.use("/api/v1/media", mediaRouter);
   app.use("/api/v1/bookings", bookingsRouter);
+  /*
+   * BeepDrive. Its availability check and its booking POST are open, like the
+   * intake router's; everything else on it is staff-only, guarded per route.
+   */
+  app.use("/api/v1/rentals", rentalsRouter);
   app.use("/api/v1/users", usersRouter);
   app.use("/api/v1/account", accountRouter);
   /*
@@ -141,6 +150,43 @@ export function createApp() {
    * one of those names would shadow it, which is why they are listed here.
    */
   app.use("/api/v1", officeRouter);
+
+  /* --- Uploaded files --------------------------------------------------- */
+
+  /*
+   * The images themselves, served from the volume rather than from the Next
+   * build. They are public on purpose: they are photographs on a public
+   * website, and the site reaches them through a rewrite that keeps the
+   * `/media/...` paths in the database origin-relative.
+   *
+   * Deliberately outside `/api/v1`: these are files, not an API, and the
+   * paths are stored in content rows that would otherwise have to change if
+   * the API were ever versioned again.
+   *
+   * `immutable` is safe because a stored name is a fresh uuid that is never
+   * rewritten — an edited photograph is a new upload with a new name.
+   */
+  app.use(
+    "/media",
+    express.static(mediaRoot(), {
+      index: false,
+      dotfiles: "ignore",
+      /*
+       * Fall through rather than throw. `fallthrough: false` hands a missing
+       * file to the error handler, which does not recognise serve-static's
+       * error and reports it as a 500 — so a mistyped path looked like a
+       * broken server. Falling through reaches `notFoundHandler` and the
+       * ordinary 404 instead.
+       */
+      fallthrough: true,
+      maxAge: "1y",
+      immutable: true,
+      setHeaders: (res) => {
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+      },
+    }),
+  );
 
   /* --- Tail ------------------------------------------------------------ */
 

@@ -67,7 +67,7 @@ const SECTIONS: NavSection[] = [
     items: [
       { href: "/admin/bookings", label: "Bookings", icon: "receipt" },
       { href: "/admin/trips", label: "Itineraries", icon: "route" },
-      { href: "/admin/enquiries", label: "Enquiries", icon: "inbox" },
+      { href: "/admin/enquiries", label: "Client enquiries", icon: "inbox" },
     ],
   },
   {
@@ -94,6 +94,28 @@ const SECTIONS: NavSection[] = [
     ],
   },
   {
+    /*
+     * The second brand. Its own section rather than rows inside Today and
+     * Catalogue, because somebody working BeepDrive is working BeepDrive —
+     * the hires and the fleet behind them are one job, and scattering them
+     * between the trip screens means two searches to answer one question.
+     *
+     * The rentals screen is staff-visible (they hand the keys over); the
+     * fleet behind it is `adminOnly` like the rest of the catalogue, so the
+     * section itself is not marked and each row carries its own rule.
+     */
+    heading: "BeepDrive",
+    items: [
+      { href: "/admin/rentals", label: "Rentals", icon: "receipt" },
+      {
+        href: "/admin/content/rental-bikes",
+        label: "Fleet",
+        icon: "bike",
+        adminOnly: true,
+      },
+    ],
+  },
+  {
     heading: "Planner",
     adminOnly: true,
     items: [
@@ -109,7 +131,15 @@ const SECTIONS: NavSection[] = [
   {
     heading: "People",
     adminOnly: true,
-    items: [{ href: "/admin/users", label: "Accounts", icon: "users" }],
+    items: [
+      { href: "/admin/users", label: "Accounts", icon: "users" },
+      /*
+       * Hidden from staff because the log is a record *of* them. The hiding
+       * is tidiness; the API refuses the endpoint to a staff account, which
+       * is the actual control — a nav item nobody can see protects nothing.
+       */
+      { href: "/admin/audit", label: "Activity log", icon: "eye" },
+    ],
   },
 ];
 

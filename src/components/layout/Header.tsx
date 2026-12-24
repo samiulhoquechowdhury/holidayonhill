@@ -12,6 +12,7 @@ import {
 } from "framer-motion";
 import { Logo } from "./Logo";
 import { MenuDrawer } from "./MenuDrawer";
+import { shortName, useSessionUser } from "@/components/account/useSessionUser";
 import { primaryNav } from "@/config/nav";
 import { cn } from "@/lib/cn";
 import { EASE } from "@/lib/motion";
@@ -51,7 +52,16 @@ const TIGHT_BAR = {
  * when you scroll down past the first screen, returning the moment you scroll
  * back up. Both stand down under reduced motion.
  */
-export function Header() {
+export function Header({
+  contact,
+}: {
+  /*
+   * Only passed through, to `MenuDrawer`. The contact details are editable
+   * rows now, and everything from the header down is a client component, so
+   * the root layout reads them and they travel as props.
+   */
+  contact: { email: string; phone: string; whatsapp: string; address: string };
+}) {
   const pathname = usePathname();
   const reduced = useReducedMotion();
   const [open, setOpen] = useState(false);
@@ -209,7 +219,12 @@ export function Header() {
        * fixed` descendants — nested, the drawer would be trapped inside the
        * 80px header box instead of spanning the viewport.
        */}
-      <MenuDrawer open={open} onClose={close} returnFocusTo={toggleRef} />
+      <MenuDrawer
+        open={open}
+        onClose={close}
+        returnFocusTo={toggleRef}
+        contact={contact}
+      />
     </>
   );
 }
@@ -258,7 +273,9 @@ function PrimaryNav({
                 onPointerEnter={() => setHovered(link.href)}
                 onFocus={() => setHovered(link.href)}
                 className={cn(
-                  "group relative inline-flex h-10 items-center overflow-hidden px-3.5 text-14 whitespace-nowrap",
+                  // Tighter between 1280 and 1440: eight labels at 14px a side ran
+                  // the account control off the right edge of a 1280 laptop.
+                  "group relative inline-flex h-10 items-center overflow-hidden px-2 text-14 whitespace-nowrap min-[90rem]:px-3.5",
                   "transition-colors duration-[var(--dur-micro)] ease-brand",
                   active ? "text-ink" : "text-ink-soft hover:text-ink",
                 )}
@@ -280,7 +297,7 @@ function PrimaryNav({
                       : { type: "spring", stiffness: 520, damping: 40 }
                   }
                   className={cn(
-                    "pointer-events-none absolute inset-x-3.5 bottom-1 block h-px",
+                    "pointer-events-none absolute inset-x-2 bottom-1 block h-px min-[90rem]:inset-x-3.5",
                     active ? "bg-ink" : "bg-[var(--ink-hairline-strong)]",
                   )}
                 />
@@ -331,46 +348,59 @@ function RollingLabel({ children }: { children: React.ReactNode }) {
  * one of them look like the primary. The label rolls on hover exactly as the
  * nav labels do.
  *
- * It reads "Account" rather than "Log in". There is no sign-in yet, and a bar
- * that says "Log in" on every page of the site is a promise of a form that
- * does not exist; "Account" is true of the dashboard behind it either way,
- * and does not have to be re-labelled the day auth ships. The glyph is a
- * plain bust — drawn rather than imported, at the same 1px weight as the
- * toggle's rules, so the two sit at the same optical density.
+ * It says what clicking it does for the person looking at it: "Sign in" to
+ * somebody who is not, and their own first name, beside their initial, to
+ * somebody who is — so being signed in is visible on every page, and the
+ * dashboard is one click away. While the session is still being read it
+ * shows the neutral "Account", so it never flashes the wrong one.
  *
  * The label drops below `sm`, leaving the glyph alone. At 390px the bar is
  * carrying a mark, this and the menu toggle, and two words of chrome is what
  * pushes the toggle off the edge.
  */
 function AccountButton() {
+  const user = useSessionUser();
+  const signedIn = Boolean(user);
+  const label = user ? shortName(user) : user === null ? "Sign in" : "Account";
   return (
     <Link
-      href="/account"
+      href={user === null ? "/sign-in" : "/account"}
+      aria-label={user ? `Your account (${label})` : undefined}
       className={cn(
         "group inline-flex h-[var(--plate-h)] shrink-0 items-center gap-2.5 rounded-[var(--radius-control)] px-3.5 text-ink sm:gap-3 sm:px-5",
         "border border-[var(--ink-hairline)] transition-[height,border-color,background-color] duration-[var(--dur-micro)] ease-brand",
         "hover:border-[var(--ink-hairline-strong)] hover:bg-[rgb(46_42_36/0.035)]",
+        signedIn && "sm:pl-2.5",
       )}
     >
-      <span
-        aria-hidden="true"
-        className="grid size-5 shrink-0 place-items-center"
-      >
-        <svg
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1"
-          strokeLinecap="round"
-          className="size-5"
-          focusable="false"
+      {user ? (
+        <span
+          aria-hidden="true"
+          className="grid size-7 shrink-0 place-items-center rounded-full bg-ink text-12 font-medium text-night-text uppercase"
         >
-          <circle cx="10" cy="6.75" r="3.25" />
-          <path d="M3.75 16.5c0-3.2 2.8-5 6.25-5s6.25 1.8 6.25 5" />
-        </svg>
-      </span>
+          {label.charAt(0)}
+        </span>
+      ) : (
+        <span
+          aria-hidden="true"
+          className="grid size-5 shrink-0 place-items-center"
+        >
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1"
+            strokeLinecap="round"
+            className="size-5"
+            focusable="false"
+          >
+            <circle cx="10" cy="6.75" r="3.25" />
+            <path d="M3.75 16.5c0-3.2 2.8-5 6.25-5s6.25 1.8 6.25 5" />
+          </svg>
+        </span>
+      )}
       <span className="u-label hidden overflow-hidden sm:block">
-        <RollingLabel>Account</RollingLabel>
+        <RollingLabel>{label}</RollingLabel>
       </span>
     </Link>
   );

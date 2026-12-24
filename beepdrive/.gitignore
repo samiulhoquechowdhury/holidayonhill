@@ -1,0 +1,11 @@
+# The root .gitignore anchors most of its rules with a leading slash, so they
+# only match at the repository root and none of them reach this directory.
+# This file repeats the ones that matter here. (`.env*` and `next-env.d.ts`
+# are unanchored up there and already cover this folder.)
+
+/node_modules
+/.next/
+# Verification builds — see the distDir note in next.config.ts.
+/.next-*/
+/out/
+*.tsbuildinfo

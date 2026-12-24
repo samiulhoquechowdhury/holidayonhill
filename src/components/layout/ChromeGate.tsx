@@ -2,9 +2,22 @@
 
 import { usePathname } from "next/navigation";
 
-/** Routes that get none of the public site's chrome. */
+/**
+ * Routes that get none of the public site's chrome.
+ *
+ * `/admin` because it is a tool, not a page. `/sign-in` and `/register`
+ * because they are a single task: the header's four destinations are four
+ * ways to abandon it, and the footer puts a sitemap under the password box.
+ * Those two render their own shell — see `app/(auth)/layout.tsx`.
+ */
 export function isInternalRoute(pathname: string | null): boolean {
-  return Boolean(pathname && pathname.startsWith("/admin"));
+  if (!pathname) return false;
+  return (
+    pathname.startsWith("/admin") ||
+    pathname === "/sign-in" ||
+    pathname === "/register" ||
+    pathname === "/booking/confirmed"
+  );
 }
 
 /**

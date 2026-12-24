@@ -11,4 +11,5 @@ export * from "./auth";
 export * from "./content";
 export * from "./commerce";
 export * from "./planner";
+export * from "./rentals";
 export * from "./system";

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/currency";
 import { Price } from "@/components/currency/Price";
@@ -11,6 +10,7 @@ import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { NightSelector } from "./AvailabilityCalendar";
 import { PaxStepper } from "./BookingWidget";
 import { StickyBookingBar } from "./StickyBookingBar";
+import { BookingRequestDialog } from "./BookingRequestDialog";
 import type { BookableHomestay } from "@/lib/homestay";
 
 /**
@@ -28,7 +28,6 @@ export function StayBookingWidget({
   today: string;
   className?: string;
 }) {
-  const router = useRouter();
   const [roomName, setRoomName] = useState(stay.rooms[0]?.name ?? "");
   const [checkIn, setCheckIn] = useState(addDays(today, 30));
   const [nights, setNights] = useState(2);
@@ -50,17 +49,13 @@ export function StayBookingWidget({
     };
   }, [room, nights, guests]);
 
-  function goToCheckout() {
-    const params = new URLSearchParams({
-      kind: "stay",
-      slug: stay.slug,
-      date: checkIn,
-      nights: String(nights),
-      pax: String(guests),
-      room: room.name,
-    });
-    router.push(`/checkout?${params.toString()}`);
-  }
+  /*
+   * Opens the request dialog. This pushed to `/checkout`, which does not
+   * exist in this application and returned 404 — the Book button on every
+   * homestay page led to an error page. A house is confirmed by the family
+   * anyway, so the request goes to the office.
+   */
+  const [requesting, setRequesting] = useState(false);
 
   return (
     <>
@@ -201,9 +196,9 @@ export function StayBookingWidget({
           size="lg"
           block
           className="mt-6"
-          onClick={goToCheckout}
+          onClick={() => setRequesting(true)}
         >
-          Continue to booking
+          Request to book
         </Button>
 
         <p className="mt-4 text-14 text-ink-soft">
@@ -216,9 +211,36 @@ export function StayBookingWidget({
         label={`${formatMedium(checkIn)} · ${nights} ${nights === 1 ? "night" : "nights"}`}
         amount={quote.total}
         amountLabel="Total for your stay"
-        ctaLabel="Book"
-        onCta={goToCheckout}
+        ctaLabel="Request"
+        onCta={() => setRequesting(true)}
         watchId="stay-booking-heading"
+      />
+
+      <BookingRequestDialog
+        open={requesting}
+        onClose={() => setRequesting(false)}
+        summary={[
+          { label: "Check in", value: formatMedium(checkIn) },
+          {
+            label: "Nights",
+            value: `${nights} ${nights === 1 ? "night" : "nights"}`,
+          },
+          { label: "Room", value: room.name },
+          {
+            label: "Guests",
+            value: `${guests} ${guests === 1 ? "guest" : "guests"}`,
+          },
+        ]}
+        request={{
+          kind: "stay",
+          title: stay.name,
+          slug: stay.slug,
+          date: checkIn,
+          nights,
+          pax: guests,
+          option: room.name,
+          total: quote.total,
+        }}
       />
     </>
   );

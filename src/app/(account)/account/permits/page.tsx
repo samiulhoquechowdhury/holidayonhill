@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHero } from "@/components/layout/PageHero";
-import { SectionShell } from "@/components/layout/SectionShell";
-import { AccountNav } from "@/components/account/AccountNav";
+import { AccountHead } from "@/components/account/AccountHead";
 import { Chip } from "@/components/primitives/Chip";
 import { ButtonLink } from "@/components/primitives/Button";
 import { formatLong, formatRange } from "@/lib/date";
@@ -62,18 +60,14 @@ export default async function PermitsPage() {
   if (!result.ok) {
     return (
       <>
-        <PageHero
-          eyebrow="Your account"
+        <AccountHead
           title="My permits"
           intro="Inner Line Permits and Protected Area Permits we are handling for you."
-          tint="shell"
-          region="manipur"
         />
-        <SectionShell tint="paper">
-          <AccountNav current="permits" />
+        <div className="mt-10">
           <p
             role="alert"
-            className="mt-12 rounded-[var(--radius-card)] border border-clay bg-sand p-6 text-16"
+            className="rounded-[var(--radius-card)] border border-clay bg-sand p-6 text-16"
           >
             {result.error.message} Your permits are unaffected —{" "}
             <Link href="/contact" className="u-link">
@@ -81,7 +75,7 @@ export default async function PermitsPage() {
             </Link>{" "}
             for their status in the meantime.
           </p>
-        </SectionShell>
+        </div>
       </>
     );
   }
@@ -106,18 +100,13 @@ export default async function PermitsPage() {
 
   return (
     <>
-      <PageHero
-        eyebrow="Your account"
+      <AccountHead
         title="My permits"
         intro="Inner Line Permits and Protected Area Permits we are handling for you. We do not charge for processing."
-        tint="shell"
-        region="manipur"
       />
 
-      <SectionShell tint="paper">
-        <AccountNav current="permits" />
-
-        <section className="mt-14">
+      <div className="mt-10">
+        <section>
           <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--ink-hairline)] pb-4">
             <h2 className="u-label text-ink-soft">Current</h2>
             <ButtonLink href="/ilp/apply" variant="secondary" size="sm">
@@ -165,7 +154,7 @@ export default async function PermitsPage() {
             </ul>
           </section>
         ) : null}
-      </SectionShell>
+      </div>
     </>
   );
 }

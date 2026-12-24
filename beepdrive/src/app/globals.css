@@ -1,0 +1,342 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+/*
+ * BeepDrive, after dark.
+ *
+ * Deliberately not Holiday on Hill's warm paper. This is a garage at night:
+ * a near-black that leans faintly green, bone-white type, and the logo's
+ * electric lime as the only colour that ever shouts. Photography carries the
+ * warmth; the interface stays out of its way.
+ *
+ * ## How the dark theme is wired
+ *
+ * The token *names* are the old ones — `ink` is still "the text colour",
+ * `paper` is still "a card" — and only their values changed. So every page
+ * built on them (fleet, terms, the booking form) turned dark without being
+ * touched, and a `bg-ink text-paper` button simply became the inverted,
+ * bone-on-black primary it should be.
+ *
+ * Two fixed colours sit beside them for the few places that must not flip:
+ * `night` (always dark — text on a lime fill) and `bone` (always light).
+ */
+@theme {
+  --color-ink: oklch(0.965 0.006 110);
+  --color-ink-soft: oklch(0.79 0.008 110);
+  --color-ink-faint: oklch(0.62 0.008 110);
+
+  --color-paper: oklch(0.205 0.006 150);
+  --color-canvas: oklch(0.135 0.005 150);
+  --color-shell: oklch(0.175 0.006 150);
+  --color-sunken: oklch(0.245 0.007 150);
+
+  --color-line: oklch(1 0 0 / 0.09);
+  --color-line-strong: oklch(1 0 0 / 0.18);
+
+  --color-night: oklch(0.135 0.005 150);
+  --color-bone: oklch(0.965 0.006 110);
+
+  /* The logo's lime, #b9fe07. On this ground it is legible as text too, so
+     `beep-ink` — once the darkened version for white — is now the colour
+     itself. */
+  --color-beep: #b9fe07;
+  --color-beep-ink: #b9fe07;
+  --color-beep-wash: oklch(0.92 0.22 125 / 0.12);
+
+  --color-sky: oklch(0.32 0.04 235);
+  --color-ember: oklch(0.68 0.19 38);
+
+  --color-flag: oklch(0.74 0.15 40);
+  --color-flag-wash: oklch(0.62 0.17 35 / 0.15);
+
+  --font-sans:
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-inter-tight), var(--font-sans);
+  --font-serif: var(--font-instrument), Georgia, serif;
+
+  --radius-card: 1.5rem;
+  --radius-input: 0.75rem;
+  --radius-slab: 2rem;
+  --radius-pill: 999px;
+
+  --t-fast: 140ms;
+  --t-med: 280ms;
+  --t-slow: 700ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+@utility text-12 {
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+@utility text-13 {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+@utility text-14 {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+@utility text-15 {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+@utility text-16 {
+  font-size: 1rem;
+  line-height: 1.65;
+}
+@utility text-18 {
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+@utility text-22 {
+  font-size: 1.375rem;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+@utility text-28 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+@utility text-40 {
+  font-size: 2.5rem;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+@utility text-56 {
+  font-size: 3.5rem;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+html {
+  background: var(--color-canvas);
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* clip, not hidden: it keeps the sticky sections working */
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-beep);
+  color: var(--color-night);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-beep);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Native date pickers and selects, told they are on a dark page. */
+input,
+select,
+textarea {
+  color-scheme: dark;
+}
+
+/* ===================================================================== */
+/* Motion                                                                */
+/* ===================================================================== */
+
+/*
+ * Above the fold: a CSS entrance that cannot leave anything hidden if the
+ * bundle never arrives. Below the fold: `Reveal`, which only hides once its
+ * observer exists (see Reveal.tsx).
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility rise {
+  animation: rise var(--t-slow) var(--ease-out) both;
+}
+
+/* A line of display type sliding up out of its own mask. */
+@keyframes line-up {
+  from {
+    transform: translate3d(0, 105%, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@utility line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+
+@utility line-up {
+  display: block;
+  animation: line-up 1.1s var(--ease-out) both;
+}
+
+[data-reveal="ready"] {
+  opacity: 0;
+  transform: translate3d(0, 32px, 0);
+  transition:
+    opacity 900ms var(--ease-out),
+    transform 900ms var(--ease-out);
+}
+
+[data-reveal="ready"].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal="ready"] {
+    opacity: 1;
+    transform: none;
+  }
+  .rise,
+  .line-up {
+    animation: none;
+  }
+}
+
+/* The scroll cue: a short lime bead falling down a hairline. */
+@keyframes cue {
+  from {
+    transform: translate3d(0, -100%, 0);
+  }
+  to {
+    transform: translate3d(0, 200%, 0);
+  }
+}
+
+/* The endless band of facts under the hero. Two copies, shifted by half. */
+@keyframes marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@utility marquee {
+  animation: marquee 38s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    animation: none;
+  }
+}
+
+@utility lift {
+  transition:
+    transform var(--t-med) var(--ease-out),
+    box-shadow var(--t-med) var(--ease-out),
+    border-color var(--t-med) var(--ease-out);
+
+  &:hover {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@utility press {
+  transition-property:
+    transform, opacity, color, background-color, border-color, box-shadow;
+  transition-duration: var(--t-med);
+  transition-timing-function: var(--ease-out);
+
+  &:active {
+    transform: scale(0.97);
+    transition-duration: var(--t-fast);
+  }
+}
+
+@utility float-card {
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.04) inset,
+    0 18px 40px -18px rgb(0 0 0 / 0.7);
+}
+
+/* Smoked glass: the nav, the chips on the hero, the search dock. */
+@utility glass {
+  background-color: oklch(0.2 0.006 150 / 0.55);
+  border: 1px solid oklch(1 0 0 / 0.1);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/*
+ * Film grain over the whole page, at 4%. It is the difference between a
+ * flat digital black and one that reads as printed — and it costs one
+ * fixed, non-interactive layer with an inline SVG.
+ */
+@utility grain {
+  pointer-events: none;
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Outlined display type, for the giant wordmark that drifts on the hero. */
+@utility outline-text {
+  color: transparent;
+  -webkit-text-stroke: 1px oklch(1 0 0 / 0.22);
+}
+
+/* ===================================================================== */
+/* Display type                                                          */
+/* ===================================================================== */
+
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 0.92;
+}
+
+@utility accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+@utility eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}

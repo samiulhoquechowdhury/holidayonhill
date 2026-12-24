@@ -6,10 +6,11 @@ import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/currency";
 import { Price } from "@/components/currency/Price";
-import { formatLong, formatMedium, formatRange } from "@/lib/date";
+import { formatMedium, formatRange } from "@/lib/date";
+import { showReceipt } from "@/components/booking/receipt-store";
 import { Chip } from "@/components/primitives/Chip";
 import { Accent } from "@/components/primitives/Accent";
-import { LuxeButton, LuxeButtonLink } from "@/components/primitives/LuxeButton";
+import { LuxeButton } from "@/components/primitives/LuxeButton";
 import { PlannedItinerary } from "./PlannedItinerary";
 import { LocalPicks } from "./LocalPicks";
 import { tourShots } from "@/config/showcase";
@@ -22,7 +23,6 @@ import {
   type Selections,
 } from "@/lib/extras";
 import type { TripPlan } from "@/lib/plan";
-import { glideToElement } from "@/lib/scroll";
 
 /**
  * The itinerary, and the form it turned into.
@@ -59,8 +59,10 @@ export function PlannerResult({
   sent,
   onSend,
   onChangeDates,
-  onRestart,
+  initialSelections,
 }: {
+  /** Restored after a sign-in detour, so the traveller's choices survive. */
+  initialSelections?: Selections;
   plan: TripPlan;
   sent: boolean;
   /**
@@ -76,7 +78,8 @@ export function PlannerResult({
     deposit: number;
   }) => Promise<boolean>;
   onChangeDates: () => void;
-  onRestart: () => void;
+  /** Kept for the caller; the receipt page now offers the way on. */
+  onRestart?: () => void;
 }) {
   const party = partyDef(plan.party);
   const heads = plan.adults + plan.children;
@@ -103,8 +106,8 @@ export function PlannerResult({
    */
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
-  const [selections, setSelections] = useState<Selections>(() =>
-    defaultSelections(plan.dayOptions),
+  const [selections, setSelections] = useState<Selections>(
+    () => initialSelections ?? defaultSelections(plan.dayOptions),
   );
 
   const extras = useMemo(
@@ -141,9 +144,33 @@ export function PlannerResult({
       return;
     }
 
-    requestAnimationFrame(() => {
-      const block = document.getElementById("plan-confirm");
-      if (block) glideToElement(block);
+    showReceipt({
+      kicker: "Request received",
+      title: "Your trip is in.",
+      intro:
+        "Someone who has driven this route will confirm availability and the final price in writing within one working day — usually the same day.",
+      item: `${plan.nights} nights in ${plan.stateName}`,
+      itemNote: `${plan.dayCount} days · ${party.label}`,
+      reference: plan.reference,
+      lines: [
+        { label: "Dates", value: formatRange(plan.startDate, plan.endDate) },
+        {
+          label: "Travellers",
+          value: `${plan.adults} ${plan.adults === 1 ? "adult" : "adults"}${
+            plan.children > 0
+              ? `, ${plan.children} ${plan.children === 1 ? "child" : "children"}`
+              : ""
+          }`,
+        },
+        { label: "Estimated total", value: formatINR(grandTotal) },
+        { label: "Deposit to confirm", value: formatINR(deposit) },
+      ],
+      dueNow: "₹0",
+      footnote:
+        "An estimate, not yet a confirmed booking. The deposit is asked for only once we have confirmed the trip in writing.",
+      accountHref: "/account/trips",
+      accountLabel: "See it in your itineraries",
+      explore: { href: "/destinations", label: "Explore the other states" },
     });
   }
 
@@ -210,6 +237,8 @@ export function PlannerResult({
             className="mt-8"
             days={plan.days}
             dayOptions={plan.dayOptions}
+            stayAmenities={plan.stayAmenities}
+            terms={plan.terms}
             selections={selections}
             onChange={setDay}
             colour={colour}
@@ -243,35 +272,9 @@ export function PlannerResult({
             }
           >
             {sent ? (
-              <div>
-                <Chip tone="sage">Booking request received</Chip>
-                <p className="mt-5 font-display text-28 leading-[var(--leading-display)] sm:text-36">
-                  We have it.
-                </p>
-                <p className="mt-4 max-w-prose text-16 text-ink-soft">
-                  Your reference is{" "}
-                  <span className="u-num text-ink">{plan.reference}</span>.
-                  Someone who has driven this route will confirm availability
-                  and the final price in writing within one working day —
-                  usually the same day.
-                </p>
-                <p className="u-num mt-4 text-14 text-ink-faint">
-                  {formatLong(plan.startDate)} · {plan.dayCount} days ·{" "}
-                  {plan.stateName} · {formatINR(grandTotal)}
-                </p>
-                <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <LuxeButtonLink href="/destinations" variant="ghost">
-                    Look at the other states
-                  </LuxeButtonLink>
-                  <button
-                    type="button"
-                    onClick={onRestart}
-                    className="u-label min-h-11 px-2 text-ink-faint underline underline-offset-4 transition-colors hover:text-ink"
-                  >
-                    Plan another trip
-                  </button>
-                </div>
-              </div>
+              <p role="status" className="text-16 text-ink-soft">
+                Sent — opening your receipt…
+              </p>
             ) : (
               <div>
                 <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
@@ -575,7 +578,7 @@ export function PlannerResult({
        * `SectionShell` sets `overflow: hidden`, which stops sticky sticking.
        */}
       {!sent ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 border-t border-[var(--ink-hairline)] bg-paper/95 px-[var(--gutter)] py-3 backdrop-blur-md lg:hidden">
+        <div className="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-xl items-center justify-between gap-4 rounded-[1.75rem] border border-[var(--ink-hairline)] bg-paper/85 py-1.5 pr-1.5 pl-5 shadow-[0_12px_40px_-12px_rgb(46_42_36/0.35)] backdrop-blur-xl backdrop-saturate-150 lg:hidden">
           <span className="min-w-0">
             <span className="u-label block text-ink-faint">
               {extras.total > 0 ? "Total, with your extras" : "Total"}

@@ -229,6 +229,20 @@ export type Homestay = {
    * is offered but matches nothing until a value arrives.
    */
   suitability?: ("couples" | "families" | "groups")[];
+
+  /**
+   * Whether the office can put somebody in this house today.
+   *
+   * Four of the sixteen are open; the rest are written up and shown under
+   * "coming soon". This used to be membership of a hard-coded slug set in
+   * `src/content/homestays.ts`, which meant bringing a house online was a
+   * code change. It is now a column the office controls.
+   *
+   * Optional because the seed data in `src/content/*` predates it; absent
+   * reads as "not yet", which is the safe direction — a house is not
+   * advertised as bookable by accident.
+   */
+  bookable?: boolean;
   featured?: boolean;
 };
 

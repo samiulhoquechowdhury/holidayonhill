@@ -57,6 +57,24 @@ export type AccountPermit = {
   bookingId: string | null;
 };
 
+/** An itinerary sent from the planner while signed in. */
+export type AccountTrip = {
+  id: string;
+  reference: string;
+  state: string;
+  stateName: string;
+  party: string;
+  startDate: string;
+  endDate: string;
+  nights: number;
+  adults: number;
+  children: number;
+  total: number;
+  deposit: number;
+  status: "new" | "in_progress" | "quoted" | "confirmed" | "lost" | "closed";
+  createdAt: string;
+};
+
 export type AccountProfile = {
   id: string;
   name: string | null;
@@ -80,6 +98,8 @@ export type AccountPayload = {
   /** Most recent first. */
   pastBookings: AccountBooking[];
   permits: AccountPermit[];
+  /** Newest first. Absent from an API older than this field. */
+  trips?: AccountTrip[];
 };
 
 /**

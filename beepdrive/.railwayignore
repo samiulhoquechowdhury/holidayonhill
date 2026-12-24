@@ -1,0 +1,13 @@
+# Keep the upload to what a build actually needs.
+#
+# `railway up` sends the linked directory. Without this it would also send
+# node_modules and .next, which is slow, and any local .env, which holds
+# development secrets that have no business leaving this machine.
+node_modules
+.next
+.next-verify
+.git
+.env
+.env.local
+.env.*.local
+*.log

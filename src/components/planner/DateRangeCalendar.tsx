@@ -403,8 +403,8 @@ function Month({
 
   return (
     <div className={className}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h4 className="text-18">{label}</h4>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h4 className="text-18 whitespace-nowrap">{label}</h4>
         {recommended ? (
           <span
             className="u-label flex items-center gap-2"

@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHero } from "@/components/layout/PageHero";
-import { SectionShell } from "@/components/layout/SectionShell";
-import { AccountNav } from "@/components/account/AccountNav";
+import { AccountHead } from "@/components/account/AccountHead";
 import { Chip } from "@/components/primitives/Chip";
 import { Media } from "@/components/primitives/Media";
 import { ButtonLink } from "@/components/primitives/Button";
@@ -55,18 +53,14 @@ export default async function BookingsPage() {
   if (!result.ok) {
     return (
       <>
-        <PageHero
-          eyebrow="Your account"
+        <AccountHead
           title="My bookings"
           intro="Everything you have booked, and everything still to pay."
-          tint="shell"
-          region="neutral"
         />
-        <SectionShell tint="paper">
-          <AccountNav current="bookings" />
+        <div className="mt-10">
           <p
             role="alert"
-            className="mt-12 rounded-[var(--radius-card)] border border-clay bg-sand p-6 text-16"
+            className="rounded-[var(--radius-card)] border border-clay bg-sand p-6 text-16"
           >
             {result.error.message} Nothing is lost — your bookings are safe. Try
             again shortly, or{" "}
@@ -75,7 +69,7 @@ export default async function BookingsPage() {
             </Link>{" "}
             to read them out to you.
           </p>
-        </SectionShell>
+        </div>
       </>
     );
   }
@@ -88,18 +82,13 @@ export default async function BookingsPage() {
 
   return (
     <>
-      <PageHero
-        eyebrow="Your account"
+      <AccountHead
         title="My bookings"
         intro="Everything you have booked, and everything still to pay. Permits raised as part of a trip are linked to it."
-        tint="shell"
-        region="neutral"
       />
 
-      <SectionShell tint="paper">
-        <AccountNav current="bookings" />
-
-        <section className="mt-14">
+      <div className="mt-10">
+        <section>
           <h2 className="u-label border-b border-[var(--ink-hairline)] pb-4 text-ink-soft">
             Coming up
           </h2>
@@ -130,7 +119,7 @@ export default async function BookingsPage() {
             </ul>
           </section>
         ) : null}
-      </SectionShell>
+      </div>
     </>
   );
 }

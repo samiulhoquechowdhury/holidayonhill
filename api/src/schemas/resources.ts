@@ -391,6 +391,40 @@ export const cafeCreate = createInsertSchema(t.cafes, { slug })
   .strict();
 export const cafeUpdate = cafeCreate.partial();
 
+export const diningCreate = createInsertSchema(t.diningExperiences, {
+  slug,
+  /*
+   * Nullable, and that is the point: null means "not priced yet" and the
+   * card then shows no price. Positive when set, so a zero cannot pass for
+   * a free dinner and a negative cannot pass at all -- the table has the
+   * same CHECK, this is what turns it into a 400 with a field name.
+   */
+  fromPrice: z.number().int().positive().nullable().optional(),
+})
+  .omit(SERVER_OWNED)
+  .strict();
+export const diningUpdate = diningCreate.partial();
+
+export const campsiteCreate = createInsertSchema(t.campsites, {
+  slug,
+  /*
+   * All three nullable, and all three meaning "we have not been told".
+   * Positive when set, so a zero cannot pass for free ground or for a site
+   * that takes no tents. The table carries the same CHECKs; these are what
+   * turn a violation into a 400 naming the field instead of a 500.
+   */
+  fromPrice: z.number().int().positive().nullable().optional(),
+  maxTents: z.number().int().positive().nullable().optional(),
+  altitude: z.number().int().nullable().optional(),
+  facilities: z.array(z.string()).default([]),
+  bring: z.array(z.string()).default([]),
+  bestMonths: z.array(z.string()).default([]),
+  images: z.array(z.string()).default([]),
+})
+  .omit(SERVER_OWNED)
+  .strict();
+export const campsiteUpdate = campsiteCreate.partial();
+
 export const journalCreate = createInsertSchema(t.journalPosts, {
   slug,
   publishedAt: isoDate,
@@ -444,7 +478,7 @@ export const gatewayCreate = createInsertSchema(t.gatewayPoints)
 export const gatewayUpdate = gatewayCreate.partial().omit({ key: true });
 
 export const routeCreate = createInsertSchema(t.routes, {
-  maxDays: z.number().int().positive(),
+  minDays: z.number().int().positive(),
 })
   .omit({ createdAt: true, updatedAt: true })
   .strict();
@@ -483,3 +517,128 @@ export const vehicleCreate = createInsertSchema(t.vehicles, {
   .omit(SERVER_OWNED)
   .strict();
 export const vehicleUpdate = vehicleCreate.partial();
+
+/* ---------------------------------------------------------------------- */
+/* BeepDrive                                                              */
+/* ---------------------------------------------------------------------- */
+
+/**
+ * The rental fleet.
+ *
+ * The table carries CHECKs for all of these. What the zod layer adds is the
+ * *message*: a violated CHECK is a Postgres 23514 and a 500, whereas a zod
+ * failure is a 400 that names the field — which is the difference between
+ * the admin marking the price box and the admin saying "something went
+ * wrong".
+ *
+ * The kilometre pair is refined rather than left to the database for the same
+ * reason, and because the rule is not obvious from either field alone: null
+ * means unlimited, and one of the two set without the other is a promise with
+ * no consequence or a charge against nothing.
+ */
+export const rentalBikeCreate = createInsertSchema(t.rentalBikes, {
+  slug,
+  engineCc: z.number().int().positive().max(2500).nullable().optional(),
+  /*
+   * `.default(2)` matches the column's own default. Overriding a defaulted
+   * column with a bare `z.number()` makes it *required*, which is how a POST
+   * that omitted it got "seats: Required" from a column that has an answer —
+   * the derivation got this right and the override took it away.
+   */
+  seats: z.number().int().positive().max(3).default(2),
+  mileageKmpl: z.number().int().positive().max(200).nullable().optional(),
+
+  pricePerDay: z.number().int().positive(),
+  pricePerHour: z.number().int().positive().nullable().optional(),
+  pricePerWeek: z.number().int().positive().nullable().optional(),
+  pricePerMonth: z.number().int().positive().nullable().optional(),
+  deposit: z.number().int().nonnegative(),
+
+  kmPerDayIncluded: z.number().int().positive().nullable().optional(),
+  excessKmCharge: z.number().int().positive().nullable().optional(),
+
+  minimumAge: z.number().int().min(16).max(99).default(18),
+  helmetsIncluded: z.number().int().nonnegative().max(4).default(2),
+  unitsTotal: z.number().int().positive().max(500).default(1),
+
+  features: z.array(z.string()).default([]),
+  gallery: z.array(z.string()).default([]),
+})
+  .omit(SERVER_OWNED)
+  .strict()
+  .superRefine((v, ctx) => {
+    const allowance = v.kmPerDayIncluded ?? null;
+    const excess = v.excessKmCharge ?? null;
+    if ((allowance === null) !== (excess === null)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [allowance === null ? "kmPerDayIncluded" : "excessKmCharge"],
+        message:
+          "Set both the daily kilometre allowance and the charge per extra kilometre, or neither — leaving both empty means unlimited.",
+      });
+    }
+  });
+
+/*
+ * `.partial()` cannot be called on a schema that has been refined, so the
+ * update schema is built from the unrefined object and refined again. The
+ * duplication is two lines; the alternative is a PATCH that silently accepts
+ * an allowance with no excess charge.
+ */
+const rentalBikeFields = createInsertSchema(t.rentalBikes, {
+  slug,
+  engineCc: z.number().int().positive().max(2500).nullable().optional(),
+  seats: z.number().int().positive().max(3),
+  mileageKmpl: z.number().int().positive().max(200).nullable().optional(),
+
+  pricePerDay: z.number().int().positive(),
+  pricePerHour: z.number().int().positive().nullable().optional(),
+  pricePerWeek: z.number().int().positive().nullable().optional(),
+  pricePerMonth: z.number().int().positive().nullable().optional(),
+  deposit: z.number().int().nonnegative(),
+
+  kmPerDayIncluded: z.number().int().positive().nullable().optional(),
+  excessKmCharge: z.number().int().positive().nullable().optional(),
+
+  minimumAge: z.number().int().min(16).max(99),
+  helmetsIncluded: z.number().int().nonnegative().max(4),
+  unitsTotal: z.number().int().positive().max(500),
+
+  features: z.array(z.string()).default([]),
+  gallery: z.array(z.string()).default([]),
+})
+  .omit(SERVER_OWNED)
+  .strict();
+
+export const rentalBikeUpdate = rentalBikeFields
+  .partial()
+  .superRefine((v, ctx) => {
+    /*
+     * Only checked when the PATCH touches one of the two. A request that
+     * mentions neither leaves whatever the row already has, and the pair is
+     * already consistent there — enforcing it on every PATCH would make
+     * editing a bike's colour fail because its kilometres are unlimited.
+     */
+    const touchesAllowance = "kmPerDayIncluded" in v;
+    const touchesExcess = "excessKmCharge" in v;
+    if (!touchesAllowance && !touchesExcess) return;
+    if (!touchesAllowance || !touchesExcess) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [touchesAllowance ? "excessKmCharge" : "kmPerDayIncluded"],
+        message:
+          "Change the kilometre allowance and the charge per extra kilometre together — the two have to agree.",
+      });
+      return;
+    }
+    if ((v.kmPerDayIncluded === null) !== (v.excessKmCharge === null)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [
+          v.kmPerDayIncluded === null ? "kmPerDayIncluded" : "excessKmCharge",
+        ],
+        message:
+          "Set both the daily kilometre allowance and the charge per extra kilometre, or neither — leaving both empty means unlimited.",
+      });
+    }
+  });

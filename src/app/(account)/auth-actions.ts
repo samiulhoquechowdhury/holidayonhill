@@ -5,7 +5,8 @@ import { AuthError } from "next-auth";
 import { hash } from "@node-rs/argon2";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { signIn, signOut } from "@/auth";
+import { auth, signIn, signOut } from "@/auth";
+import { isSafePath } from "@/lib/safe-path";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 
@@ -43,16 +44,16 @@ const emailField = z
   .transform((v) => v.trim().toLowerCase());
 
 /**
- * At least 12 characters, and no composition rules.
+ * At least 6 characters, and no composition rules.
  *
  * Mixed-class requirements push people to `Password1!`; NIST SP 800-63B
  * advises against them. Length is what actually costs an attacker. The floor
  * matches the API's validator and the seed script, so a password set in one
- * place is never rejected by another.
+ * place is never rejected by another. (The seed script keeps its own, stricter floor for the admin.)
  */
 const passwordField = z
   .string()
-  .min(12, "Use at least 12 characters — a short phrase works well.")
+  .min(6, "Use at least 6 characters.")
   .max(200, "That is longer than 200 characters.");
 
 const signInSchema = z.object({
@@ -216,6 +217,46 @@ export async function registerAccount(
   }
 }
 
+/**
+ * Off to Google, and back to wherever the person was going.
+ *
+ * Only reachable from a button the page renders when Google is configured;
+ * posted directly without it, Auth.js refuses the unknown provider and the
+ * person lands back on the sign-in page with an error.
+ */
+export async function signInWithGoogle(formData: FormData): Promise<void> {
+  await signIn("google", {
+    redirectTo: safeRedirect(formData.get("redirectTo")),
+  });
+}
+
+/**
+ * Who is booking, for the booking forms.
+ *
+ * Null when nobody is signed in — the forms then send the person to sign in
+ * before they type anything. Otherwise their name, email and phone from the
+ * account, so the form arrives filled in. Read from the database rather than
+ * the session cookie, because the cookie does not carry the phone and an
+ * edited name should not wait for a token refresh.
+ */
+export async function currentTraveller(): Promise<{
+  name: string;
+  email: string;
+  phone: string;
+} | null> {
+  const session = await auth();
+  const id = session?.user?.id;
+  if (!id) return null;
+  const rows = await db
+    .select({ name: users.name, email: users.email, phone: users.phone })
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
+  const me = rows[0];
+  if (!me) return null;
+  return { name: me.name ?? "", email: me.email, phone: me.phone ?? "" };
+}
+
 export async function signOutAction(): Promise<void> {
   await signOut({ redirectTo: "/" });
 }
@@ -223,15 +264,10 @@ export async function signOutAction(): Promise<void> {
 /**
  * Only same-site paths may be redirected to after sign-in.
  *
- * `?redirectTo=https://example.com` on a sign-in link is an open redirect: it
- * makes a link that genuinely starts on this site and lands on somebody
- * else's, which is what makes a phishing page plausible. Anything not
- * beginning with a single `/` is discarded, and `//host` is rejected too
- * because a protocol-relative URL is absolute.
+ * The rule, and why, is in `isSafePath`. This only supplies the fallback and
+ * copes with `FormData` handing back a `File`.
  */
 function safeRedirect(value: FormDataEntryValue | null): string {
-  const fallback = "/account";
-  if (typeof value !== "string" || !value) return fallback;
-  if (!value.startsWith("/") || value.startsWith("//")) return fallback;
-  return value;
+  if (typeof value !== "string") return "/account";
+  return isSafePath(value) ? value : "/account";
 }
