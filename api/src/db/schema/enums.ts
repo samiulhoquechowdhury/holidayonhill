@@ -215,3 +215,20 @@ export const rentalStatus = pgEnum("rental_status", [
   "returned",
   "cancelled",
 ]);
+
+/**
+ * Why a bike is off the road.
+ *
+ * Shown to customers as a short phrase ("In for service"), so these are
+ * reasons a customer would understand rather than workshop codes. The office's
+ * own detail goes in the hold's note, which is never shown publicly.
+ */
+export const rentalHoldReason = pgEnum("rental_hold_reason", [
+  /** Routine servicing: oil, chain, brakes. */
+  "service",
+  /** Damage or a breakdown, back when it is fixed. */
+  "repair",
+  /** Kept back for somebody, outside the website: a phone booking, a friend. */
+  "reserved",
+  "other",
+]);

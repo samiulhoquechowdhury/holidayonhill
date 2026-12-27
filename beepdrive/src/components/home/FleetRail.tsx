@@ -13,6 +13,11 @@ import {
 import { categoryLabel, rupees, type Bike } from "@/lib/fleet";
 import { bikePhoto } from "@/lib/photo";
 import { ArrowDisc } from "./Parts";
+import type { AvailabilityText } from "@/lib/availability";
+import { AvailabilityBadge } from "@/components/AvailabilityBadge";
+
+/** Live availability per slug, worked out on the server. */
+type Live = Record<string, AvailabilityText | null>;
 
 /**
  * The fleet, as a gallery you scroll *through*.
@@ -31,7 +36,13 @@ import { ArrowDisc } from "./Parts";
  * gets. The pinned version is switched on after mount, below the fold, so the
  * swap is never seen.
  */
-export function FleetRail({ bikes }: { bikes: Bike[] }) {
+export function FleetRail({
+  bikes,
+  live = {},
+}: {
+  bikes: Bike[];
+  live?: Live;
+}) {
   const reduce = useReducedMotion();
   const [wide, setWide] = useState(false);
 
@@ -44,10 +55,14 @@ export function FleetRail({ bikes }: { bikes: Bike[] }) {
   }, []);
 
   const pinned = wide && !reduce;
-  return pinned ? <Pinned bikes={bikes} /> : <Swipe bikes={bikes} />;
+  return pinned ? (
+    <Pinned bikes={bikes} live={live} />
+  ) : (
+    <Swipe bikes={bikes} live={live} />
+  );
 }
 
-function Pinned({ bikes }: { bikes: Bike[] }) {
+function Pinned({ bikes, live }: { bikes: Bike[]; live: Live }) {
   const outer = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const [travel, setTravel] = useState(0);
@@ -96,7 +111,13 @@ function Pinned({ bikes }: { bikes: Bike[] }) {
           style={{ x }}
         >
           {bikes.map((bike, i) => (
-            <Tile key={bike.id} bike={bike} index={i} progress={p} />
+            <Tile
+              key={bike.id}
+              bike={bike}
+              index={i}
+              progress={p}
+              live={live[bike.slug] ?? null}
+            />
           ))}
           <EndTile count={bikes.length} />
         </motion.div>
@@ -105,14 +126,14 @@ function Pinned({ bikes }: { bikes: Bike[] }) {
   );
 }
 
-function Swipe({ bikes }: { bikes: Bike[] }) {
+function Swipe({ bikes, live }: { bikes: Bike[]; live: Live }) {
   return (
     <section id="fleet" aria-label="The fleet" className="py-24">
       <RailHead count={bikes.length} />
       <div className="mt-10 flex snap-x snap-mandatory [scrollbar-width:none] gap-4 overflow-x-auto scroll-smooth px-5 pb-6 sm:px-10 [&::-webkit-scrollbar]:hidden">
         {bikes.map((bike, i) => (
           <div key={bike.id} className="snap-start">
-            <Tile bike={bike} index={i} />
+            <Tile bike={bike} index={i} live={live[bike.slug] ?? null} />
           </div>
         ))}
         <div className="snap-start">
@@ -173,10 +194,12 @@ function Tile({
   bike,
   index,
   progress,
+  live,
 }: {
   bike: Bike;
   index: number;
   progress?: MotionValue<number>;
+  live: AvailabilityText | null;
 }) {
   const photo = bikePhoto(bike);
   const n = String(index + 1).padStart(2, "0");
@@ -219,6 +242,11 @@ function Tile({
       </div>
 
       <div className="absolute inset-x-0 bottom-0 p-6">
+        {live ? (
+          <div className="mb-3">
+            <AvailabilityBadge text={live} size="sm" onPhoto />
+          </div>
+        ) : null}
         <p className="tnum text-13 text-bone/60">
           {bike.engineCc === null ? "Electric" : `${bike.engineCc}cc`} ·{" "}
           {bike.transmission === "automatic" ? "Automatic" : "Geared"}

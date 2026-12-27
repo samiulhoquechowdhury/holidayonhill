@@ -4,7 +4,10 @@ import {
   rupees,
   type Availability,
   type Bike,
+  type BikeStatus,
 } from "@/lib/fleet";
+import { describeStatus, friendlyWhen } from "@/lib/availability";
+import { AvailabilityBadge } from "@/components/AvailabilityBadge";
 import { bikePhoto } from "@/lib/photo";
 import { ArrowDisc } from "@/components/home/Parts";
 
@@ -22,9 +25,12 @@ import { ArrowDisc } from "@/components/home/Parts";
 export function BikeCard({
   bike,
   quote,
+  status,
   query = "",
 }: {
   bike: Bike;
+  /** Whether it is free right now, from the office's board. */
+  status?: BikeStatus;
   /** What these dates cost on this bike, when the fleet was searched. */
   quote?: Availability;
   /** `?from=…&to=…`, so the bike's page opens on the same dates. */
@@ -97,7 +103,14 @@ export function BikeCard({
             className={`text-13 mt-4 rounded-[0.9rem] px-3.5 py-2.5 ${soldOut ? "bg-[var(--color-flag-wash)] text-[var(--color-flag)]" : "bg-[var(--color-beep-wash)] text-ink"}`}
           >
             {soldOut ? (
-              "All booked for these dates"
+              <>
+                Not free for these dates
+                {quote.nextFreeAt ? (
+                  <span className="block text-ink-soft">
+                    Free from {friendlyWhen(quote.nextFreeAt)}
+                  </span>
+                ) : null}
+              </>
             ) : (
               <>
                 <strong className="tnum font-semibold text-[var(--color-beep)]">
@@ -111,7 +124,11 @@ export function BikeCard({
               </>
             )}
           </p>
-        ) : null}
+        ) : (
+          <div className="mt-4">
+            <AvailabilityBadge text={describeStatus(status)} size="sm" />
+          </div>
+        )}
 
         <div aria-hidden="true" className="min-h-5 flex-1" />
         <div className="border-line flex items-end justify-between gap-3 border-t pt-4">

@@ -116,7 +116,28 @@ export type Availability = {
   days: number;
   total: number;
   deposit: number;
+  /** With nothing free: when a window this long next is. Null if unknown. */
+  nextFreeAt: string | null;
+  reason: AwayReason | null;
 };
+
+/** Why a bike is not free, in the site's words. Never the office's note. */
+export type AwayReason = "booked" | "service" | "repair" | "reserved" | "other";
+
+/** Whether each bike is free right now, and if not, from when. */
+export type BikeStatus = {
+  slug: string;
+  unitsTotal: number;
+  unitsFree: number;
+  nextFreeAt: string | null;
+  reason: AwayReason | null;
+};
+
+/** Live status of the whole fleet, keyed by slug. Empty if the API fails. */
+export async function getStatus(): Promise<Map<string, BikeStatus>> {
+  const result = await apiFetch<BikeStatus[]>("/rentals/status");
+  return new Map(result.ok ? result.data.map((s) => [s.slug, s]) : []);
+}
 
 export async function getAvailability(startsAt: string, endsAt: string) {
   const params = new URLSearchParams({ startsAt, endsAt });

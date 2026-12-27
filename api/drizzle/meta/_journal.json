@@ -85,6 +85,13 @@
       "when": 1797372800000,
       "tag": "0011_rental_electric_has_no_engine",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797459200000,
+      "tag": "0012_rental_holds",
+      "breakpoints": true
     }
   ]
 }

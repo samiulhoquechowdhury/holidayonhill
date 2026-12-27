@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getBike, categoryLabel, rupees } from "@/lib/fleet";
-import { BookingForm } from "@/components/BookingForm";
+import { getBike, getStatus, categoryLabel, rupees } from "@/lib/fleet";
+import { describeStatus } from "@/lib/availability";
+import { AvailabilityBadge } from "@/components/AvailabilityBadge";
+import { BikeDock } from "@/components/book/BikeDock";
 import { parseRange } from "@/lib/dates";
 import { site } from "@/config/site";
 import { bikePhoto } from "@/lib/photo";
@@ -31,15 +33,15 @@ export async function generateMetadata({
 }
 
 /**
- * One bike, and the form to hire it.
+ * One bike: what it is, what it costs, and whether it is free.
  *
- * ## Why the form is on this page and not a separate step
+ * ## Why booking is its own flow and not a form at the foot of this page
  *
- * A rental is one machine and one window. Sending somebody to `/book?bike=…`
- * adds a page load between deciding and booking, and the thing they want to
- * check while filling it in — the deposit, the kilometre allowance, whether
- * it is too big for them — is on this page. So the specification is beside
- * the form, and the form is the bottom of the page.
+ * It was the form, and on a phone that meant eleven fields below a page of
+ * specification, with the price scrolled out of sight while filling them in.
+ * Booking now has its own focused flow (`/book/[slug]`) that checks the dates
+ * first, with the total always in the dock. This page decides; that one
+ * books. The dock here is the bridge, always one tap away.
  */
 export default async function BikePage({
   params,
@@ -52,7 +54,7 @@ export default async function BikePage({
   const sp = await searchParams;
   /* Dates carried from the fleet search, so they are not asked twice. */
   const range = parseRange(sp.from, sp.to);
-  const result = await getBike(slug);
+  const [result, statuses] = await Promise.all([getBike(slug), getStatus()]);
 
   /*
    * A draft bike 404s rather than 403s. The API already refuses to hire one
@@ -66,6 +68,10 @@ export default async function BikePage({
 
   const unlimited = bike.kmPerDayIncluded === null;
   const photo = bikePhoto(bike);
+  const status = statuses.get(bike.slug);
+  const live = describeStatus(status);
+  const away = status !== undefined && status.unitsFree === 0;
+  const bookHref = `/book/${bike.slug}${range ? `?from=${range.from}&to=${range.to}` : ""}`;
 
   const specs: { label: string; value: string }[] = [
     { label: "Kind", value: categoryLabel(bike.category) },
@@ -144,7 +150,7 @@ export default async function BikePage({
         </Link>
       </div>
 
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-8 lg:grid-cols-[1.1fr_1fr]">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-8 lg:grid-cols-[1.1fr_1fr] [&>*]:min-w-0">
         <div>
           <figure>
             <div className="border-line bg-sunken relative overflow-hidden rounded-[1.75rem] border">
@@ -251,28 +257,80 @@ export default async function BikePage({
         </div>
 
         {/*
-          The form sticks beside the specification on a wide screen, because
-          the specification is what somebody is checking while they fill it in.
-          On a phone it simply follows.
+          The booking card sticks beside the specification on a wide screen,
+          because the specification is what somebody is weighing up. On a
+          phone the dock does its job, so the card simply follows.
         */}
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <div className="border-line rounded-[1.75rem] border bg-shell p-6 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)] sm:p-7">
-            <p className="text-14 text-ink-soft">
+          <div
+            id="book-card"
+            className="border-line rounded-[1.75rem] border bg-shell p-6 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)] sm:p-7"
+          >
+            <AvailabilityBadge text={live} />
+            <p className="mt-5 text-14 text-ink-soft">
               <span className="tnum display text-[2.6rem] text-[var(--color-beep)]">
                 {rupees(bike.pricePerDay)}
               </span>{" "}
               a day
             </p>
             <p className="text-13 mt-1 text-ink-soft">
+              + {rupees(bike.deposit)} deposit, refundable ·{" "}
               {bike.unitsTotal === 1
-                ? "We have one of these."
-                : `We have ${bike.unitsTotal} of these.`}{" "}
-              Booking holds it for your dates.
+                ? "we have one of these"
+                : `we have ${bike.unitsTotal} of these`}
             </p>
 
-            <hr className="border-line my-5" />
+            <Link
+              href={bookHref}
+              className="press hover:bg-bone mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[var(--color-beep)] text-16 font-semibold text-night shadow-[0_0_34px_-8px_var(--color-beep)]"
+            >
+              {away ? "Pick your dates" : "Book this bike"}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="size-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </Link>
+            <a
+              href={`https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent(`Hi BeepDrive, is the ${bike.name} free for my dates?`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="press border-line hover:border-line-strong mt-3 flex h-12 w-full items-center justify-center rounded-full border text-14 text-ink"
+            >
+              Ask on WhatsApp
+            </a>
 
-            <BookingForm bike={bike} initial={range} />
+            <ul className="text-13 mt-6 grid gap-2.5 text-ink-soft">
+              {[
+                "Four steps, about a minute",
+                "Checked against the fleet as you pick dates",
+                "Nothing charged online — pay on collection",
+                `Delivered anywhere in ${site.city}`,
+              ].map((line) => (
+                <li key={line} className="flex items-start gap-2.5">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="mt-0.5 size-4 shrink-0 text-[var(--color-beep)]"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M5 12l5 5L20 7" />
+                  </svg>
+                  {line}
+                </li>
+              ))}
+            </ul>
 
             <hr className="border-line my-5" />
 
@@ -293,6 +351,16 @@ export default async function BikePage({
           </div>
         </div>
       </div>
+
+      <BikeDock
+        href={bookHref}
+        name={bike.name}
+        price={rupees(bike.pricePerDay)}
+        thumb={photo?.small ?? null}
+        live={live}
+        away={away}
+        watch="book-card"
+      />
     </>
   );
 }

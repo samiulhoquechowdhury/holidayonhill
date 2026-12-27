@@ -205,6 +205,194 @@ export function quote(
 }
 
 /* ===================================================================== */
+/* What holds a bike: rentals, and the office's holds                    */
+/* ===================================================================== */
+
+type Runner = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Something occupying units of a bike for a window.
+ *
+ * `endsAt` null is open-ended: a hold "until further notice", or a rental
+ * still out after its return time. An overdue bike is not back, and
+ * promising it to the next person because the clock says it should be is
+ * how two riders turn up for one machine.
+ */
+export type Blocker = {
+  bikeId: string;
+  kind: "rental" | "hold";
+  units: number;
+  startsAt: Date;
+  endsAt: Date | null;
+  /** For a hold, why. A rental is just "booked". */
+  reason: "booked" | "service" | "repair" | "reserved" | "other";
+};
+
+/** Units of each bike taken during `[start, end)`, by rentals and holds. */
+async function blockedUnitsByBike(
+  runner: Runner,
+  bikeIds: string[],
+  start: Date,
+  end: Date,
+): Promise<Map<string, number>> {
+  const byBike = new Map<string, number>();
+  if (bikeIds.length === 0) return byBike;
+
+  const [rented, held] = await Promise.all([
+    runner
+      .select({ bikeId: t.rentals.bikeId, n: sql<number>`count(*)::int` })
+      .from(t.rentals)
+      .where(
+        and(
+          inArray(t.rentals.bikeId, bikeIds),
+          inArray(t.rentals.status, [...HOLDING_STATUSES]),
+          lt(t.rentals.startsAt, end),
+          /* Overlapping, or out and overdue: not back is not free. */
+          sql`(${t.rentals.endsAt} > ${start} or (${t.rentals.status} = 'out' and ${t.rentals.endsAt} < now()))`,
+        ),
+      )
+      .groupBy(t.rentals.bikeId),
+    runner
+      .select({
+        bikeId: t.rentalHolds.bikeId,
+        n: sql<number>`coalesce(sum(${t.rentalHolds.units}), 0)::int`,
+      })
+      .from(t.rentalHolds)
+      .where(
+        and(
+          inArray(t.rentalHolds.bikeId, bikeIds),
+          lt(t.rentalHolds.startsAt, end),
+          sql`(${t.rentalHolds.endsAt} is null or ${t.rentalHolds.endsAt} > ${start})`,
+        ),
+      )
+      .groupBy(t.rentalHolds.bikeId),
+  ]);
+
+  for (const row of [...rented, ...held]) {
+    byBike.set(row.bikeId, (byBike.get(row.bikeId) ?? 0) + row.n);
+  }
+  return byBike;
+}
+
+/** Every rental and hold on these bikes that is not over by `from`. */
+async function loadBlockers(
+  runner: Runner,
+  bikeIds: string[],
+  from: Date,
+): Promise<Blocker[]> {
+  if (bikeIds.length === 0) return [];
+  const now = Date.now();
+
+  const [rented, held] = await Promise.all([
+    runner
+      .select({
+        bikeId: t.rentals.bikeId,
+        startsAt: t.rentals.startsAt,
+        endsAt: t.rentals.endsAt,
+        status: t.rentals.status,
+      })
+      .from(t.rentals)
+      .where(
+        and(
+          inArray(t.rentals.bikeId, bikeIds),
+          inArray(t.rentals.status, [...HOLDING_STATUSES]),
+          sql`(${t.rentals.endsAt} > ${from} or (${t.rentals.status} = 'out' and ${t.rentals.endsAt} < now()))`,
+        ),
+      ),
+    runner
+      .select({
+        bikeId: t.rentalHolds.bikeId,
+        units: t.rentalHolds.units,
+        reason: t.rentalHolds.reason,
+        startsAt: t.rentalHolds.startsAt,
+        endsAt: t.rentalHolds.endsAt,
+      })
+      .from(t.rentalHolds)
+      .where(
+        and(
+          inArray(t.rentalHolds.bikeId, bikeIds),
+          sql`(${t.rentalHolds.endsAt} is null or ${t.rentalHolds.endsAt} > ${from})`,
+        ),
+      ),
+  ]);
+
+  return [
+    ...rented.map((r): Blocker => ({
+      bikeId: r.bikeId,
+      kind: "rental",
+      units: 1,
+      startsAt: r.startsAt,
+      endsAt: r.status === "out" && r.endsAt.getTime() < now ? null : r.endsAt,
+      reason: "booked",
+    })),
+    ...held.map((h): Blocker => ({
+      bikeId: h.bikeId,
+      kind: "hold",
+      units: h.units,
+      startsAt: h.startsAt,
+      endsAt: h.endsAt,
+      reason: h.reason,
+    })),
+  ];
+}
+
+/** Units taken during `[start, end)` by these blockers. Half-open, as above. */
+export function unitsBlocked(
+  blockers: Blocker[],
+  start: Date,
+  end: Date,
+): number {
+  let n = 0;
+  for (const b of blockers) {
+    const overlaps =
+      b.startsAt < end && (b.endsAt === null || b.endsAt > start);
+    if (overlaps) n += b.units;
+  }
+  return n;
+}
+
+/**
+ * The earliest moment from `from` at which a window of `durationMs` has a
+ * unit free, or null if none is in sight (something open-ended holds them).
+ *
+ * Only `from` and the moments something ends need checking: if a later start
+ * were free, sliding it back to the last end before it could not add any
+ * blocker, because none ends in between. So the first free candidate is the
+ * first free moment.
+ */
+export function nextFreeAt(
+  blockers: Blocker[],
+  unitsTotal: number,
+  from: Date,
+  durationMs: number,
+): Date | null {
+  const candidates = [
+    from.getTime(),
+    ...blockers
+      .map((b) => b.endsAt?.getTime())
+      .filter((e): e is number => e !== undefined && e > from.getTime()),
+  ].sort((a, b) => a - b);
+
+  for (const at of candidates) {
+    const start = new Date(at);
+    if (unitsBlocked(blockers, start, new Date(at + durationMs)) < unitsTotal)
+      return start;
+  }
+  return null;
+}
+
+/**
+ * Why a bike is taken at a moment, in the words the site uses. A hold wins
+ * over a booking: "in for service" is the more useful thing to be told.
+ */
+function publicReason(blockers: Blocker[], at: Date): Blocker["reason"] {
+  const now = blockers.filter(
+    (b) => b.startsAt <= at && (b.endsAt === null || b.endsAt > at),
+  );
+  return now.find((b) => b.kind === "hold")?.reason ?? "booked";
+}
+
+/* ===================================================================== */
 /* Availability — open, because the fleet page asks it before booking    */
 /* ===================================================================== */
 
@@ -269,38 +457,48 @@ rentalsRouter.get(
      * page asks about all of them at once, and twenty round trips to answer
      * one page is how a listing gets slow as the fleet grows.
      */
-    const taken = await db
-      .select({
-        bikeId: t.rentals.bikeId,
-        n: sql<number>`count(*)::int`,
-      })
-      .from(t.rentals)
-      .where(
-        and(
-          inArray(
-            t.rentals.bikeId,
-            bikes.map((b) => b.id),
-          ),
-          inArray(t.rentals.status, [...HOLDING_STATUSES]),
-          lt(t.rentals.startsAt, query.endsAt),
-          sql`${t.rentals.endsAt} > ${query.startsAt}`,
-        ),
-      )
-      .groupBy(t.rentals.bikeId);
+    const takenBy = await blockedUnitsByBike(
+      db,
+      bikes.map((b) => b.id),
+      query.startsAt,
+      query.endsAt,
+    );
 
-    const takenBy = new Map(taken.map((row) => [row.bikeId, row.n]));
+    /*
+     * For a model with nothing free, when it next is — for a window the same
+     * length — so the page can offer a date instead of only a refusal.
+     */
+    const full = bikes.filter((b) => (takenBy.get(b.id) ?? 0) >= b.unitsTotal);
+    const blockers =
+      full.length > 0
+        ? await loadBlockers(
+            db,
+            full.map((b) => b.id),
+            query.startsAt,
+          )
+        : [];
+    const duration = query.endsAt.getTime() - query.startsAt.getTime();
 
     res.json({
       data: bikes.map((bike) => {
         const out = takenBy.get(bike.id) ?? 0;
+        const unitsAvailable = Math.max(0, bike.unitsTotal - out);
+        const mine = blockers.filter((b) => b.bikeId === bike.id);
+        const next =
+          unitsAvailable > 0
+            ? null
+            : nextFreeAt(mine, bike.unitsTotal, query.startsAt, duration);
         return {
           slug: bike.slug,
           name: bike.name,
           unitsTotal: bike.unitsTotal,
-          unitsAvailable: Math.max(0, bike.unitsTotal - out),
+          unitsAvailable,
           days,
           total: quote(bike, days),
           deposit: bike.deposit,
+          nextFreeAt: next ? next.toISOString() : null,
+          reason:
+            unitsAvailable > 0 ? null : publicReason(mine, query.startsAt),
         };
       }),
       meta: { days },
@@ -346,26 +544,18 @@ rentalsRouter.post(
         sql`select 1 from ${t.rentalBikes} where ${t.rentalBikes.id} = ${bike.id} for update`,
       );
 
-      const held = await tx
-        .select({ n: sql<number>`count(*)::int` })
-        .from(t.rentals)
-        .where(
-          and(
-            eq(t.rentals.bikeId, bike.id),
-            inArray(t.rentals.status, [...HOLDING_STATUSES]),
-            lt(t.rentals.startsAt, input.endsAt),
-            sql`${t.rentals.endsAt} > ${input.startsAt}`,
-          ),
-        );
-
-      const out = held[0]?.n ?? 0;
+      /* Rentals and the office's holds, counted by the same rule. */
+      const out =
+        (
+          await blockedUnitsByBike(tx, [bike.id], input.startsAt, input.endsAt)
+        ).get(bike.id) ?? 0;
       if (out >= bike.unitsTotal) {
         throw new ApiError(
           409,
           "no_units_available",
           bike.unitsTotal === 1
-            ? "That bike is already booked for those dates."
-            : "Every one of those is already booked for those dates.",
+            ? "That bike is not free for those dates."
+            : "Every one of those is taken for those dates.",
         );
       }
 
@@ -407,6 +597,369 @@ rentalsRouter.post(
     });
 
     res.status(201).json({ data: created });
+  }),
+);
+
+/* ===================================================================== */
+/* Live status — open: is each bike free now, and if not, from when      */
+/* ===================================================================== */
+
+/** The shortest hire, and the window "free now" is asked about. */
+const MIN_HIRE_MS = 4 * 3_600_000;
+
+/**
+ * Every published bike: how many are free right now, and when the next one
+ * is if none are.
+ *
+ * Open, like `/availability`: it is what the fleet page and the bike page
+ * print as "Available now" or "Back from 2 Jan". It says why a bike is away
+ * only in the site's words — booked, in for service — and never the office's
+ * note or who has it.
+ */
+rentalsRouter.get(
+  "/status",
+  asyncHandler(async (_req, res) => {
+    const bikes = await db
+      .select({
+        id: t.rentalBikes.id,
+        slug: t.rentalBikes.slug,
+        unitsTotal: t.rentalBikes.unitsTotal,
+      })
+      .from(t.rentalBikes)
+      .where(eq(t.rentalBikes.status, "published"));
+
+    const now = new Date();
+    const blockers = await loadBlockers(
+      db,
+      bikes.map((b) => b.id),
+      now,
+    );
+
+    res.json({
+      data: bikes.map((bike) => {
+        const mine = blockers.filter((b) => b.bikeId === bike.id);
+        const taken = unitsBlocked(
+          mine,
+          now,
+          new Date(now.getTime() + MIN_HIRE_MS),
+        );
+        const unitsFree = Math.max(0, bike.unitsTotal - taken);
+        const next =
+          unitsFree > 0
+            ? null
+            : nextFreeAt(mine, bike.unitsTotal, now, MIN_HIRE_MS);
+        return {
+          slug: bike.slug,
+          unitsTotal: bike.unitsTotal,
+          unitsFree,
+          nextFreeAt: next ? next.toISOString() : null,
+          reason: unitsFree > 0 ? null : publicReason(mine, now),
+        };
+      }),
+    });
+  }),
+);
+
+/* ===================================================================== */
+/* The office's board: every bike, what is out, what is coming           */
+/* ===================================================================== */
+
+/** Midnight in India on the day `offset` days from today, as an instant. */
+function istMidnight(offset: number): Date {
+  const ist = new Date(Date.now() + 5.5 * 3_600_000);
+  const day = ist.toISOString().slice(0, 10);
+  const at = new Date(`${day}T00:00:00+05:30`);
+  at.setUTCDate(at.getUTCDate() + offset);
+  return at;
+}
+
+const BOARD_DAYS = 14;
+
+rentalsRouter.get(
+  "/board",
+  requireStaff,
+  asyncHandler(async (_req, res) => {
+    const bikes = await db
+      .select({
+        id: t.rentalBikes.id,
+        slug: t.rentalBikes.slug,
+        name: t.rentalBikes.name,
+        category: t.rentalBikes.category,
+        image: t.rentalBikes.image,
+        status: t.rentalBikes.status,
+        unitsTotal: t.rentalBikes.unitsTotal,
+      })
+      .from(t.rentalBikes)
+      .where(sql`${t.rentalBikes.status}::text <> 'archived'`)
+      .orderBy(asc(t.rentalBikes.sortOrder), asc(t.rentalBikes.pricePerDay));
+
+    const ids = bikes.map((b) => b.id);
+    const now = new Date();
+    const horizon = istMidnight(30);
+
+    const [blockers, rentals, holds] = await Promise.all([
+      loadBlockers(db, ids, istMidnight(0)),
+      ids.length === 0
+        ? []
+        : db
+            .select({
+              bikeId: t.rentals.bikeId,
+              reference: t.rentals.reference,
+              riderName: t.rentals.riderName,
+              riderPhone: t.rentals.riderPhone,
+              startsAt: t.rentals.startsAt,
+              endsAt: t.rentals.endsAt,
+              status: t.rentals.status,
+            })
+            .from(t.rentals)
+            .where(
+              and(
+                inArray(t.rentals.bikeId, ids),
+                inArray(t.rentals.status, [...HOLDING_STATUSES]),
+                lt(t.rentals.startsAt, horizon),
+                sql`(${t.rentals.endsAt} > ${now} or ${t.rentals.status} = 'out')`,
+              ),
+            )
+            .orderBy(asc(t.rentals.startsAt)),
+      ids.length === 0
+        ? []
+        : db
+            .select()
+            .from(t.rentalHolds)
+            .where(
+              and(
+                inArray(t.rentalHolds.bikeId, ids),
+                sql`(${t.rentalHolds.endsAt} is null or ${t.rentalHolds.endsAt} > ${now})`,
+              ),
+            )
+            .orderBy(asc(t.rentalHolds.startsAt)),
+    ]);
+
+    res.json({
+      data: bikes.map((bike) => {
+        const mine = blockers.filter((b) => b.bikeId === bike.id);
+        const taken = unitsBlocked(
+          mine,
+          now,
+          new Date(now.getTime() + MIN_HIRE_MS),
+        );
+        const unitsFree = Math.max(0, bike.unitsTotal - taken);
+        const next =
+          unitsFree > 0
+            ? null
+            : nextFreeAt(mine, bike.unitsTotal, now, MIN_HIRE_MS);
+
+        const days = Array.from({ length: BOARD_DAYS }, (_, i) => {
+          const start = istMidnight(i);
+          return {
+            date: new Date(start.getTime() + 5.5 * 3_600_000)
+              .toISOString()
+              .slice(0, 10),
+            taken: unitsBlocked(mine, start, istMidnight(i + 1)),
+          };
+        });
+
+        const bikeRentals = rentals.filter((r) => r.bikeId === bike.id);
+        return {
+          ...bike,
+          unitsFree,
+          nextFreeAt: next ? next.toISOString() : null,
+          reason: unitsFree > 0 ? null : publicReason(mine, now),
+          out: bikeRentals
+            .filter((r) => r.status === "out")
+            .map((r) => ({ ...r, overdue: r.endsAt < now })),
+          upcoming: bikeRentals.filter((r) => r.status !== "out").slice(0, 6),
+          holds: holds.filter((h) => h.bikeId === bike.id),
+          days,
+          overbooked: days.filter((d) => d.taken > bike.unitsTotal).length,
+        };
+      }),
+      meta: { days: BOARD_DAYS },
+    });
+  }),
+);
+
+/* ===================================================================== */
+/* Holds: taking a bike off the road, and putting it back                */
+/* ===================================================================== */
+
+const holdCreate = z
+  .object({
+    bikeId: z.string().uuid(),
+    units: z.number().int().min(1).max(99),
+    reason: z.enum(["service", "repair", "reserved", "other"]),
+    note: z.string().trim().max(2000).nullable().optional(),
+    /** Omitted: from now. */
+    startsAt: instant.optional(),
+    /** Null or omitted: until further notice. */
+    endsAt: instant.nullable().optional(),
+  })
+  .strict();
+
+rentalsRouter.post(
+  "/holds",
+  requireStaff,
+  asyncHandler(async (req, res) => {
+    const input = parseOr400(holdCreate, req.body);
+    const startsAt = input.startsAt ?? new Date();
+    const endsAt = input.endsAt ?? null;
+
+    if (endsAt && endsAt <= startsAt) {
+      throw new ApiError(
+        400,
+        "bad_request",
+        "The bike has to come back after it goes off the road.",
+        {
+          endsAt: "The return has to be after the start.",
+        },
+      );
+    }
+
+    const found = await db
+      .select({
+        id: t.rentalBikes.id,
+        name: t.rentalBikes.name,
+        unitsTotal: t.rentalBikes.unitsTotal,
+      })
+      .from(t.rentalBikes)
+      .where(eq(t.rentalBikes.id, input.bikeId))
+      .limit(1);
+    const bike = found[0];
+    if (!bike) throw ApiError.notFound("No bike with that id.");
+
+    if (input.units > bike.unitsTotal) {
+      throw new ApiError(
+        400,
+        "bad_request",
+        `There ${bike.unitsTotal === 1 ? "is only one" : `are only ${bike.unitsTotal}`} of these.`,
+        { units: "More than the fleet has." },
+      );
+    }
+
+    const rows = await db
+      .insert(t.rentalHolds)
+      .values({
+        bikeId: bike.id,
+        units: input.units,
+        reason: input.reason,
+        note: input.note ?? null,
+        startsAt,
+        endsAt,
+        createdBy: req.user?.id ?? null,
+      })
+      .returning();
+    const hold = rows[0]!;
+
+    await recordAudit(req, {
+      action: "hold",
+      entity: "rental_bikes",
+      entityId: bike.id,
+      entityLabel: bike.name,
+      after: {
+        units: hold.units,
+        reason: hold.reason,
+        startsAt: hold.startsAt,
+        endsAt: hold.endsAt,
+      },
+    });
+
+    res.status(201).json({ data: hold });
+  }),
+);
+
+const holdUpdate = z
+  .object({
+    /** Null: until further notice. */
+    endsAt: instant.nullable(),
+  })
+  .strict();
+
+/** Moving the date a bike is due back: the repair took longer. */
+rentalsRouter.patch(
+  "/holds/:id",
+  requireStaff,
+  asyncHandler(async (req, res) => {
+    const input = parseOr400(holdUpdate, req.body);
+    const id = z.string().uuid().safeParse(req.params.id);
+    if (!id.success) throw ApiError.notFound("No such hold.");
+
+    const found = await db
+      .select()
+      .from(t.rentalHolds)
+      .where(eq(t.rentalHolds.id, id.data))
+      .limit(1);
+    const before = found[0];
+    if (!before) throw ApiError.notFound("No such hold.");
+
+    if (input.endsAt && input.endsAt <= before.startsAt) {
+      throw new ApiError(
+        400,
+        "bad_request",
+        "The return has to be after the start.",
+        {
+          endsAt: "The return has to be after the start.",
+        },
+      );
+    }
+
+    const rows = await db
+      .update(t.rentalHolds)
+      .set({ endsAt: input.endsAt })
+      .where(eq(t.rentalHolds.id, before.id))
+      .returning();
+
+    await recordAudit(req, {
+      action: "hold-moved",
+      entity: "rental_bikes",
+      entityId: before.bikeId,
+      before: { endsAt: before.endsAt },
+      after: { endsAt: input.endsAt },
+    });
+
+    res.json({ data: rows[0] });
+  }),
+);
+
+/**
+ * Back on the road, now.
+ *
+ * A hold already under way is ended at this moment rather than deleted, so
+ * the record of the bike having been in the workshop survives. One that has
+ * not started yet never happened, and goes.
+ */
+rentalsRouter.post(
+  "/holds/:id/release",
+  requireStaff,
+  asyncHandler(async (req, res) => {
+    const id = z.string().uuid().safeParse(req.params.id);
+    if (!id.success) throw ApiError.notFound("No such hold.");
+
+    const found = await db
+      .select()
+      .from(t.rentalHolds)
+      .where(eq(t.rentalHolds.id, id.data))
+      .limit(1);
+    const hold = found[0];
+    if (!hold) throw ApiError.notFound("No such hold.");
+
+    const now = new Date();
+    if (hold.startsAt >= now) {
+      await db.delete(t.rentalHolds).where(eq(t.rentalHolds.id, hold.id));
+    } else if (hold.endsAt === null || hold.endsAt > now) {
+      await db
+        .update(t.rentalHolds)
+        .set({ endsAt: now })
+        .where(eq(t.rentalHolds.id, hold.id));
+    }
+
+    await recordAudit(req, {
+      action: "hold-released",
+      entity: "rental_bikes",
+      entityId: hold.bikeId,
+      before: { units: hold.units, reason: hold.reason, endsAt: hold.endsAt },
+    });
+
+    res.json({ data: { released: true } });
   }),
 );
 

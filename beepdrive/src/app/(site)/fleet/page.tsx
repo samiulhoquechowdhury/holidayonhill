@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   getFleet,
   getAvailability,
+  getStatus,
   CATEGORIES,
   rupees,
   type Availability,
@@ -46,11 +47,12 @@ export default async function FleetPage({
    * the fleet. If the availability call fails the fleet still shows, just
    * without the quotes — a missing total is better than a missing page.
    */
-  const [result, avail] = await Promise.all([
+  const [result, avail, statuses] = await Promise.all([
     getFleet(),
     range
       ? getAvailability(rangeWindow(range).startsAt, rangeWindow(range).endsAt)
       : Promise.resolve(null),
+    getStatus(),
   ]);
   const quotes = new Map<string, Availability>(
     avail?.ok ? avail.data.map((a) => [a.slug, a]) : [],
@@ -192,6 +194,7 @@ export default async function FleetPage({
                 key={bike.id}
                 bike={bike}
                 quote={quotes.get(bike.slug)}
+                status={statuses.get(bike.slug)}
                 query={dateQuery ? `?${dateQuery}` : ""}
               />
             ))}

@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Inter_Tight, Instrument_Serif } from "next/font/google";
 import "./globals.css";
-import { Footer } from "@/components/Chrome";
-import { Nav } from "@/components/Nav";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { site } from "@/config/site";
 
@@ -33,6 +31,8 @@ const instrument = Instrument_Serif({
 export const viewport: Viewport = {
   themeColor: "#121614",
   colorScheme: "dark",
+  /* So the booking dock can sit above an iPhone's home bar, not under it. */
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
@@ -76,9 +76,9 @@ export default function RootLayout({
           Skip to content
         </a>
         <SmoothScroll />
-        <Nav />
-        <main id="main">{children}</main>
-        <Footer />
+        {/* Nav and footer belong to the route groups: the site has both,
+            the booking flow has neither. */}
+        {children}
         <div aria-hidden="true" className="grain" />
       </body>
     </html>

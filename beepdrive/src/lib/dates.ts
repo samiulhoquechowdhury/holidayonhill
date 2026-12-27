@@ -54,3 +54,21 @@ export function shortDate(s: string): string {
     timeZone: "UTC",
   });
 }
+
+/**
+ * The first collection we can promise: on the hour, at least an hour out so
+ * there is time to bring the bike, between 7am and 8pm. Late in the evening
+ * it is tomorrow at nine.
+ */
+export function firstSlot(now = Date.now()): { date: string; time: string } {
+  const ist = new Date(now + 5.5 * 3_600_000);
+  const today = ist.toISOString().slice(0, 10);
+  const hour = ist.getUTCHours() + (ist.getUTCMinutes() > 0 ? 2 : 1);
+  if (hour < 7) return { date: today, time: "09:00" };
+  if (hour > 20) {
+    const next = new Date(`${today}T00:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + 1);
+    return { date: next.toISOString().slice(0, 10), time: "09:00" };
+  }
+  return { date: today, time: `${String(hour).padStart(2, "0")}:00` };
+}

@@ -108,6 +108,11 @@ const SECTIONS: NavSection[] = [
     items: [
       { href: "/admin/rentals", label: "Rentals", icon: "receipt" },
       {
+        href: "/admin/rentals/availability",
+        label: "Availability",
+        icon: "calendar",
+      },
+      {
         href: "/admin/content/rental-bikes",
         label: "Fleet",
         icon: "bike",

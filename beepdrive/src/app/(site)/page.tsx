@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getFleet, CATEGORIES, rupees } from "@/lib/fleet";
+import { getFleet, getStatus, CATEGORIES, rupees } from "@/lib/fleet";
+import { describeStatus } from "@/lib/availability";
 import { fleetFacts } from "@/lib/fleet-facts";
 import { istToday } from "@/lib/dates";
 import { LoadError } from "@/components/Bits";
@@ -34,7 +35,7 @@ export const dynamic = "force-dynamic";
  * changed in the admin changes here too.
  */
 export default async function HomePage() {
-  const result = await getFleet();
+  const [result, statuses] = await Promise.all([getFleet(), getStatus()]);
   const fleet = result.ok ? result.data : [];
   const facts = fleetFacts(fleet);
   const kinds = CATEGORIES.filter((c) =>
@@ -87,7 +88,12 @@ export default async function HomePage() {
           .
         </p>
       ) : (
-        <FleetRail bikes={rail} />
+        <FleetRail
+          bikes={rail}
+          live={Object.fromEntries(
+            rail.map((b) => [b.slug, describeStatus(statuses.get(b.slug))]),
+          )}
+        />
       )}
 
       <RoadStory />

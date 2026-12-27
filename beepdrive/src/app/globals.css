@@ -127,6 +127,44 @@ body {
   overflow-x: clip;
 }
 
+/* The confirmation's tick: the disc pops, then the stroke draws. */
+.booked-tick {
+  animation: booked-pop 0.6s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1))
+    both;
+}
+.booked-tick-path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: booked-draw 0.5s 0.35s ease-out forwards;
+}
+@keyframes booked-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+@keyframes booked-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .booked-tick {
+    animation: none;
+  }
+  .booked-tick-path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* A page with a fixed booking dock keeps room for it at the bottom. */
+@media (max-width: 1023px) {
+  body.has-dock {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
 ::selection {
   background: var(--color-beep);
   color: var(--color-night);

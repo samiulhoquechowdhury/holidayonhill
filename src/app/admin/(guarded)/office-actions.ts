@@ -780,3 +780,100 @@ export async function recordRentalPayment(
 function refreshPublicSite() {
   revalidatePath("/", "layout");
 }
+
+/* ===================================================================== */
+/* BeepDrive availability: taking a bike off the road                    */
+/* ===================================================================== */
+
+/**
+ * `2027-01-02T18:00` from a `datetime-local` box, as an instant in India.
+ * Empty means "not given", which each caller reads its own way: a start of
+ * now, or a return of "until further notice".
+ */
+function istInstant(value: FormDataEntryValue | null): string | null {
+  const raw = typeof value === "string" ? value.trim() : "";
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw)) return null;
+  return `${raw}:00+05:30`;
+}
+
+function revalidateFleet() {
+  revalidatePath("/admin/rentals/availability");
+  revalidatePath("/admin/rentals");
+  revalidatePath("/admin");
+}
+
+const holdSchema = z.object({
+  bikeId: z.string().uuid(),
+  units: z.coerce.number().int().min(1),
+  reason: z.enum(["service", "repair", "reserved", "other"]),
+  note: z.string().max(2000).optional(),
+});
+
+export async function takeBikeOffRoad(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  await requireOffice();
+
+  const parsed = holdSchema.safeParse({
+    bikeId: formData.get("bikeId"),
+    units: formData.get("units"),
+    reason: formData.get("reason"),
+    note: String(formData.get("note") ?? "").trim() || undefined,
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "Choose how many and why, then try again." };
+  }
+
+  const startsAt = istInstant(formData.get("startsAt"));
+  const endsAt = istInstant(formData.get("endsAt"));
+
+  const result = await apiFetch("/rentals/holds", {
+    method: "POST",
+    body: JSON.stringify({
+      ...parsed.data,
+      note: parsed.data.note ?? null,
+      ...(startsAt ? { startsAt } : {}),
+      endsAt,
+    }),
+  });
+  if (!result.ok) return failed(result.error);
+
+  revalidateFleet();
+  return { ok: true };
+}
+
+export async function releaseBikeHold(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  await requireOffice();
+  const id = z.string().uuid().safeParse(formData.get("holdId"));
+  if (!id.success) return { ok: false, error: "That hold is not valid." };
+
+  const result = await apiFetch(`/rentals/holds/${id.data}/release`, {
+    method: "POST",
+  });
+  if (!result.ok) return failed(result.error);
+
+  revalidateFleet();
+  return { ok: true };
+}
+
+export async function moveBikeHoldReturn(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  await requireOffice();
+  const id = z.string().uuid().safeParse(formData.get("holdId"));
+  if (!id.success) return { ok: false, error: "That hold is not valid." };
+
+  const result = await apiFetch(`/rentals/holds/${id.data}`, {
+    method: "PATCH",
+    body: JSON.stringify({ endsAt: istInstant(formData.get("endsAt")) }),
+  });
+  if (!result.ok) return failed(result.error);
+
+  revalidateFleet();
+  return { ok: true };
+}

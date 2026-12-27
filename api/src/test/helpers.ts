@@ -159,7 +159,7 @@ export async function resetTables() {
       ${t.payments}, ${t.bookings}, ${t.permits},
       ${t.enquiries}, ${t.tripRequests},
       ${t.departures}, ${t.homestayRooms}, ${t.eventTicketTiers},
-      ${t.rentals}, ${t.rentalBikes},
+      ${t.rentalHolds}, ${t.rentals}, ${t.rentalBikes},
       ${t.auditLog}, ${t.sessions}, ${t.accounts},
       ${t.tours}, ${t.motorcycleTours}, ${t.homestays}, ${t.events},
       ${t.activities}, ${t.cafes}, ${t.journalPosts}, ${t.faqs},

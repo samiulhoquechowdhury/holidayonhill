@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 
 /**
@@ -15,7 +16,15 @@ import Lenis from "lenis";
  * own momentum is better than anything a script can imitate.
  */
 export function SmoothScroll() {
+  /*
+   * Off in the booking flow. It is a form: the browser scrolls a focused
+   * field into view itself, and inertia fighting that is a field the keyboard
+   * covers.
+   */
+  const inFlow = /^\/book(ed)?\//.test(usePathname());
+
   useEffect(() => {
+    if (inFlow) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reduce.matches) return;
 
@@ -36,7 +45,7 @@ export function SmoothScroll() {
       cancelAnimationFrame(frame);
       lenis.destroy();
     };
-  }, []);
+  }, [inFlow]);
 
   return null;
 }

@@ -8,7 +8,7 @@ import {
   db,
   t,
 } from "../test/helpers";
-import { chargedDays, quote } from "./rentals";
+import { chargedDays, quote, nextFreeAt, type Blocker } from "./rentals";
 
 /**
  * BeepDrive rentals.
@@ -221,7 +221,7 @@ describe("rentals", () => {
         })
         .expect(409);
 
-      expect(res.body.error.message).toMatch(/already booked/);
+      expect(res.body.error.message).toMatch(/not free/);
     });
 
     it("allows a second hire when there are two of them", async () => {
@@ -646,5 +646,183 @@ describe("rentals", () => {
 
       expect(actions).toEqual(["create", "payment", "status"]);
     });
+  });
+
+  describe("taking a bike off the road", () => {
+    const qs = (w: { startsAt: string; endsAt: string }, slug?: string) =>
+      `startsAt=${encodeURIComponent(w.startsAt)}&endsAt=${encodeURIComponent(
+        w.endsAt,
+      )}${slug ? `&bikeSlug=${slug}` : ""}`;
+
+    it("is refused to somebody who is not staff", async () => {
+      const bike = await makeRentalBike();
+      const traveller = await makeUser("traveller");
+      await api()
+        .post("/api/v1/rentals/holds")
+        .set("Cookie", traveller.auth)
+        .send({ bikeId: bike.id, units: 1, reason: "service" })
+        .expect(403);
+    });
+
+    it("stops a booking for the window it covers, and says when it is back", async () => {
+      const bike = await makeRentalBike({ unitsTotal: 1 });
+      const staff = await makeUser("staff");
+
+      await api()
+        .post("/api/v1/rentals/holds")
+        .set("Cookie", staff.auth)
+        .send({
+          bikeId: bike.id,
+          units: 1,
+          reason: "repair",
+          note: "Clutch cable",
+          startsAt: "2027-03-01T00:00:00.000Z",
+          endsAt: "2027-03-07T00:00:00.000Z",
+        })
+        .expect(201);
+
+      const refused = await api()
+        .post("/api/v1/rentals")
+        .send({ bikeSlug: bike.slug, ...window, ...rider })
+        .expect(409);
+      expect(refused.body.error.code).toBe("no_units_available");
+
+      const res = await api()
+        .get(`/api/v1/rentals/availability?${qs(window, bike.slug)}`)
+        .expect(200);
+      expect(res.body.data[0].unitsAvailable).toBe(0);
+      expect(res.body.data[0].reason).toBe("repair");
+      expect(res.body.data[0].nextFreeAt).toBe("2027-03-07T00:00:00.000Z");
+      /* The office's note stays in the office. */
+      expect(JSON.stringify(res.body)).not.toContain("Clutch");
+    });
+
+    it("holds only the units it names", async () => {
+      const bike = await makeRentalBike({ unitsTotal: 3 });
+      const staff = await makeUser("staff");
+
+      await api()
+        .post("/api/v1/rentals/holds")
+        .set("Cookie", staff.auth)
+        .send({ bikeId: bike.id, units: 2, reason: "service" })
+        .expect(201);
+
+      const res = await api().get("/api/v1/rentals/status").expect(200);
+      const row = res.body.data.find(
+        (r: { slug: string }) => r.slug === bike.slug,
+      );
+      expect(row.unitsFree).toBe(1);
+      expect(row.nextFreeAt).toBeNull();
+    });
+
+    it("refuses more units than the fleet has", async () => {
+      const bike = await makeRentalBike({ unitsTotal: 2 });
+      const staff = await makeUser("staff");
+      await api()
+        .post("/api/v1/rentals/holds")
+        .set("Cookie", staff.auth)
+        .send({ bikeId: bike.id, units: 3, reason: "service" })
+        .expect(400);
+    });
+
+    it("says unavailable with no date while held until further notice", async () => {
+      const bike = await makeRentalBike({ unitsTotal: 1 });
+      const staff = await makeUser("staff");
+
+      const hold = await api()
+        .post("/api/v1/rentals/holds")
+        .set("Cookie", staff.auth)
+        .send({ bikeId: bike.id, units: 1, reason: "service" })
+        .expect(201);
+
+      let res = await api().get("/api/v1/rentals/status").expect(200);
+      let row = res.body.data.find(
+        (r: { slug: string }) => r.slug === bike.slug,
+      );
+      expect(row.unitsFree).toBe(0);
+      expect(row.nextFreeAt).toBeNull();
+      expect(row.reason).toBe("service");
+
+      await api()
+        .post(`/api/v1/rentals/holds/${hold.body.data.id}/release`)
+        .set("Cookie", staff.auth)
+        .expect(200);
+
+      res = await api().get("/api/v1/rentals/status").expect(200);
+      row = res.body.data.find((r: { slug: string }) => r.slug === bike.slug);
+      expect(row.unitsFree).toBe(1);
+
+      /* Ended, not deleted: the workshop visit stays on the record. */
+      const kept = await db
+        .select()
+        .from(t.rentalHolds)
+        .where(eq(t.rentalHolds.bikeId, bike.id));
+      expect(kept).toHaveLength(1);
+      expect(kept[0]!.endsAt).not.toBeNull();
+    });
+
+    it("puts every bike on the office board with a fortnight of days", async () => {
+      const bike = await makeRentalBike({ unitsTotal: 2 });
+      const staff = await makeUser("staff");
+
+      const res = await api()
+        .get("/api/v1/rentals/board")
+        .set("Cookie", staff.auth)
+        .expect(200);
+      const row = res.body.data.find(
+        (r: { slug: string }) => r.slug === bike.slug,
+      );
+      expect(row.unitsFree).toBe(2);
+      expect(row.days).toHaveLength(14);
+      expect(row.overbooked).toBe(0);
+    });
+  });
+});
+
+describe("when a bike is next free", () => {
+  const at = (iso: string) => new Date(iso);
+  const b = (startsAt: string, endsAt: string | null, units = 1): Blocker => ({
+    bikeId: "x",
+    kind: "rental",
+    units,
+    startsAt: at(startsAt),
+    endsAt: endsAt ? at(endsAt) : null,
+    reason: "booked",
+  });
+  const day = 24 * 3_600_000;
+
+  it("is now when nothing is in the way", () => {
+    expect(nextFreeAt([], 1, at("2027-03-01T00:00:00Z"), day)).toEqual(
+      at("2027-03-01T00:00:00Z"),
+    );
+  });
+
+  it("is the end of the rental that holds it", () => {
+    const blockers = [b("2027-03-01T00:00:00Z", "2027-03-03T00:00:00Z")];
+    expect(nextFreeAt(blockers, 1, at("2027-03-01T06:00:00Z"), day)).toEqual(
+      at("2027-03-03T00:00:00Z"),
+    );
+  });
+
+  it("skips a gap too short for the hire", () => {
+    const blockers = [
+      b("2027-03-01T00:00:00Z", "2027-03-02T00:00:00Z"),
+      /* Six hours free, then booked again. */
+      b("2027-03-02T06:00:00Z", "2027-03-05T00:00:00Z"),
+    ];
+    expect(nextFreeAt(blockers, 1, at("2027-03-01T00:00:00Z"), day)).toEqual(
+      at("2027-03-05T00:00:00Z"),
+    );
+  });
+
+  it("is never, while something open-ended holds every unit", () => {
+    expect(
+      nextFreeAt(
+        [b("2027-03-01T00:00:00Z", null)],
+        1,
+        at("2027-03-02T00:00:00Z"),
+        day,
+      ),
+    ).toBeNull();
   });
 });

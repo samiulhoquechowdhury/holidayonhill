@@ -16,6 +16,7 @@ import {
   rentalFuel,
   rentalTransmission,
   rentalStatus,
+  rentalHoldReason,
 } from "./enums";
 import { users } from "./auth";
 
@@ -294,6 +295,67 @@ export const rentals = pgTable(
     check(
       "rentals_returned_after_collected",
       sql`${t.returnedAt} is null or ${t.collectedAt} is null or ${t.returnedAt} >= ${t.collectedAt}`,
+    ),
+  ],
+);
+
+/* ======================================================================= */
+/* Holds: a bike taken off the road                                       */
+/* ======================================================================= */
+
+/**
+ * The office saying "not this one, not now".
+ *
+ * ## Why a hold and not an "available" switch on the bike
+ *
+ * A switch answers one question — is it available — and none of the ones the
+ * office and the customer actually ask: since when, until when, and how many
+ * of the three are in the workshop. A switch also cannot be trusted by the
+ * availability rule: a bike flipped off on Monday and forgotten is off for a
+ * month, and one flipped back on while still on the stand gets booked.
+ *
+ * A hold is a window, like a rental. It counts against `units_total` the same
+ * way a rental does, so every availability answer — the fleet page, the
+ * booking check, the "free from" date — takes it into account without a
+ * second rule. Two of three Classics in for service is a hold of two units;
+ * the third can still be hired.
+ *
+ * `ends_at` null means until further notice: the office does not yet know.
+ * The site then says the bike is unavailable without inventing a date.
+ *
+ * Making a bike available again ends the hold now rather than deleting it,
+ * so the history of what was off the road, and why, survives.
+ */
+export const rentalHolds = pgTable(
+  "rental_holds",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    /* Cascade: a hold means nothing without its bike. */
+    bikeId: uuid("bike_id")
+      .notNull()
+      .references(() => rentalBikes.id, { onDelete: "cascade" }),
+    units: integer("units").notNull().default(1),
+    reason: rentalHoldReason("reason").notNull().default("service"),
+    /** For the office only. Never sent to the public site. */
+    note: text("note"),
+    startsAt: timestamp("starts_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    /** Null: until further notice. */
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    createdBy: uuid("created_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("rental_holds_bike_window_idx").on(t.bikeId, t.startsAt, t.endsAt),
+    check("rental_holds_units_positive", sql`${t.units} > 0`),
+    check(
+      "rental_holds_window_ordered",
+      sql`${t.endsAt} is null or ${t.endsAt} > ${t.startsAt}`,
     ),
   ],
 );

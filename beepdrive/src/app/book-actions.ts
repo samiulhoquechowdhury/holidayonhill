@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+import type { Availability, AwayReason } from "@/lib/fleet";
 
 export type BookResult = { ok: false; error: string; field?: string } | null;
 
@@ -127,4 +128,61 @@ function formField(key: string): string {
   if (key === "startsAt") return "startDate";
   if (key === "endsAt") return "endDate";
   return key;
+}
+
+export type WindowCheck =
+  | {
+      ok: true;
+      unitsAvailable: number;
+      unitsTotal: number;
+      days: number;
+      total: number;
+      deposit: number;
+      nextFreeAt: string | null;
+      reason: AwayReason | null;
+    }
+  | { ok: false; error: string };
+
+const ISO_IST = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\+05:30$/;
+
+/**
+ * Is this bike free for this window, and what does it cost — asked while
+ * somebody is still choosing dates, so the answer arrives before "Continue".
+ *
+ * A server action rather than a fetch from the browser, so the API does not
+ * have to allow this site's origin and the request shape is checked here
+ * first: a server action is a public endpoint like any other.
+ */
+export async function checkWindow(
+  bikeSlug: string,
+  startsAt: string,
+  endsAt: string,
+): Promise<WindowCheck> {
+  if (
+    !/^[a-z0-9-]{1,120}$/.test(bikeSlug) ||
+    !ISO_IST.test(startsAt) ||
+    !ISO_IST.test(endsAt)
+  ) {
+    return { ok: false, error: "Those dates are not valid." };
+  }
+
+  const params = new URLSearchParams({ startsAt, endsAt, bikeSlug });
+  const result = await apiFetch<Availability[]>(
+    `/rentals/availability?${params}`,
+  );
+  if (!result.ok) return { ok: false, error: result.error.message };
+
+  const row = result.data[0];
+  if (!row) return { ok: false, error: "That bike is not on hire just now." };
+
+  return {
+    ok: true,
+    unitsAvailable: row.unitsAvailable,
+    unitsTotal: row.unitsTotal,
+    days: row.days,
+    total: row.total,
+    deposit: row.deposit,
+    nextFreeAt: row.nextFreeAt ?? null,
+    reason: row.reason ?? null,
+  };
 }
