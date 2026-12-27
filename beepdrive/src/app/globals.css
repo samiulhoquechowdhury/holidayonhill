@@ -117,6 +117,21 @@ html {
   color-scheme: dark;
 }
 
+/*
+ * Laptop scaling. Windows laptops at 125% display scaling report a ~1536px
+ * viewport, so a layout tuned on a 1920px screen looked zoomed in there.
+ * Nearly every size here is in rem, so from 1024px up the root size follows
+ * the viewport (16px at 1920) and the page scales as one piece. The floor
+ * keeps small labels readable; rem in the clamp respects a reader's own
+ * browser font-size setting. Media queries use the initial rem, so the
+ * breakpoints do not move.
+ */
+@media (min-width: 1024px) {
+  html {
+    font-size: clamp(0.875rem, 0.8334vw, 1rem);
+  }
+}
+
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
