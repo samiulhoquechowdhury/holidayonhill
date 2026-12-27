@@ -72,6 +72,13 @@ export function Header({
 
   const close = useCallback(() => setOpen(false), []);
 
+  /*
+   * On the home page, at the top, the header has no paper of its own: the
+   * hero's film runs up behind it. The moment the page scrolls — or the menu
+   * opens — it takes the paper back.
+   */
+  const overFilm = pathname === "/" && !tight && !open;
+
   // Close on navigation.
   useEffect(() => setOpen(false), [pathname]);
 
@@ -122,15 +129,26 @@ export function Header({
         transition={{ duration: 0.45, ease: EASE }}
         style={tight ? TIGHT_BAR : undefined}
         className={cn(
-          "fixed inset-x-0 top-0 z-50 bg-paper",
+          "fixed inset-x-0 top-0 z-50",
           // The hairline is the only edge the bar has, and it appears only
           // once you have scrolled. At rest the bar and the page are one
           // surface, and a line across the top would be drawing a box around
           // nothing.
-          "border-b transition-colors duration-[var(--dur)] ease-brand",
+          "border-b transition-[background-color,border-color,color] duration-[var(--dur)] ease-brand",
           tight ? "border-b-[var(--ink-hairline)]" : "border-b-transparent",
+          overFilm ? "u-header-over-film bg-transparent" : "bg-paper",
         )}
       >
+        {/* A soft shade from the top edge, so light chrome stays legible
+            over the brightest frame of the film. Fades with the paper. */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-0 -z-10 h-[160%] bg-linear-to-b from-[rgb(20_17_13/0.5)] to-transparent",
+            "transition-opacity duration-[var(--dur)] ease-brand",
+            overFilm ? "opacity-100" : "opacity-0",
+          )}
+        />
         {/*
          * Flex, not a three-column grid, and the change fixed two real bugs.
          *
@@ -174,7 +192,18 @@ export function Header({
          * A reading measure is for paragraphs; chrome takes the frame.
          */}
         <div className="u-container-wide flex items-center justify-between gap-4 py-[var(--header-pad)] transition-[padding] duration-[var(--dur)] ease-brand">
-          <Logo />
+          {/* The mark is dark artwork, so over the film it sits on a paper
+              plate — faded in behind it, so nothing moves. */}
+          <span className="relative inline-flex shrink-0">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "pointer-events-none absolute inset-y-1 -right-1 -left-3 rounded-full bg-paper transition-opacity duration-[var(--dur)] ease-brand",
+                overFilm ? "opacity-100" : "opacity-0",
+              )}
+            />
+            <Logo className="relative" />
+          </span>
 
           <PrimaryNav pathname={pathname} reduced={Boolean(reduced)} />
 

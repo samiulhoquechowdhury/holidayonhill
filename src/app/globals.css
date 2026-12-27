@@ -485,6 +485,41 @@
    * header returns. The duration matches the header's own 0.45s so the two
    * move as one object rather than as a chase.
    */
+  /*
+   * The header resting over the home page's film.
+   *
+   * Transparent, with the chrome turned light, until the page scrolls — then
+   * it takes the paper back. Done by reassigning the ink tokens on the header
+   * rather than restyling each control: every label, hairline and the nav
+   * rule inside it reads `--ink` and friends, so one block turns them all.
+   *
+   * Anything that opens on paper inside the header (the currency menu) puts
+   * the paper's own ink back, from the `-rest` copies taken at the root.
+   */
+  :root {
+    --ink-rest: var(--ink);
+    --ink-soft-rest: var(--ink-soft);
+    --ink-faint-rest: var(--ink-faint);
+    --ink-hairline-rest: var(--ink-hairline);
+    --ink-hairline-strong-rest: var(--ink-hairline-strong);
+  }
+
+  .u-header-over-film {
+    --ink: var(--night-text);
+    --ink-soft: rgb(242 237 229 / 0.84);
+    --ink-faint: rgb(242 237 229 / 0.64);
+    --ink-hairline: rgb(242 237 229 / 0.32);
+    --ink-hairline-strong: rgb(242 237 229 / 0.6);
+  }
+
+  .u-header-over-film .bg-paper {
+    --ink: var(--ink-rest);
+    --ink-soft: var(--ink-soft-rest);
+    --ink-faint: var(--ink-faint-rest);
+    --ink-hairline: var(--ink-hairline-rest);
+    --ink-hairline-strong: var(--ink-hairline-strong-rest);
+  }
+
   .u-under-header {
     top: var(--header-h);
     transition: top 0.45s var(--ease);
