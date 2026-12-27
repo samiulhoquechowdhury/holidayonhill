@@ -14,7 +14,6 @@ import { PermitPanel } from "@/components/home/PermitPanel";
 import { JournalGrid } from "@/components/home/JournalGrid";
 import { CreatorBand } from "@/components/home/CreatorBand";
 import { ClosingCard } from "@/components/home/ClosingCard";
-import { getLowestTourPrice } from "@/lib/content-db";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -81,7 +80,7 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   return (
     <>
-      <LuxeHero fromPrice={await getLowestTourPrice()} />
+      <LuxeHero />
       <OfferMarquee />
       <Manifesto />
       <SignatureJourneys />

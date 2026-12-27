@@ -3,7 +3,6 @@ import { HeroFilm, HeroFilmPlace } from "./HeroFilm";
 import { Accent } from "@/components/primitives/Accent";
 import { headlineChips } from "@/config/showcase";
 import { LocalClock } from "./LocalClock";
-import { Price } from "@/components/currency/Price";
 import { cn } from "@/lib/cn";
 
 /**
@@ -34,7 +33,7 @@ import { cn } from "@/lib/cn";
  * LCP budget on a throttled connection. Everything below the fold is GSAP;
  * this is the one place it must not be.
  */
-export function LuxeHero({ fromPrice }: { fromPrice: number }) {
+export function LuxeHero() {
   return (
     <HeroFilm className="is-dark text-night-text">
       <section className="relative flex min-h-[100svh] flex-col pt-[calc(var(--header-h)+1.5rem)] pb-5 sm:pt-[calc(var(--header-h)+2.5rem)] sm:pb-7 lg:pt-[calc(var(--header-h)+4rem)] lg:pb-9">
@@ -94,23 +93,6 @@ export function LuxeHero({ fromPrice }: { fromPrice: number }) {
               className="size-1.5 rounded-full bg-ember"
             />
             <HeroFilmPlace />
-          </span>
-
-          {/* The qualifier drops below `sm`. At 390px the two columns fight
-              for about 90px each and both wrap to three lines, which turns a
-              price into a paragraph. */}
-          <span className="u-glass flex items-center gap-5 rounded-[var(--radius-card)] px-4 py-3 text-ink sm:px-6 sm:py-4">
-            <span>
-              <span className="u-label block text-ink-faint">
-                Seven nights, from
-              </span>
-              <span className="u-num mt-1 block font-display text-22 sm:text-28">
-                <Price rupees={fromPrice} variant="stacked" />
-              </span>
-            </span>
-            <span className="u-label hidden max-w-28 text-right leading-relaxed text-ink-faint sm:block">
-              per person, all in
-            </span>
           </span>
         </div>
       </section>
