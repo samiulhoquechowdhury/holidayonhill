@@ -21,13 +21,10 @@ export function FlowHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
         <Link
           href="/"
-          className="press text-bone flex items-center gap-2"
+          className="press shrink-0 rounded-full"
           aria-label={`${site.name} home`}
         >
-          <Logo size={32} />
-          <span className="text-15 hidden font-[family-name:var(--font-display)] font-semibold tracking-[-0.03em] sm:inline">
-            Beep<span className="text-[var(--color-beep)]">Drive</span>
-          </span>
+          <Logo size={48} className="size-12" />
         </Link>
 
         <p className="mx-auto hidden items-center gap-2 text-12 text-ink-soft md:flex">

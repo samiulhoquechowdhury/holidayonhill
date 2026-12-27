@@ -68,20 +68,14 @@ export function Nav() {
   return (
     <header className="pointer-events-none sticky top-0 z-50 h-20 px-3 pt-4 sm:px-6">
       <div className="pointer-events-auto relative mx-auto flex max-w-[90rem] items-center gap-2">
+        {/* The roundel alone: it already carries the name, and it is drawn a
+            size larger than the bar so the scooter and lettering read. */}
         <Link
           href="/"
-          className={`${pill} press text-bone hover:border-line-strong gap-2.5 pr-5 pl-1.5`}
+          aria-label={`${site.name} home — ${site.tagline}`}
+          className="press shrink-0 rounded-full shadow-[0_10px_30px_-12px_rgb(0_0_0/0.9)] transition-transform duration-[var(--t-med)] ease-[var(--ease-out)] hover:scale-[1.04]"
         >
-          <Logo size={38} />
-          <span className="leading-none">
-            <span className="text-15 block font-[family-name:var(--font-display)] font-semibold tracking-[-0.03em]">
-              Beep<span className="text-[var(--color-beep)]">Drive</span>
-            </span>
-            <span className="text-bone/55 mt-0.5 block text-[0.6rem] font-medium tracking-[0.22em] uppercase">
-              Self drive
-            </span>
-          </span>
-          <span className="sr-only">— {site.tagline}</span>
+          <Logo size={64} className="size-14 sm:size-16" />
         </Link>
 
         <nav

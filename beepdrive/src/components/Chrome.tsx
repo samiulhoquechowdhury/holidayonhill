@@ -16,15 +16,23 @@ import logo from "@/../public/beepdrive-logo.png";
  * knows its dimensions at build time and the header does not shift as it
  * loads.
  */
-export function Logo({ size = 36 }: { size?: number }) {
+export function Logo({
+  size = 36,
+  className = "",
+}: {
+  size?: number;
+  className?: string;
+}) {
   return (
     <Image
       src={logo}
       alt=""
       width={size}
       height={size}
+      // The lettering is thin lime on black; the default quality smears it.
+      quality={95}
       priority
-      className="rounded-full"
+      className={`rounded-full ${className}`}
     />
   );
 }
