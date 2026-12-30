@@ -47,15 +47,15 @@ const PUBLIC_COLUMNS = {
 } as const;
 
 /**
- * At least 12 characters, and nothing else.
+ * At least 6 characters, and nothing else.
  *
  * No required mix of character classes. Composition rules push people to
  * `Password1!` and NIST SP 800-63B advises against them; length is what
- * actually costs an attacker. 12 is the floor, matching the seed script.
+ * actually costs an attacker. 6 is the floor the client asked for.
  */
 const password = z
   .string()
-  .min(12, "Use at least 12 characters.")
+  .min(6, "Use at least 6 characters.")
   .max(200, "That is longer than 200 characters.");
 
 const userCreate = z

@@ -6,7 +6,7 @@
  * outbound URL is declared here so a domain change is a one-file edit.
  */
 
-export const BEEPDRIVE_URL = "https://beepdrive.com";
+export const BEEPDRIVE_URL = "https://beepdrive.in";
 
 /**
  * Beep Drive's deep-link contract is unconfirmed (open question 5 in the

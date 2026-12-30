@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import type { CreatorReel, CreatorStill } from "@/config/creators";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/influencers" },
   title: "Creator programme",
   description:
     "Ride with us and shoot it. A seat on a scheduled departure across the eight states of Northeast India, in exchange for the work you were going to make anyway.",

@@ -5,6 +5,7 @@ import { ILPForm } from "./ILPForm";
 import { toISO } from "@/lib/date";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/ilp/apply" },
   title: "Apply for an Inner Line Permit",
   description:
     "Apply for an Inner Line Permit for Arunachal Pradesh, Nagaland, Mizoram or Manipur. We process it at no charge.",

@@ -131,6 +131,9 @@ intakeRouter.post(
       .insert(t.tripRequests)
       .values({
         reference: input.reference,
+        /* Set when the web app forwarded a signed-in session; the account
+           dashboard lists a traveller's trips by this. */
+        userId: req.user?.id ?? null,
         state: input.state as never,
         stateName: input.stateName,
         party: input.party,

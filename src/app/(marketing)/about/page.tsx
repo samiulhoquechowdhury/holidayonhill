@@ -6,11 +6,12 @@ import { Reveal } from "@/components/layout/Reveal";
 import { Media } from "@/components/primitives/Media";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { ButtonLink } from "@/components/primitives/Button";
-import { getDestinations } from "@/content/destinations";
-import { getTours } from "@/content/tours";
-import { site } from "@/config/site";
+
+import { getDestinations, getSiteCopy } from "@/lib/content-db";
+import { getTours } from "@/lib/content-db";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/about" },
   title: "About us",
   description:
     "Who we are, how we run trips in Northeast India, and where the money goes.",
@@ -35,9 +36,10 @@ const PRINCIPLES = [
   },
 ];
 
-export default function AboutPage() {
-  const destinations = getDestinations();
-  const tours = getTours();
+export default async function AboutPage() {
+  const copy = await getSiteCopy();
+  const destinations = await getDestinations();
+  const tours = await getTours();
 
   return (
     <>
@@ -122,7 +124,7 @@ export default function AboutPage() {
           </h2>
           <p className="mt-5 text-18 text-ink-soft">
             If you have a shape of trip in mind that does not match anything
-            here, say so. We are based in {site.contact.address} and we answer
+            here, say so. We are based in {copy.contact.address} and we answer
             our own email.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">

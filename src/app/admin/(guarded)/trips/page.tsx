@@ -91,7 +91,11 @@ export default async function TripsPage({
     return (
       <>
         <PageHeading title="Itineraries" />
-        <LoadError what="itineraries" message={result.error.message} />
+        <LoadError
+          what="itineraries"
+          message={result.error.message}
+          details={result.error.details}
+        />
       </>
     );
   }

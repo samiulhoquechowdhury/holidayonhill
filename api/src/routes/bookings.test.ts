@@ -1,6 +1,14 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { eq } from "drizzle-orm";
-import { api, makeUser, makeTour, resetTables, db, t } from "../test/helpers";
+import {
+  api,
+  makeUser,
+  makeTour,
+  makeMotorcycleTour,
+  resetTables,
+  db,
+  t,
+} from "../test/helpers";
 
 /**
  * Selling seats and taking money.
@@ -445,5 +453,156 @@ describe("cancelling", () => {
     /* Cancelling again must not hand back the same seats a second time. */
     await cancel();
     expect(await seats()).toBe(5);
+  });
+});
+
+/**
+ * The office's filters.
+ *
+ * The list is how the office answers "who is travelling next month" and
+ * "what did we sell this week", which are two different columns — so the
+ * range has to be able to say which one it means.
+ */
+describe("filtering the office list", () => {
+  beforeEach(resetTables);
+
+  /** A booking of `kind` departing on `startDate`. */
+  async function booking(kind: "tour" | "moto", startDate: string) {
+    const owner = await makeUser("traveller");
+
+    if (kind === "tour") {
+      const { tour, departure } = await makeTour({ seats: 10 });
+      const res = await api()
+        .post("/api/v1/bookings")
+        .set("Cookie", owner.auth)
+        .send({
+          kind: "tour",
+          productId: tour.id,
+          departureId: departure.id,
+          startDate,
+          endDate: startDate,
+          travellers: 1,
+          total: 10_000,
+          deposit: 0,
+          leadName: "A Traveller",
+          leadEmail: "a@test.invalid",
+          leadPhone: "+919000000000",
+        })
+        .expect(201);
+      return res.body.data;
+    }
+
+    const moto = await makeMotorcycleTour();
+
+    const res = await api()
+      .post("/api/v1/bookings")
+      .set("Cookie", owner.auth)
+      .send({
+        kind: "moto",
+        productId: moto.id,
+        startDate,
+        endDate: startDate,
+        travellers: 1,
+        total: 20_000,
+        deposit: 0,
+        leadName: "A Rider",
+        leadEmail: "r@test.invalid",
+        leadPhone: "+919000000001",
+      })
+      .expect(201);
+    return res.body.data;
+  }
+
+  async function list(staffAuth: string, query: string) {
+    const res = await api()
+      .get(`/api/v1/bookings?${query}`)
+      .set("Cookie", staffAuth)
+      .expect(200);
+    return res.body;
+  }
+
+  it("filters by one kind, and by several at once", async () => {
+    const staff = await makeUser("staff");
+    await booking("tour", "2027-03-10");
+    await booking("moto", "2027-03-12");
+
+    expect((await list(staff.auth, "kind=tour")).meta.total).toBe(1);
+    expect((await list(staff.auth, "kind=moto")).meta.total).toBe(1);
+    expect((await list(staff.auth, "kind=tour,moto")).meta.total).toBe(2);
+    expect((await list(staff.auth, "")).meta.total).toBe(2);
+  });
+
+  it("filters by departure date, inclusive at both ends", async () => {
+    const staff = await makeUser("staff");
+    await booking("tour", "2027-03-01");
+    await booking("tour", "2027-03-15");
+    await booking("tour", "2027-04-02");
+
+    expect(
+      (await list(staff.auth, "from=2027-03-01&to=2027-03-31")).meta.total,
+    ).toBe(2);
+    // Both bounds included, not just the span between them.
+    expect(
+      (await list(staff.auth, "from=2027-03-01&to=2027-03-01")).meta.total,
+    ).toBe(1);
+    // An open end is allowed.
+    expect((await list(staff.auth, "from=2027-04-01")).meta.total).toBe(1);
+    expect((await list(staff.auth, "to=2027-03-01")).meta.total).toBe(1);
+  });
+
+  it("filters on the booked date when asked, including the last day", async () => {
+    const staff = await makeUser("staff");
+    await booking("tour", "2027-03-10");
+
+    const today = new Date().toISOString().slice(0, 10);
+    // `booked_at` is a timestamp: an inclusive "to" of today must still
+    // match a booking made a few seconds ago, not stop at midnight.
+    expect(
+      (await list(staff.auth, `on=booked&from=${today}&to=${today}`)).meta
+        .total,
+    ).toBe(1);
+    expect(
+      (await list(staff.auth, "on=booked&from=2020-01-01&to=2020-01-02")).meta
+        .total,
+    ).toBe(0);
+  });
+
+  it("combines a kind with a date range", async () => {
+    const staff = await makeUser("staff");
+    await booking("tour", "2027-03-10");
+    await booking("moto", "2027-03-11");
+    await booking("moto", "2027-09-01");
+
+    const res = await list(
+      staff.auth,
+      "kind=moto&from=2027-03-01&to=2027-03-31",
+    );
+    expect(res.meta.total).toBe(1);
+    expect(res.data[0].kind).toBe("moto");
+  });
+
+  it("refuses a range it cannot read rather than ignoring it", async () => {
+    const staff = await makeUser("staff");
+    await booking("tour", "2027-03-10");
+
+    // Silently dropping these would show the unfiltered list, and the
+    // operator would have no way to tell the filter had not applied.
+    await api()
+      .get("/api/v1/bookings?from=last-tuesday")
+      .set("Cookie", staff.auth)
+      .expect(400);
+    await api()
+      .get("/api/v1/bookings?from=2027-05-01&to=2027-04-01")
+      .set("Cookie", staff.auth)
+      .expect(400);
+  });
+
+  it("reports money for the filtered set, not for everything", async () => {
+    const staff = await makeUser("staff");
+    await booking("tour", "2027-03-10"); // 10,000
+    await booking("moto", "2027-03-11"); // 20,000
+
+    expect((await list(staff.auth, "")).meta.valueBooked).toBe(30_000);
+    expect((await list(staff.auth, "kind=moto")).meta.valueBooked).toBe(20_000);
   });
 });

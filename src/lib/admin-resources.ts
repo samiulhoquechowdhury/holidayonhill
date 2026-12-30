@@ -136,6 +136,28 @@ export const RESOURCES: ResourceDef[] = [
     publishable: true,
   },
   {
+    slug: "rental-bikes",
+    title: "BeepDrive fleet",
+    singular: "bike",
+    blurb:
+      "The self-drive two-wheelers on beepdrive.in, with their daily rate and how many of each there are.",
+    titleField: "name",
+    columns: [
+      { key: "category", label: "Kind" },
+      { key: "engineCc", label: "Engine", numeric: true },
+      { key: "pricePerDay", label: "Per day", numeric: true, money: true },
+      { key: "unitsTotal", label: "Units", numeric: true },
+    ],
+    publishable: true,
+    /*
+     * Points at the other site, which is a different origin, so this is an
+     * absolute URL rather than a path. `publicPath` is only ever used as a
+     * link target, and the admin opens it in a new tab.
+     */
+    publicPath: (slug) =>
+      `${process.env.NEXT_PUBLIC_BEEPDRIVE_URL ?? "https://beepdrive.in"}/fleet/${slug}`,
+  },
+  {
     slug: "destinations",
     title: "Destinations",
     singular: "destination",
@@ -157,6 +179,33 @@ export const RESOURCES: ResourceDef[] = [
       "Places to eat near the houses. No opening hours by design — a stale one sends somebody to a closed door.",
     titleField: "name",
     columns: [{ key: "locality", label: "Where" }],
+    publishable: true,
+  },
+  {
+    slug: "campsites",
+    title: "Campsites",
+    singular: "campsite",
+    blurb:
+      "Ground with permission to pitch on it. These arrive as drafts on purpose — publishing one says the place is real and that you may camp there. Leave facilities empty if there are none; the page says so in words.",
+    titleField: "name",
+    columns: [
+      { key: "state", label: "State" },
+      { key: "locality", label: "Where" },
+    ],
+    publishable: true,
+    publicPath: (slug: string) => `/campsites/${slug}`,
+  },
+  {
+    slug: "dining",
+    title: "Dining",
+    singular: "evening",
+    blurb:
+      "The evenings on the home page. Leave the price blank until it is settled — a blank shows no price, which is better than a wrong one.",
+    titleField: "name",
+    columns: [
+      { key: "kind", label: "Kind" },
+      { key: "location", label: "Where" },
+    ],
     publishable: true,
   },
   {

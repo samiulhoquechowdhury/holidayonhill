@@ -23,7 +23,8 @@ import {
   parseOr400,
 } from "./http";
 import { recordAudit, diff } from "./audit";
-import { requireAdmin } from "../middleware/session";
+import { requireAdmin, requireStaff } from "../middleware/session";
+import { describeFields } from "./fields";
 
 /**
  * One router, for every editable catalogue table.
@@ -68,6 +69,23 @@ export type ResourceConfig = {
   defaultOrder: SQL[];
   createSchema: ZodTypeAny;
   updateSchema: ZodTypeAny;
+  /**
+   * Tables whose rows must not be orphaned by a delete, with the words to
+   * say so. Only needed where the foreign key is `ON DELETE RESTRICT`;
+   * cascades and set-nulls need no warning because nothing is refused.
+   *
+   * Declared rather than discovered: Postgres knows the constraints, but
+   * only by name, and `bookings_tour_id_tours_id_fk` is not a sentence an
+   * operator can act on.
+   */
+  blockedBy?: {
+    table: PgTable;
+    /** The column in that table pointing back at this one. */
+    column: AnyColumn;
+    /** "booking" / "bookings". */
+    one: string;
+    many: string;
+  }[];
 };
 
 export function resourceRouter(cfg: ResourceConfig): Router {
@@ -157,6 +175,29 @@ export function resourceRouter(cfg: ResourceConfig): Router {
       res.json({
         data: rows,
         meta: { total: counted[0]?.total ?? 0, limit, offset },
+      });
+    }),
+  );
+
+  /* ------------------------------------------------------------------ */
+  /* GET /fields                                                        */
+  /* ------------------------------------------------------------------ */
+  /*
+   * Registered BEFORE /:idOrSlug, which would otherwise swallow it and go
+   * looking for a record whose slug is "fields".
+   *
+   * Staff only. It describes the shape of the table, which is of no use to a
+   * public reader and tells anybody else exactly which columns exist.
+   */
+  router.get(
+    "/fields",
+    requireStaff,
+    asyncHandler(async (_req, res) => {
+      res.json({
+        data: {
+          create: describeFields(cfg.table, cfg.createSchema),
+          update: describeFields(cfg.table, cfg.updateSchema),
+        },
       });
     }),
   );
@@ -325,12 +366,46 @@ export function resourceRouter(cfg: ResourceConfig): Router {
 
       /*
        * The foreign keys from `bookings` are ON DELETE RESTRICT, so deleting
-       * a product somebody has booked raises 23503 and the error middleware
-       * turns it into a 400 saying so. That is deliberate: the alternatives
-       * are cascading (destroying the record of a sale) or nulling (a booking
-       * for nothing). Archiving is the route for a product that no longer
-       * runs, which is why `/archive` exists above.
+       * a product somebody has booked raises 23503 whatever this does. That
+       * is deliberate: the alternatives are cascading (destroying the record
+       * of a sale) or nulling (a booking for nothing). Archiving is the route
+       * for a product that no longer runs, which is why `/archive` exists.
+       *
+       * Letting the constraint fire is correct but not explainable: the error
+       * middleware can only say "does not exist, or is still in use", because
+       * at that point all it has is a constraint name. So the references are
+       * counted first, which turns an unhelpful 400 into "3 bookings refer to
+       * this tour" — the operator then knows to archive it instead, and knows
+       * the deletion was refused rather than half-done.
+       *
+       * The constraint remains the thing that guarantees it. This check races
+       * with a booking being made in the same instant; the FK does not.
        */
+      for (const ref of cfg.blockedBy ?? []) {
+        const [{ count = 0 } = {}] = await db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(ref.table)
+          .where(eq(ref.column, idOf(before) as never));
+
+        if (count > 0) {
+          const one = count === 1;
+          throw ApiError.conflict(
+            `${count} ${one ? ref.one : ref.many} ${one ? "refers" : "refer"} ` +
+              `to this ${singular(name)}, so it cannot be deleted. ` +
+              `Archive it instead to take it off the site.`,
+            /*
+             * No `details`. Throughout this API `details` is a map of field
+             * name to what is wrong with that field — that is what
+             * `fieldErrors` produces and what both clients assume. Putting
+             * the count in here read as a field error called "bookings"
+             * whose message was "1", and the client showed "1" in place of
+             * the whole explanation. The count belongs in the sentence,
+             * where it already is.
+             */
+          );
+        }
+      }
+
       await db.delete(table).where(eq(idColumn, idOf(before) as never));
 
       await recordAudit(req, {
@@ -356,7 +431,19 @@ export function resourceRouter(cfg: ResourceConfig): Router {
      * ordinary request `GET /tours/the-tawang-run`.
      */
     if (UUID_RE.test(key)) matchers.push(eq(idColumn, key as never));
-    if (slugColumn) matchers.push(eq(slugColumn, key as never));
+    /*
+     * The slug side has the same hazard, and `destinations` is where it bites:
+     * that table's slug column is the `state_slug` *enum*, so Postgres parses
+     * the value before it compares. Any string that is not one of the eight
+     * states reaches `enum_in` and raises 22P02 — a 500 for what should be a
+     * plain 404, whether the caller passed a uuid or simply guessed wrong.
+     *
+     * Comparing as text sidesteps the parse entirely and behaves identically
+     * for the ordinary `text` slug columns. It does forgo an index on the
+     * slug, which is irrelevant at these table sizes (the largest is 47 rows)
+     * and would be worth an expression index long before it mattered.
+     */
+    if (slugColumn) matchers.push(sql`${slugColumn}::text = ${key}`);
     if (!matchers.length) return undefined;
 
     const rows = await db

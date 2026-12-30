@@ -6,6 +6,8 @@ import {
   gte,
   ilike,
   inArray,
+  lt,
+  lte,
   or,
   sql,
   type SQL,
@@ -206,6 +208,23 @@ bookingsRouter.post(
   }),
 );
 
+/** Midnight UTC on the day after `date`, as the exclusive end of a range. */
+function dayAfter(date: string): Date {
+  const end = new Date(`${date}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + 1);
+  return end;
+}
+
+/**
+ * `from` and `to` for the list. Either may be omitted, giving an open end.
+ */
+const dateRange = z
+  .object({ from: isoDate.optional(), to: isoDate.optional() })
+  .refine((v) => !v.from || !v.to || v.from <= v.to, {
+    path: ["to"],
+    message: "The end of the range is before its start.",
+  });
+
 /* ===================================================================== */
 /* GET / — the office's list                                             */
 /* ===================================================================== */
@@ -237,7 +256,52 @@ bookingsRouter.get(
       );
     }
     if (typeof req.query.kind === "string" && req.query.kind.trim()) {
-      where.push(eq(t.bookings.kind, req.query.kind as never));
+      where.push(
+        inArray(
+          t.bookings.kind,
+          req.query.kind.split(",").map((s) => s.trim()) as never[],
+        ),
+      );
+    }
+
+    /*
+     * Date range.
+     *
+     * Two different questions are asked of this table and they need
+     * different columns: "who is travelling in March" is `start_date`, and
+     * "what did we sell last week" is `booked_at`. `on` chooses; travelling
+     * is the default because it is the one the office asks daily.
+     *
+     * The range matches on the departure date rather than on the whole trip
+     * overlapping the window. A tour that leaves in February and returns in
+     * March is a February departure to everyone who works here, and the
+     * alternative quietly lists it under both months.
+     *
+     * Bad input is refused rather than ignored: silently dropping an
+     * unparseable `from` shows the unfiltered list, and an operator reading
+     * "4 bookings" has no way to tell the filter did not apply.
+     */
+    const on = req.query.on === "booked" ? "booked" : "start";
+    const range = parseOr400(dateRange, {
+      from: req.query.from || undefined,
+      to: req.query.to || undefined,
+    });
+
+    if (on === "booked") {
+      if (range.from)
+        where.push(
+          gte(t.bookings.bookedAt, new Date(`${range.from}T00:00:00Z`)),
+        );
+      /*
+       * `booked_at` is a timestamp, so an inclusive "to" is "before the
+       * start of the next day". Comparing it against the bare date pins the
+       * bound to midnight and silently drops everything booked during the
+       * last day of the range.
+       */
+      if (range.to) where.push(lt(t.bookings.bookedAt, dayAfter(range.to)));
+    } else {
+      if (range.from) where.push(gte(t.bookings.startDate, range.from));
+      if (range.to) where.push(lte(t.bookings.startDate, range.to));
     }
 
     const predicate = where.length

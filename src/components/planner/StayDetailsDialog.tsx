@@ -6,7 +6,6 @@ import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/currency";
 import { roomGalleries } from "@/config/showcase";
-import { STAY_AMENITIES } from "@/content/day-options";
 import type { StayOption } from "@/content/day-options";
 
 const KIND_LABEL: Record<StayOption["kind"], string> = {
@@ -218,11 +217,20 @@ function AmenityIcon({ name }: { name: IconName }) {
  * here *is* the backdrop, and marking that would hand the page's scroll back
  * to the wheel the moment the pointer left the panel.
  */
-export function StayDetailsDialog({ stay }: { stay: StayOption }) {
+export function StayDetailsDialog({
+  stay,
+  amenities,
+}: {
+  stay: StayOption;
+  /*
+   * Passed in rather than looked up here: the copy lives in Postgres so the
+   * office can edit it, and this is a client component. See `TripPlan`.
+   */
+  amenities: { label: string; items: string[]; note: string };
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [frame, setFrame] = useState(0);
-  const amenities = STAY_AMENITIES[stay.kind];
 
   /*
    * The hero photograph first, then the rest of the set.
@@ -284,7 +292,7 @@ export function StayDetailsDialog({ stay }: { stay: StayOption }) {
         className={cn(
           /* The element is the viewport; the panel inside it is the dialog. */
           "fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none",
-          "place-items-center overflow-hidden bg-transparent p-4 open:grid",
+          "place-items-center overflow-hidden bg-transparent p-4 open:grid max-sm:place-items-end max-sm:p-0",
           "backdrop:bg-[rgb(28_25_21/0.62)] backdrop:backdrop-blur-md",
         )}
       >
@@ -298,7 +306,7 @@ export function StayDetailsDialog({ stay }: { stay: StayOption }) {
                reaches the window — including the ones over this panel. */
             data-lenis-prevent
             className={cn(
-              "u-scrollbar-slim flex max-h-[calc(100dvh_-_2rem)] w-full max-w-[44rem] flex-col",
+              "u-scrollbar-slim flex max-h-[calc(100dvh_-_2rem)] w-full max-w-[44rem] flex-col motion-reduce:animate-none max-sm:max-h-[92dvh] max-sm:[animation:sheet-rise_420ms_cubic-bezier(0.22,1,0.36,1)] max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)]",
               "overflow-y-auto overscroll-contain rounded-[var(--radius-card)] bg-paper text-ink",
               "shadow-[0_40px_90px_-30px_rgb(28_25_21/0.55)]",
             )}

@@ -1326,7 +1326,16 @@ export const PLACE_OPTIONS: Record<string, PlaceOptions> = {
  * broken, and these three read as a place we have not written up yet, which
  * is the truth.
  */
-const GENERIC: PlaceOptions = {
+/*
+ * The fallback for a place with nothing written for it.
+ *
+ * Exported so the content dump can seed it alongside the named places, under
+ * the reserved key "*". It is traveller-facing copy with prices in it, so it
+ * belongs in the database with the rest; leaving it behind in code would mean
+ * the one set of options shown for an unlisted place was the one set an admin
+ * could not edit.
+ */
+export const GENERIC: PlaceOptions = {
   stays: [
     stay(
       "gen-standard",

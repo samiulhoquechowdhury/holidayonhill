@@ -32,10 +32,9 @@ import * as schema from "./schema";
  *
  * ## Why `server-only` is the first line
  *
- * Same reason as `src/lib/supabase.ts`: this module reads a connection string
- * with a password in it. Importing it from a client component would put that
- * in a browser bundle. The import makes that a build error rather than
- * something code review has to catch.
+ * This module reads a connection string with a password in it. Importing it
+ * from a client component would put that in a browser bundle. The import
+ * makes that a build error rather than something code review has to catch.
  */
 
 const { Pool } = pg;
@@ -60,9 +59,9 @@ const globalForDb = globalThis as unknown as { howPool?: pg.Pool };
  * into is worse than a build that stops") and the consequence was that no
  * pull request could pass CI and the work could not be merged at all.
  *
- * So it matches `src/lib/supabase.ts`: the build succeeds, and the first
- * query fails with a connection error naming the host it could not reach.
- * The warning below is what makes that diagnosable from a deploy log.
+ * So: the build succeeds, and the first query fails with a connection error
+ * naming the host it could not reach. The warning below is what makes that
+ * diagnosable from a deploy log.
  *
  * An empty string is handed to `pg` deliberately rather than `undefined`: it
  * keeps `Pool` from silently falling back to `PGHOST`/`PGUSER` and connecting

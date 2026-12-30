@@ -32,7 +32,7 @@ accountRouter.get(
     const me = req.user!;
     const today = new Date().toISOString().slice(0, 10);
 
-    const [profile, upcoming, past, permits] = await Promise.all([
+    const [profile, upcoming, past, permits, trips] = await Promise.all([
       db
         .select({
           id: t.users.id,
@@ -93,6 +93,33 @@ accountRouter.get(
         .from(t.permits)
         .where(eq(t.permits.userId, me.id))
         .orderBy(desc(t.permits.validFrom)),
+
+      /*
+       * Itineraries sent from the planner while signed in. Matched on the
+       * user id only — never on the lead email, which a password account has
+       * not verified, so matching on it would show somebody else's trip to
+       * anyone who registered with their address.
+       */
+      db
+        .select({
+          id: t.tripRequests.id,
+          reference: t.tripRequests.reference,
+          state: t.tripRequests.state,
+          stateName: t.tripRequests.stateName,
+          party: t.tripRequests.party,
+          startDate: t.tripRequests.startDate,
+          endDate: t.tripRequests.endDate,
+          nights: t.tripRequests.nights,
+          adults: t.tripRequests.adults,
+          children: t.tripRequests.children,
+          total: t.tripRequests.total,
+          deposit: t.tripRequests.deposit,
+          status: t.tripRequests.status,
+          createdAt: t.tripRequests.createdAt,
+        })
+        .from(t.tripRequests)
+        .where(eq(t.tripRequests.userId, me.id))
+        .orderBy(desc(t.tripRequests.createdAt)),
     ]);
 
     if (!profile[0]) {
@@ -112,6 +139,7 @@ accountRouter.get(
         upcomingBookings: upcoming,
         pastBookings: past,
         permits,
+        trips,
       },
     });
   }),

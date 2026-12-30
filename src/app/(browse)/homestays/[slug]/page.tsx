@@ -13,7 +13,7 @@ import { HouseFacts } from "@/components/homestays/HouseFacts";
 import { HouseHighlights } from "@/components/homestays/HouseHighlights";
 import { HouseGallery } from "@/components/homestays/HouseGallery";
 import { HouseLocator } from "@/components/homestays/LocatorMap";
-import { StayCard } from "@/components/cards/ResultCard";
+import { HouseCard } from "@/components/homestays/HouseCard";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { Chip } from "@/components/primitives/Chip";
 import { Price } from "@/components/currency/Price";
@@ -22,12 +22,13 @@ import {
   getHomestayBySlug,
   getHomestays,
   getHomestaysByState,
-} from "@/content/homestays";
+} from "@/lib/content-db";
 import { getDestinationName } from "@/content/destinations";
 import type { MealPlan } from "@/content/types";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
 
-export function generateStaticParams() {
-  return getHomestays().map((stay) => ({ slug: stay.slug }));
+export async function generateStaticParams() {
+  return (await getHomestays()).map((stay) => ({ slug: stay.slug }));
 }
 
 export async function generateMetadata({
@@ -36,9 +37,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const stay = getHomestayBySlug(slug);
+  const stay = await getHomestayBySlug(slug);
   if (!stay) return {};
-  return { title: stay.name, description: stay.intro.slice(0, 155) };
+  return {
+    alternates: { canonical: `/homestays/${slug}` },
+    title: stay.name,
+    description: stay.intro.slice(0, 155),
+  };
 }
 
 /**
@@ -64,14 +69,16 @@ export default async function HomestayPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const stay = getHomestayBySlug(slug);
+  const stay = await getHomestayBySlug(slug);
   if (!stay) notFound();
 
   // Computed on the server so the default check-in date is identical in the
   // HTML and on hydration.
   const today = toISO(new Date());
 
-  const nearby = getHomestaysByState(stay.state).filter((s) => s.slug !== slug);
+  const nearby = (await getHomestaysByState(stay.state))
+    .filter((s) => s.slug !== slug)
+    .slice(0, 4);
   const stateName = getDestinationName(stay.state);
   /* Hero first, then the rest of the set. `filter` because `image` is
      optional on the type and a hole in the middle of a strip is worse than
@@ -82,6 +89,12 @@ export default async function HomestayPage({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Homestays", path: "/homestays" },
+          { name: stay.name, path: `/homestays/${slug}` },
+        ])}
+      />
       <article className="pt-[var(--header-h)]">
         <div className="u-container-wide pt-10 lg:pt-14">
           {/*
@@ -412,14 +425,11 @@ export default async function HomestayPage({
               link={{ href: "/homestays", label: "All homestays" }}
               align="split"
             />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {nearby.map((other, index) => (
                 <li key={other.slug}>
                   <Reveal delay={index * 0.06}>
-                    <StayCard
-                      stay={other}
-                      sizes="(max-width: 640px) 100vw, 400px"
-                    />
+                    <HouseCard stay={other} />
                   </Reveal>
                 </li>
               ))}

@@ -78,7 +78,11 @@ export default async function AdminUsersPage({
     return (
       <>
         <PageHeading title="Accounts" />
-        <LoadError what="accounts" message={result.error.message} />
+        <LoadError
+          what="accounts"
+          message={result.error.message}
+          details={result.error.details}
+        />
       </>
     );
   }

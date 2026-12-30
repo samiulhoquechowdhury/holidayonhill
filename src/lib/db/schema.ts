@@ -6,6 +6,7 @@ import {
   integer,
   primaryKey,
   pgEnum,
+  jsonb,
 } from "drizzle-orm/pg-core";
 
 /**
@@ -33,6 +34,20 @@ import {
  * every column below against the live database and fails if they disagree.
  * That turns the drift this duplication invites into a failing command
  * instead of a runtime error at sign-in.
+ *
+ * ## The fifth table
+ *
+ * `audit_log` is here too, and it is the decision the paragraph below asks
+ * for rather than an exception to it. Signing in happens in *this* app — the
+ * password is verified in `src/auth.ts` and the API never sees it — so this
+ * is the only place that can record who signed in and who failed to. Routing
+ * that through the API would mean an endpoint that accepts "this person
+ * signed in" from a caller, which is a thing worth not having.
+ *
+ * Only the columns a sign-in entry fills are defined. `before`/`after` are
+ * declared because the column is `not null`-free but present, and leaving a
+ * column out of the definition is exactly the drift `db:check-schema` exists
+ * to catch.
  *
  * ## What is deliberately not here
  *
@@ -104,3 +119,30 @@ export const verificationTokens = pgTable(
   },
   (t) => [primaryKey({ columns: [t.identifier, t.token] })],
 );
+
+export const auditLog = pgTable("audit_log", {
+  id: uuid("id").defaultRandom().primaryKey(),
+
+  /** Null when the actor is unknown — a failed sign-in for an address that
+      matches no account. The email is still recorded. */
+  actorUserId: uuid("actor_user_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  /** Kept as text as well, so the entry survives the user being deleted. */
+  actorEmail: text("actor_email"),
+
+  action: text("action").notNull(),
+  entity: text("entity").notNull(),
+  entityId: text("entity_id"),
+  entityLabel: text("entity_label"),
+
+  before: jsonb("before"),
+  after: jsonb("after"),
+
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

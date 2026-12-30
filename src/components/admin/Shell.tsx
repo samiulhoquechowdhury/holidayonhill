@@ -416,13 +416,34 @@ export function StatusPill({ status }: { status: string }) {
  * yet" when the API is merely unreachable is the most expensive wrong message
  * an office tool can show, because somebody acts on it.
  */
+/**
+ * Something did not load.
+ *
+ * ## Why `details` is shown and not just `message`
+ *
+ * The API answers a rejected query with a summary — "Some of the values sent
+ * were not valid" — and a `details` map saying *which* value and *why*: `{ to:
+ * "The end of the range is before its start." }`. Showing only the summary
+ * turns a precise, fixable complaint into a vague one, which is how somebody
+ * ends up reloading a screen that will never load until they change the date
+ * they cannot see is wrong.
+ *
+ * So the details are listed underneath, keyed by the thing they are about.
+ * They come from the API's own validator, not from anything the browser sent,
+ * and they are rendered as text.
+ */
 export function LoadError({
   what,
   message,
+  details,
 }: {
   what: string;
   message: string;
+  /** From `result.error.details` — field name to the reason. */
+  details?: Record<string, string>;
 }) {
+  const reasons = Object.entries(details ?? {});
+
   return (
     <div
       role="alert"
@@ -433,12 +454,37 @@ export function LoadError({
         size={20}
         className="mt-0.5 text-[var(--color-clay-ink)]"
       />
-      <p className="text-14">
-        <strong className="font-medium">Could not load {what}.</strong>{" "}
-        <span className="text-[var(--office-muted)]">{message}</span>
-      </p>
+      <div className="text-14">
+        <p>
+          <strong className="font-medium">Could not load {what}.</strong>{" "}
+          <span className="text-[var(--office-muted)]">{message}</span>
+        </p>
+
+        {reasons.length > 0 ? (
+          <ul className="text-13 mt-2 grid gap-1 text-[var(--office-muted)]">
+            {reasons.map(([field, reason]) => (
+              <li key={field}>
+                <span className="font-medium text-[var(--office-text)]">
+                  {humaniseField(field)}:
+                </span>{" "}
+                {reason}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
     </div>
   );
+}
+
+/** `to` -> `To`, `startDate` -> `Start date`. */
+function humaniseField(field: string): string {
+  const words = field
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/[-_]/g, " ")
+    .toLowerCase()
+    .trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /* ===================================================================== */

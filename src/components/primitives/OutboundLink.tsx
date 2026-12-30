@@ -6,7 +6,7 @@ import { OUTBOUND_LINK_PROPS } from "@/config/external";
  * `rel="noopener noreferrer"`, always shows the outbound glyph, and always
  * announces the new tab to screen readers.
  *
- * Used for rentals (beepdrive.com) and social links. Never used for internal
+ * Used for rentals (beepdrive.in) and social links. Never used for internal
  * navigation — that is `next/link`.
  */
 export function OutboundLink({

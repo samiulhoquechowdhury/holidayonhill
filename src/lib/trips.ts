@@ -88,7 +88,7 @@ export type TripRow = {
 
 export type SaveTripResult =
   | { ok: true; reference: string }
-  | { ok: false; reason: "invalid" | "unconfigured" | "failed" };
+  | { ok: false; reason: "invalid" | "unconfigured" | "failed" | "auth" };
 
 /**
  * Store one completed itinerary.
@@ -117,7 +117,9 @@ export async function saveTrip(raw: unknown): Promise<SaveTripResult> {
    */
   const result = await apiFetch<{ reference: string }>("/trip-requests", {
     method: "POST",
-    asUser: false,
+    /* The signed-in traveller's session goes along, so the API files the
+       trip under their account and it shows on their dashboard. */
+    asUser: true,
     body: JSON.stringify({
       reference: v.reference,
       state: v.state,

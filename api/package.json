@@ -1,5 +1,5 @@
 {
-  "name": "holidaysonwheels-api",
+  "name": "holidayonhill-api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,14 +10,15 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json --noEmit",
-    "start": "tsx src/index.ts",
+    "start": "tsx src/db/migrate.ts && tsx src/index.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:studio": "drizzle-kit studio",
     "test": "DATABASE_URL=postgresql://how:how_local_dev@127.0.0.1:5440/holidaysonwheels_test NODE_ENV=test LOG_LEVEL=silent vitest run",
     "db:seed": "tsx src/db/seed.ts",
-    "test:watch": "DATABASE_URL=postgresql://how:how_local_dev@127.0.0.1:5440/holidaysonwheels_test NODE_ENV=test LOG_LEVEL=silent vitest"
+    "test:watch": "DATABASE_URL=postgresql://how:how_local_dev@127.0.0.1:5440/holidaysonwheels_test NODE_ENV=test LOG_LEVEL=silent vitest",
+    "db:seed:fleet": "tsx src/db/seed-fleet.ts"
   },
   "dependencies": {
     "@auth/core": "0.41.3",
@@ -32,6 +33,8 @@
     "pg": "8.13.1",
     "pino": "9.6.0",
     "pino-http": "10.4.0",
+    "sharp": "^0.35.6",
+    "tsx": "4.19.2",
     "zod": "3.24.1"
   },
   "devDependencies": {
@@ -42,7 +45,6 @@
     "@types/supertest": "6.0.2",
     "drizzle-kit": "0.30.1",
     "supertest": "7.0.0",
-    "tsx": "4.19.2",
     "typescript": "5.7.3",
     "vitest": "2.1.8"
   }

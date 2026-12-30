@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/currency";
 import { formatRange } from "@/lib/date";
@@ -9,6 +8,7 @@ import { Button } from "@/components/primitives/Button";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { PaxStepper } from "./BookingWidget";
 import { StickyBookingBar } from "./StickyBookingBar";
+import { BookingRequestDialog } from "./BookingRequestDialog";
 import type { NEEvent } from "@/content/types";
 
 /**
@@ -23,7 +23,6 @@ export function TicketPicker({
   event: NEEvent;
   className?: string;
 }) {
-  const router = useRouter();
   const [tierName, setTierName] = useState(event.tickets[0]?.name ?? "");
   const [quantity, setQuantity] = useState(2);
 
@@ -33,16 +32,13 @@ export function TicketPicker({
   const total = useMemo(() => tier.price * quantity, [tier, quantity]);
   const free = tier.price === 0;
 
-  function goToCheckout() {
-    const params = new URLSearchParams({
-      kind: "event",
-      slug: event.slug,
-      tier: tier.name,
-      pax: String(quantity),
-      date: event.startDate,
-    });
-    router.push(`/checkout?${params.toString()}`);
-  }
+  /*
+   * Opens the request dialog. This pushed to `/checkout`, a route that does
+   * not exist — every event page's booking button returned 404. Tickets come
+   * from the organisers and are issued by the office, so a request is what
+   * this step honestly is.
+   */
+  const [requesting, setRequesting] = useState(false);
 
   return (
     <>
@@ -171,9 +167,9 @@ export function TicketPicker({
           block
           className="mt-6"
           disabled={tier.remaining === 0}
-          onClick={goToCheckout}
+          onClick={() => setRequesting(true)}
         >
-          {free ? "Register attendance" : "Continue to booking"}
+          {free ? "Register attendance" : "Request tickets"}
         </Button>
 
         <p className="mt-4 text-14 text-ink-soft">
@@ -186,10 +182,32 @@ export function TicketPicker({
         label={`${quantity} × ${tier.name}`}
         amount={total}
         amountLabel="Total for your tickets"
-        ctaLabel={free ? "Register" : "Book"}
-        onCta={goToCheckout}
+        ctaLabel={free ? "Register" : "Request"}
+        onCta={() => setRequesting(true)}
         disabled={tier.remaining === 0}
         watchId="ticket-heading"
+      />
+
+      <BookingRequestDialog
+        open={requesting}
+        onClose={() => setRequesting(false)}
+        summary={[
+          { label: "Event", value: event.name },
+          { label: "Tier", value: tier.name },
+          {
+            label: "Tickets",
+            value: `${quantity} × ${free ? "free" : formatINR(tier.price)}`,
+          },
+        ]}
+        request={{
+          kind: "event",
+          title: event.name,
+          slug: event.slug,
+          date: event.startDate,
+          pax: quantity,
+          option: tier.name,
+          total,
+        }}
       />
     </>
   );

@@ -8,6 +8,11 @@ import { shot } from "./showcase";
  * on a night we are already somewhere, and the useful question is "which kind
  * of evening" rather than "which venue".
  *
+ * **This file is now only the seed source.** The live copy lives in
+ * Postgres (`dining_experiences`) and the office edits it from the
+ * dashboard; `scripts/dump-content.ts` reads this file to populate a fresh
+ * database. Editing it changes nothing on the site until a re-seed.
+ *
  * **Prices and menus are placeholders and need the client's sign-off.** The
  * evenings themselves are the kind of thing the region actually supports — a
  * long table on a tea-estate lawn, a chef's table in a heritage bungalow, the
@@ -22,22 +27,31 @@ import { shot } from "./showcase";
  */
 
 export type DiningExperience = {
-  id: string;
+  /** The key the row is stored under. Matches every other content type. */
+  slug: string;
   /** What kind of evening it is, in two or three words. */
   kind: string;
   name: string;
   /** One line. The card carries nothing else. */
   copy: string;
   where: string;
-  /** Per person, in rupees. Placeholder. */
-  fromPrice: number;
-  image: string;
+  /**
+   * Per person, in rupees. Optional, and absent means "not priced yet" —
+   * the card then shows no price rather than a zero.
+   *
+   * The four figures below are invented and are **not** imported into
+   * Postgres for that reason; see `api/src/db/seed.ts`. They are kept here
+   * only so this file still describes the shape of an evening.
+   */
+  fromPrice?: number;
+  /** Absent until the office uploads one. The card then shows no frame. */
+  image?: string;
   alt: string;
 };
 
 export const diningExperiences: DiningExperience[] = [
   {
-    id: "alfresco",
+    slug: "alfresco",
     kind: "The long table",
     name: "The alfresco grand dinner",
     copy: "One table for the whole party on a tea-estate lawn, laid at dusk and lit by lamp. Five courses, and nobody gets up until the last one.",
@@ -47,7 +61,7 @@ export const diningExperiences: DiningExperience[] = [
     alt: "A group gathered around a fire at a long outdoor table at dusk",
   },
   {
-    id: "private",
+    slug: "private",
     kind: "Exclusive dinner",
     name: "A chef's table, privately",
     copy: "The dining room of a planter's bungalow, yours for the evening, cooked in front of you.",
@@ -57,7 +71,7 @@ export const diningExperiences: DiningExperience[] = [
     alt: "Plated savouries with chutneys on a wooden board",
   },
   {
-    id: "market",
+    slug: "market",
     kind: "Café and market",
     name: "The market, then the kitchen",
     copy: "An hour through Fancy Bazaar with the cook, then lunch made from whatever was good that morning.",
@@ -67,7 +81,7 @@ export const diningExperiences: DiningExperience[] = [
     alt: "A covered market in full swing, produce stacked in crates",
   },
   {
-    id: "thali",
+    slug: "thali",
     kind: "The everyday one",
     name: "An Assamese thali, properly",
     copy: "Khar, tenga, a river fish and four things you will not have eaten before. The meal the region eats at home.",

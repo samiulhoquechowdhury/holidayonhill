@@ -1,6 +1,7 @@
 "use server";
 
 import { saveEnquiry, type SaveResult } from "@/lib/enquiries";
+import { auth } from "@/auth";
 
 /**
  * A completed expedition booking request.
@@ -33,9 +34,10 @@ export async function submitExpeditionBooking(input: {
   riders: number;
   pillions: number;
   days: number;
-  total: number;
   notes: string;
 }): Promise<SaveResult> {
+  /* Booking needs an account; see `requestBooking`. */
+  if (!(await auth())?.user) return { ok: false, reason: "auth" };
   /*
    * The structured facts are written into the message rather than into new
    * columns. `enquiries` is a free-text table by design and the office reads
@@ -51,7 +53,13 @@ export async function submitExpeditionBooking(input: {
     `Duration   : ${input.days} days`,
     `Riders     : ${input.riders}`,
     `Pillions   : ${input.pillions}`,
-    `Quoted     : ₹${input.total.toLocaleString("en-IN")} total, as shown to the rider`,
+    /*
+     * No quoted figure. Expeditions are priced on reply, so the rider was
+     * shown no total and the office must not read one here as though they
+     * had been — an enquiry that says "Quoted" is a number somebody will
+     * feel bound by.
+     */
+    `Price      : to be quoted — no figure was shown to the rider`,
     ``,
     input.notes.trim() ? `Their note : ${input.notes.trim()}` : `No note left.`,
   ];
@@ -61,5 +69,7 @@ export async function submitExpeditionBooking(input: {
     email: input.email,
     phone: input.phone,
     message: lines.join("\n"),
+    /* Was defaulting to "contact", which hid these among general questions. */
+    source: "expedition",
   });
 }

@@ -4,8 +4,9 @@ import { SplitReveal } from "@/components/motion/SplitReveal";
 import { Rise } from "@/components/motion/Rise";
 import { Accent } from "@/components/primitives/Accent";
 import { LuxeButtonLink } from "@/components/primitives/LuxeButton";
-import { getJournalPosts } from "@/content/journal";
+
 import { journalShots } from "@/config/showcase";
+import { getJournalPosts } from "@/lib/content-db";
 import { formatMedium } from "@/lib/date";
 
 /**
@@ -21,8 +22,8 @@ import { formatMedium } from "@/lib/date";
  * ready to book; they are still deciding whether we know anything. Writing is
  * the only thing that answers that.
  */
-export function JournalGrid() {
-  const posts = getJournalPosts().slice(0, 5);
+export async function JournalGrid() {
+  const posts = (await getJournalPosts()).slice(0, 5);
   const [lead, second, ...rest] = posts;
 
   return (

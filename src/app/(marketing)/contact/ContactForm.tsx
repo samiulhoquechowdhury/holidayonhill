@@ -10,15 +10,27 @@ import {
 } from "@/components/primitives/Field";
 import { Button } from "@/components/primitives/Button";
 import { Chip } from "@/components/primitives/Chip";
+/*
+ * This is a client component, so the eight states come from the content
+ * file rather than Postgres -- see the note in
+ * src/content/destinations.ts.
+ */
 import { getDestinations } from "@/content/destinations";
 import { submitEnquiry } from "./actions";
-import { site } from "@/config/site";
 
 /**
  * Enquiry form. No backend in this phase — it validates and acknowledges.
  * When the API lands, only `submit` changes.
  */
-export function ContactForm() {
+export function ContactForm({
+  contact,
+}: {
+  /*
+   * Passed in rather than imported: these are editable rows now and this is
+   * a client component. The contact page reads them and hands them down.
+   */
+  contact: { email: string; phone: string; address: string };
+}) {
   const destinations = getDestinations();
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
@@ -211,17 +223,17 @@ export function ContactForm() {
           >
             That did not send, and we would rather tell you than pretend. Email{" "}
             <a
-              href={`mailto:${site.contact.email}`}
+              href={`mailto:${contact.email}`}
               className="underline underline-offset-4"
             >
-              {site.contact.email}
+              {contact.email}
             </a>{" "}
             or call{" "}
             <a
-              href={`tel:${site.contact.phone.replace(/\s+/g, "")}`}
+              href={`tel:${contact.phone.replace(/\s+/g, "")}`}
               className="underline underline-offset-4"
             >
-              {site.contact.phone}
+              {contact.phone}
             </a>
             {failed === "failed" ? " — or try again in a moment." : "."}
           </p>

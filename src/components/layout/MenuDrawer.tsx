@@ -9,8 +9,9 @@ import { CurrencySwitcher } from "@/components/currency/CurrencySwitcher";
 import { ButtonLink } from "@/components/primitives/Button";
 import { OutboundLink } from "@/components/primitives/OutboundLink";
 import { BEEPDRIVE_URL } from "@/config/external";
-import { site } from "@/config/site";
 import { EASE, DUR_MICRO } from "@/lib/motion";
+import { whatsappHref } from "@/config/site";
+import { useSessionUser } from "@/components/account/useSessionUser";
 
 /** Everything focusable inside the panel, in document order. */
 const FOCUSABLE =
@@ -30,12 +31,16 @@ export function MenuDrawer({
   open,
   onClose,
   returnFocusTo,
+  contact,
 }: {
   open: boolean;
   onClose: () => void;
   /** Focus goes back here on close, so the tab order is never lost. */
   returnFocusTo: RefObject<HTMLButtonElement | null>;
+  /** Editable site copy, handed down from the root layout. */
+  contact: { email: string; phone: string; whatsapp: string; address: string };
 }) {
+  const user = useSessionUser();
   const panelRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
 
@@ -177,25 +182,30 @@ export function MenuDrawer({
                       </Link>
                     </li>
                   ))}
-                  <li>
-                    <Link
-                      href="/account/bookings"
-                      className="flex min-h-11 items-center text-16 text-ink-soft transition-colors duration-[var(--dur-micro)] hover:text-ink"
-                    >
-                      My bookings
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/account/permits"
-                      className="flex min-h-11 items-center text-16 text-ink-soft transition-colors duration-[var(--dur-micro)] hover:text-ink"
-                    >
-                      My permits
-                    </Link>
-                  </li>
+                  {(user
+                    ? [
+                        { href: "/account", label: "Your account" },
+                        { href: "/account/bookings", label: "My bookings" },
+                      ]
+                    : user === null
+                      ? [
+                          { href: "/sign-in", label: "Sign in" },
+                          { href: "/register", label: "Create an account" },
+                        ]
+                      : []
+                  ).map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className="flex min-h-11 items-center text-16 text-ink-soft transition-colors duration-[var(--dur-micro)] hover:text-ink"
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
 
-                {/* Rentals live on beepdrive.com. Given a real card rather than a
+                {/* Rentals live on beepdrive.in. Given a real card rather than a
                   text link, because it is a whole product line leaving the
                   site — not a footnote. */}
                 <OutboundLink
@@ -211,7 +221,7 @@ export function MenuDrawer({
                     Car and bike hire
                   </span>
                   <span className="mt-1 text-14 text-ink-soft">
-                    Rentals are handled by beepdrive.com
+                    Rentals are handled by beepdrive.in
                   </span>
                 </OutboundLink>
 
@@ -235,7 +245,7 @@ export function MenuDrawer({
                 */}
                 <div className="mt-8 flex items-center justify-between gap-4 sm:hidden">
                   <span className="u-label text-ink-soft">Show prices in</span>
-                  <CurrencySwitcher />
+                  <CurrencySwitcher align="end" />
                 </div>
 
                 {/* The two links here are the only ones in the sheet a thumb
@@ -243,22 +253,30 @@ export function MenuDrawer({
                     18px their type would give them. */}
                 <address className="mt-10 text-14 text-ink-soft not-italic">
                   <p className="flex min-h-11 items-center">
-                    {site.contact.address}
+                    {contact.address}
                   </p>
                   <p>
                     <a
-                      href={`mailto:${site.contact.email}`}
+                      href={`mailto:${contact.email}`}
                       className="flex min-h-11 items-center underline decoration-[var(--ink-hairline-strong)] underline-offset-4 hover:decoration-current"
                     >
-                      {site.contact.email}
+                      {contact.email}
                     </a>
                   </p>
                   <p>
                     <a
-                      href={`tel:${site.contact.phone.replace(/\s/g, "")}`}
+                      href={`tel:${contact.phone.replace(/\s/g, "")}`}
                       className="flex min-h-11 items-center underline decoration-[var(--ink-hairline-strong)] underline-offset-4 hover:decoration-current"
                     >
-                      {site.contact.phone}
+                      {contact.phone}
+                    </a>
+                  </p>
+                  <p>
+                    <a
+                      href={whatsappHref(contact.whatsapp)}
+                      className="flex min-h-11 items-center underline decoration-[var(--ink-hairline-strong)] underline-offset-4 hover:decoration-current"
+                    >
+                      WhatsApp us
                     </a>
                   </p>
                 </address>

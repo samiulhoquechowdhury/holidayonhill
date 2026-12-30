@@ -10,19 +10,21 @@ import { SectionHeader } from "@/components/layout/SectionHeader";
 import { Reveal } from "@/components/layout/Reveal";
 import { BookingWidget } from "@/components/booking/BookingWidget";
 import { ItineraryTimeline } from "@/components/booking/ItineraryTimeline";
-import { TourCard, StayCard } from "@/components/cards/ResultCard";
+import { TourCard } from "@/components/cards/ResultCard";
+import { HouseCard } from "@/components/homestays/HouseCard";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
+import { toTourSummary } from "@/content/tours";
 import {
+  getHomestaysNear,
+  getRelatedTours,
   getTourBySlug,
   getTours,
-  getRelatedTours,
-  toTourSummary,
-} from "@/content/tours";
+} from "@/lib/content-db";
 import { getDestinationName } from "@/content/destinations";
-import { getHomestaysNear } from "@/content/homestays";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
 
-export function generateStaticParams() {
-  return getTours().map((tour) => ({ slug: tour.slug }));
+export async function generateStaticParams() {
+  return (await getTours()).map((tour) => ({ slug: tour.slug }));
 }
 
 export async function generateMetadata({
@@ -31,9 +33,10 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const tour = getTourBySlug(slug);
+  const tour = await getTourBySlug(slug);
   if (!tour) return {};
   return {
+    alternates: { canonical: `/tours/${slug}` },
     title: tour.title,
     description: tour.intro.slice(0, 155),
   };
@@ -51,14 +54,20 @@ export default async function TourDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const tour = getTourBySlug(slug);
+  const tour = await getTourBySlug(slug);
   if (!tour) notFound();
 
-  const related = getRelatedTours(slug, 3);
-  const stays = getHomestaysNear(tour.states, 2);
+  const related = await getRelatedTours(slug, 4);
+  const stays = await getHomestaysNear(tour.states, 2);
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Tours", path: "/tours" },
+          { name: tour.title, path: `/tours/${slug}` },
+        ])}
+      />
       <DetailLayout
         seed={tour.slug}
         region={tour.region}
@@ -89,8 +98,8 @@ export default async function TourDetailPage({
             priceBands={tour.priceBands}
             singleSupplement={tour.singleSupplement}
             maxPax={tour.groupSizeMax}
-            checkoutSlug={tour.slug}
-            checkoutKind="tour"
+            productSlug={tour.slug}
+            productKind="tour"
             requiresILP={tour.requiresILP}
           />
         }
@@ -180,14 +189,11 @@ export default async function TourDetailPage({
               link={{ href: "/homestays", label: "All homestays" }}
               align="split"
             />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:gap-8">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {stays.map((stay, index) => (
                 <li key={stay.slug}>
                   <Reveal delay={index * 0.06}>
-                    <StayCard
-                      stay={stay}
-                      sizes="(max-width: 640px) 100vw, 400px"
-                    />
+                    <HouseCard stay={stay} />
                   </Reveal>
                 </li>
               ))}
@@ -205,7 +211,7 @@ export default async function TourDetailPage({
               link={{ href: "/tours", label: "All trips" }}
               align="split"
             />
-            <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {related.map((other, index) => (
                 <li key={other.slug}>
                   <Reveal delay={index * 0.06}>

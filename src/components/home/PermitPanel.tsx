@@ -1,10 +1,11 @@
+import { getILPStates } from "@/lib/content-db";
 import Image from "next/image";
 import { SplitReveal } from "@/components/motion/SplitReveal";
 import { Rise } from "@/components/motion/Rise";
 import { ParallaxMedia } from "@/components/motion/Parallax";
 import { Accent } from "@/components/primitives/Accent";
 import { LuxeButtonLink } from "@/components/primitives/LuxeButton";
-import { getILPStates } from "@/content/destinations";
+
 import { editorial } from "@/config/showcase";
 
 /**
@@ -19,8 +20,8 @@ import { editorial } from "@/config/showcase";
  * The one photograph is pushed to the edge of the frame and parallaxed
  * slowly. It is there to stop the section reading as a form.
  */
-export function PermitPanel() {
-  const states = getILPStates();
+export async function PermitPanel() {
+  const states = await getILPStates();
 
   return (
     <section className="relative bg-paper py-[var(--section-pad)]">
@@ -79,12 +80,12 @@ export function PermitPanel() {
               {states.map((state) => (
                 <li
                   key={state.slug}
-                  className="flex items-baseline justify-between gap-6 border-b border-[var(--ink-hairline)] py-5"
+                  className="flex items-baseline justify-between gap-4 border-b border-[var(--ink-hairline)] py-5 sm:gap-6"
                 >
-                  <span className="font-display text-22 lg:text-28">
+                  <span className="min-w-0 font-display text-22 lg:text-28">
                     {state.name}
                   </span>
-                  <span className="u-label shrink-0 text-right text-ink-faint">
+                  <span className="u-label max-w-[55%] text-right text-ink-faint sm:max-w-none sm:shrink-0">
                     {state.requiresPAP
                       ? "ILP · PAP for foreign nationals"
                       : "ILP"}

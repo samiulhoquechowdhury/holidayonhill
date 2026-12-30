@@ -39,5 +39,8 @@ jobs:
       - name: Format check
         run: pnpm prettier --check .
 
-      - name: Build
-        run: pnpm build
+      # No `next build` here. The pages are prerendered from the production
+      # Postgres, which is private to Railway, so a build on GitHub's runners
+      # can only fail on the database connection. The real build runs on
+      # Railway at deploy time; typecheck and lint above catch what a build
+      # would.

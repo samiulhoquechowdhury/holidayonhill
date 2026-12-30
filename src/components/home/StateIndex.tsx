@@ -1,10 +1,11 @@
+import { getDestinations } from "@/lib/content-db";
 import Image from "next/image";
 import Link from "next/link";
 import { SplitReveal } from "@/components/motion/SplitReveal";
 import { Rise } from "@/components/motion/Rise";
 import { Accent } from "@/components/primitives/Accent";
 import { ArrowGlyph } from "@/components/primitives/ArrowGlyph";
-import { getDestinations } from "@/content/destinations";
+
 import { stateShots } from "@/config/showcase";
 import { stateColours } from "@/config/palette";
 
@@ -39,8 +40,8 @@ import { stateColours } from "@/config/palette";
  * so it works before hydration, works from the keyboard, and ships no
  * JavaScript at all.
  */
-export function StateIndex() {
-  const states = getDestinations();
+export async function StateIndex() {
+  const states = await getDestinations();
 
   return (
     <section className="relative bg-butter py-[var(--section-pad)]">

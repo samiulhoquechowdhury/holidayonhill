@@ -1,10 +1,12 @@
 "use server";
 
+import { getDestinationBySlug } from "@/lib/content-db";
 import { planTrip, type PlanInput, type TripPlan } from "@/lib/plan";
 import { isPartyType } from "@/lib/party";
-import { getDestinationBySlug } from "@/content/destinations";
+
 import { nightsBetween, toISO } from "@/lib/date";
 import { saveTrip, type SaveTripResult } from "@/lib/trips";
+import { auth } from "@/auth";
 import type { StateSlug } from "@/content/types";
 
 /**
@@ -36,7 +38,7 @@ const MAX_LEAD_DAYS = 540;
 const MAX_TRIP_DAYS = 21;
 
 export async function planTripAction(raw: PlanInput): Promise<PlanResponse> {
-  const destination = getDestinationBySlug(raw.state as StateSlug);
+  const destination = await getDestinationBySlug(raw.state as StateSlug);
   if (!destination) {
     return { ok: false, error: "We do not run trips in that state." };
   }
@@ -79,7 +81,7 @@ export async function planTripAction(raw: PlanInput): Promise<PlanResponse> {
 
   return {
     ok: true,
-    plan: planTrip({
+    plan: await planTrip({
       state: destination.slug,
       party: raw.party,
       startDate: raw.startDate,
@@ -112,5 +114,14 @@ function clamp(value: number, min: number, max: number): number {
  * values, which is exactly why they are not trusted.
  */
 export async function submitTripAction(raw: unknown): Promise<SaveTripResult> {
+  /*
+   * Confirming needs an account, as on any booking site: the trip is then
+   * filed under it and appears on the traveller's dashboard. Checked here,
+   * on the server, not by hiding the button — the action is reachable
+   * without the page. The planner answers "auth" by keeping the trip in the
+   * browser and sending the traveller to sign in, then back to this step.
+   */
+  const session = await auth();
+  if (!session?.user) return { ok: false, reason: "auth" };
   return saveTrip(raw);
 }

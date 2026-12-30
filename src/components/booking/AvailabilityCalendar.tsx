@@ -35,15 +35,33 @@ export function AvailabilityCalendar({
   selected,
   onSelect,
   name = "departure",
+  showPrices = true,
   className,
 }: {
   departures: Departure[];
   selected?: string;
   onSelect: (date: string) => void;
   name?: string;
+  /**
+   * Whether each date carries its own per-person rate.
+   *
+   * Off for motorcycle expeditions, which are quoted on reply. A date list
+   * is still exactly the right control there — the departure *is* the
+   * product — but a figure beside each one would be the price the rest of
+   * that page deliberately does not give.
+   */
+  showPrices?: boolean;
   className?: string;
 }) {
-  if (departures.length === 0) {
+  /*
+   * A departure that has already left is not something to book. It used to
+   * stay in the list as "Available · departed" and could be picked.
+   */
+  const upcoming = departures.filter(
+    (departure) => relativeToNow(departure.date) !== "departed",
+  );
+
+  if (upcoming.length === 0) {
     return (
       <p className="text-16 text-ink-soft">
         No dates are published for this season yet. Ask us and we will run it
@@ -56,7 +74,7 @@ export function AvailabilityCalendar({
     <fieldset className={cn("min-w-0", className)}>
       <legend className="u-sr-only">Choose a departure date</legend>
       <ul className="flex flex-col gap-2">
-        {departures.map((departure) => {
+        {upcoming.map((departure) => {
           const soldOut = departure.status === "sold-out";
           const isSelected = selected === departure.date;
           const id = `${name}-${departure.date}`;
@@ -102,16 +120,18 @@ export function AvailabilityCalendar({
                       : `${STATUS_LABEL[departure.status]} · ${departure.seatsLeft} left · ${relativeToNow(departure.date)}`}
                   </span>
                 </span>
-                <span className="shrink-0 text-right">
-                  {departure.wasPerPerson ? (
-                    <span className="u-num block text-12 text-ink-faint line-through">
-                      {formatINR(departure.wasPerPerson)}
+                {showPrices ? (
+                  <span className="shrink-0 text-right">
+                    {departure.wasPerPerson ? (
+                      <span className="u-num block text-12 text-ink-faint line-through">
+                        {formatINR(departure.wasPerPerson)}
+                      </span>
+                    ) : null}
+                    <span className="u-num block text-16">
+                      {formatINR(departure.perPerson)}
                     </span>
-                  ) : null}
-                  <span className="u-num block text-16">
-                    {formatINR(departure.perPerson)}
                   </span>
-                </span>
+                ) : null}
               </label>
             </li>
           );

@@ -20,7 +20,7 @@ import { Icon } from "@/components/admin/icons";
 import { setEnquiryStatus, setEnquiryNotes } from "../office-actions";
 
 export const metadata: Metadata = {
-  title: "Enquiries",
+  title: "Client enquiries",
   robots: { index: false, follow: false, nocache: true },
 };
 
@@ -83,8 +83,12 @@ export default async function EnquiriesPage({
   if (!result.ok) {
     return (
       <>
-        <PageHeading title="Enquiries" />
-        <LoadError what="enquiries" message={result.error.message} />
+        <PageHeading title="Client enquiries" />
+        <LoadError
+          what="enquiries"
+          message={result.error.message}
+          details={result.error.details}
+        />
       </>
     );
   }
@@ -98,7 +102,7 @@ export default async function EnquiriesPage({
   return (
     <>
       <PageHeading
-        title="Enquiries"
+        title="Client enquiries"
         intro="Messages from the contact form, newest first."
       />
 

@@ -270,6 +270,38 @@
 }
 
 /*
+ * Laptop widths: keep scaling with the window, up to the full design at 1920.
+ *
+ * The fluid scale above reaches its ceilings by about 800px wide, so a 1536px
+ * window — a 1080p Windows laptop at its default 125% scaling, and a good
+ * share of 14" and 15" laptops besides — showed the same 64-160px headings,
+ * the same content width and the same section air as a 1920 monitor, on a
+ * canvas a fifth smaller. It read as the whole site being zoomed in.
+ *
+ * From 1024px up, the large steps, the two layout widths and the section pad
+ * are proportional to the viewport instead, each reaching exactly its old
+ * value at 1920 (so a full-HD screen at 100% is unchanged) and floored at
+ * about three quarters of it, so a 1024px window is never cramped. Body copy,
+ * labels and the small headings are deliberately left alone: the point is
+ * that the composition matches across laptops, not that anybody reads smaller
+ * text than their system asked for.
+ */
+@media (min-width: 1024px) {
+  :root {
+    --step-36: clamp(1.625rem, 1.875vw, 2.25rem);
+    --step-48: clamp(2.25rem, 2.5vw, 3rem);
+    --step-64: clamp(3rem, 3.334vw, 4rem);
+    --step-88: clamp(4.125rem, 4.584vw, 5.5rem);
+    --step-120: clamp(5.625rem, 6.25vw, 7.5rem);
+    --step-160: clamp(7.5rem, 8.334vw, 10rem);
+
+    --content-max: clamp(900px, 61.46vw, 1180px);
+    --media-max: clamp(1040px, 81.25vw, 1560px);
+    --section-pad: clamp(108px, 7.3vw, 140px);
+  }
+}
+
+/*
  * Short screens.
  *
  * The type scale is fluid on *width*, which is the wrong axis for the machine
@@ -286,8 +318,9 @@
 @media (min-width: 1024px) and (max-height: 900px) {
   :root {
     --section-pad: 108px;
-    --step-88: clamp(3rem, 1.3rem + 8.5vw, 4.25rem);
-    --step-120: clamp(3.5rem, 0.6rem + 14.5vw, 5.5rem);
-    --step-160: clamp(3.75rem, 0.1rem + 18vw, 7rem);
+    /* The same proportional slopes as above, with the short-screen caps. */
+    --step-88: clamp(3.5rem, 4.584vw, 4.25rem);
+    --step-120: clamp(4.25rem, 6.25vw, 5.5rem);
+    --step-160: clamp(5.25rem, 8.334vw, 7rem);
   }
 }

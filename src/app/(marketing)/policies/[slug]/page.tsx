@@ -4,11 +4,11 @@ import { notFound } from "next/navigation";
 import { PageHero } from "@/components/layout/PageHero";
 import { SectionShell } from "@/components/layout/SectionShell";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
-import { getPolicies, getPolicyBySlug } from "@/content/site-content";
+import { getPolicies, getPolicyBySlug } from "@/lib/content-db";
 import { formatLong } from "@/lib/date";
 
-export function generateStaticParams() {
-  return getPolicies().map((policy) => ({ slug: policy.slug }));
+export async function generateStaticParams() {
+  return (await getPolicies()).map((policy) => ({ slug: policy.slug }));
 }
 
 export async function generateMetadata({
@@ -17,9 +17,12 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const policy = getPolicyBySlug(slug);
+  const policy = await getPolicyBySlug(slug);
   if (!policy) return {};
-  return { title: policy.title };
+  return {
+    alternates: { canonical: `/policies/${slug}` },
+    title: policy.title,
+  };
 }
 
 export default async function PolicyPage({
@@ -28,10 +31,10 @@ export default async function PolicyPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const policy = getPolicyBySlug(slug);
+  const policy = await getPolicyBySlug(slug);
   if (!policy) notFound();
 
-  const others = getPolicies().filter((p) => p.slug !== slug);
+  const others = (await getPolicies()).filter((p) => p.slug !== slug);
 
   return (
     <>

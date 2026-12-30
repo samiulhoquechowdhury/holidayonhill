@@ -163,3 +163,72 @@ export const tripRequestStatus = pgEnum("trip_request_status", [
   "lost",
   "closed",
 ]);
+
+/* --- BeepDrive (self-drive two-wheeler rentals) ------------------------ */
+
+/**
+ * What kind of two-wheeler it is.
+ *
+ * These are the filters on the BeepDrive fleet page, so they are the
+ * categories a customer shops by rather than a manufacturer's segmentation:
+ * somebody wants "something automatic for the city" or "something that will
+ * take me to Tawang", not a displacement bracket.
+ */
+export const rentalCategory = pgEnum("rental_category", [
+  /** Twist-and-go. Activa, Jupiter, Access. */
+  "scooter",
+  /** Economical geared bikes for town and short runs. Splendor, Pulsar 125. */
+  "commuter",
+  /** Thump and a straight road. Classic 350, Meteor. */
+  "cruiser",
+  /** Hills, bad roads, luggage. Himalayan, XPulse, NX500. */
+  "adventure",
+  /** Faster, costlier, and not a first bike. */
+  "performance",
+  /** Battery. Kept separate because the range question is different. */
+  "electric",
+]);
+
+export const rentalTransmission = pgEnum("rental_transmission", [
+  "gear",
+  "automatic",
+]);
+
+export const rentalFuel = pgEnum("rental_fuel", ["petrol", "electric"]);
+
+/**
+ * Where a rental has got to.
+ *
+ * Not `booking_status`: a rental has two states that a trip booking does not
+ * — the machine is out, and the machine is back — and those are the two the
+ * office actually works from day to day. Sharing the enum would have meant
+ * reading "completed" to mean both "paid for" and "returned".
+ */
+export const rentalStatus = pgEnum("rental_status", [
+  /** Booked, deposit not yet taken. */
+  "pending-payment",
+  /** Paid and confirmed; the bike is reserved for the window. */
+  "confirmed",
+  /** Keys handed over. The bike is with the customer now. */
+  "out",
+  /** Back, checked, deposit returned. */
+  "returned",
+  "cancelled",
+]);
+
+/**
+ * Why a bike is off the road.
+ *
+ * Shown to customers as a short phrase ("In for service"), so these are
+ * reasons a customer would understand rather than workshop codes. The office's
+ * own detail goes in the hold's note, which is never shown publicly.
+ */
+export const rentalHoldReason = pgEnum("rental_hold_reason", [
+  /** Routine servicing: oil, chain, brakes. */
+  "service",
+  /** Damage or a breakdown, back when it is fixed. */
+  "repair",
+  /** Kept back for somebody, outside the website: a phone booking, a friend. */
+  "reserved",
+  "other",
+]);

@@ -955,7 +955,7 @@ export function getHomestays(): Homestay[] {
  * The set is derived from the array itself, so adding a house there is the
  * only edit anybody has to remember.
  */
-const GUWAHATI_SLUGS = new Set(GUWAHATI_HOUSES.map((h) => h.slug));
+export const GUWAHATI_SLUGS = new Set(GUWAHATI_HOUSES.map((h) => h.slug));
 
 export function getGuwahatiHomestays(): Homestay[] {
   return homestays.filter((h) => GUWAHATI_SLUGS.has(h.slug));

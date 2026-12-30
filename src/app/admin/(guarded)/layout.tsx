@@ -4,6 +4,7 @@ import { requireOfficePage } from "@/lib/office-session";
 import { signOutAction } from "@/app/(account)/auth-actions";
 import { SideNav } from "@/components/admin/SideNav";
 import { Icon } from "@/components/admin/icons";
+import { site } from "@/config/site";
 
 export const metadata: Metadata = {
   title: "Office",
@@ -85,7 +86,7 @@ export default async function AdminLayout({
               href="/admin"
               className="flex items-baseline gap-2 text-14 font-medium text-[var(--office-text)]"
             >
-              Holidays on Wheels
+              {site.name}
               <span className="u-label text-[11px] text-[var(--office-faint)]">
                 office
               </span>

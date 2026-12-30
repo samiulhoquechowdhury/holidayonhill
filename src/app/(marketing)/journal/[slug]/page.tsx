@@ -6,11 +6,13 @@ import { SectionHeader } from "@/components/layout/SectionHeader";
 import { Reveal } from "@/components/layout/Reveal";
 import { Media } from "@/components/primitives/Media";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
-import { getJournalPostBySlug, getJournalPosts } from "@/content/journal";
-import { formatLong } from "@/lib/date";
 
-export function generateStaticParams() {
-  return getJournalPosts().map((post) => ({ slug: post.slug }));
+import { getJournalPostBySlug, getJournalPosts } from "@/lib/content-db";
+import { formatLong } from "@/lib/date";
+import { JsonLd, breadcrumbSchema } from "@/components/seo/JsonLd";
+
+export async function generateStaticParams() {
+  return (await getJournalPosts()).map((post) => ({ slug: post.slug }));
 }
 
 export async function generateMetadata({
@@ -19,9 +21,10 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const post = getJournalPostBySlug(slug);
+  const post = await getJournalPostBySlug(slug);
   if (!post) return {};
   return {
+    alternates: { canonical: `/journal/${slug}` },
     title: post.title,
     description: post.excerpt,
     openGraph: { type: "article", publishedTime: post.publishedAt },
@@ -34,15 +37,21 @@ export default async function JournalPostPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const post = getJournalPostBySlug(slug);
+  const post = await getJournalPostBySlug(slug);
   if (!post) notFound();
 
-  const more = getJournalPosts()
+  const more = (await getJournalPosts())
     .filter((p) => p.slug !== slug)
-    .slice(0, 3);
+    .slice(0, 4);
 
   return (
     <article>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Journal", path: "/journal" },
+          { name: post.title, path: `/journal/${slug}` },
+        ])}
+      />
       <SectionShell
         tint="paper"
         spacing="flush"
@@ -105,24 +114,28 @@ export default async function JournalPostPage({
           link={{ href: "/journal", label: "All writing" }}
           align="split"
         />
-        <ul className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
           {more.map((other, index) => (
             <li key={other.slug}>
               <Reveal delay={index * 0.06}>
                 <Link href={`/journal/${other.slug}`} className="group block">
-                  <div className="overflow-hidden rounded-[var(--radius-media)]">
+                  <div className="overflow-hidden rounded-[var(--radius-card)]">
                     <Media
                       alt={other.heroAlt}
                       src={other.image}
                       seed={`journal-${other.slug}`}
                       region={other.region}
-                      aspect="3/2"
-                      sizes="(max-width: 640px) 100vw, 400px"
+                      aspect="1/1"
+                      sizes="(max-width: 640px) 50vw, 25vw"
                       imageClassName="transition-transform duration-[var(--dur-image)] ease-brand motion-safe:group-hover:scale-105"
                     />
                   </div>
-                  <p className="u-label mt-5 text-ink-soft">{other.tag}</p>
-                  <h3 className="mt-3 text-22">{other.title}</h3>
+                  <p className="u-label mt-3 truncate text-ink-faint sm:mt-4">
+                    {other.tag}
+                  </p>
+                  <h3 className="mt-1.5 text-16 leading-snug group-hover:underline sm:text-18">
+                    {other.title}
+                  </h3>
                 </Link>
               </Reveal>
             </li>

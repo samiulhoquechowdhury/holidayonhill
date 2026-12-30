@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction, RequestHandler } from "express";
-import { ZodError, type ZodSchema } from "zod";
+import { ZodError, type ZodType, type ZodTypeDef } from "zod";
 
 /**
  * One error shape, and one way to reach it.
@@ -63,8 +63,21 @@ export function asyncHandler<T extends RequestHandler>(fn: T): RequestHandler {
   };
 }
 
-/** Parse a request part with zod, or raise a 400 listing the bad fields. */
-export function parseOr400<T>(schema: ZodSchema<T>, value: unknown): T {
+/**
+ * Parse a request part with zod, or raise a 400 listing the bad fields.
+ *
+ * Typed as `ZodType<Out, _, In>` with the input free, rather than the simpler
+ * `ZodSchema<T>`. `ZodSchema<T>` fixes input and output to the same type, so
+ * any schema with a `.transform()` on it — a date string parsed to a `Date`,
+ * a comma-separated list split to an array — fails to assign, with an error
+ * about `_input` that points at the call site rather than at the transform.
+ * The caller never passes the input type explicitly; it is only here so that
+ * it does not have to equal the output.
+ */
+export function parseOr400<Out, In>(
+  schema: ZodType<Out, ZodTypeDef, In>,
+  value: unknown,
+): Out {
   const result = schema.safeParse(value);
   if (result.success) return result.data;
   throw ApiError.badRequest(

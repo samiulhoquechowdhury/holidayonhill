@@ -9,12 +9,13 @@ import { Accent } from "@/components/primitives/Accent";
 import { JumpBar } from "@/components/layout/JumpBar";
 import { MonthStrip } from "@/components/destinations/MonthStrip";
 import { WeatherStrip } from "@/components/destinations/WeatherStrip";
+import { getDestinations } from "@/lib/content-db";
 import { getStateWeather, type StateWeather } from "@/lib/weather";
-import { getDestinations } from "@/content/destinations";
+
 import { TripPlanner } from "@/components/planner/TripPlanner";
 import type { PlannerState } from "@/components/planner/types";
-import { getTours, getTourSummaries } from "@/content/tours";
-import { getRoute, maxDaysFor } from "@/content/routes";
+import { getTours } from "@/lib/content-db";
+import { getRoute, maxDaysFor } from "@/lib/planner-db";
 import { stateColours } from "@/config/palette";
 import { stateShots } from "@/config/showcase";
 import { cn } from "@/lib/cn";
@@ -22,6 +23,7 @@ import { toISO } from "@/lib/date";
 import type { Destination } from "@/content/types";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/destinations" },
   title: "Destinations",
   description:
     "Plan a trip across the eight states of Northeast India — pick a state, tell us who is travelling and when, and get a dated day-by-day itinerary. Plus what each state is for, and when to go.",
@@ -63,22 +65,14 @@ export default async function DestinationsPage({
     return Array.isArray(value) ? value[0] : value;
   };
 
-  const destinations = getDestinations();
+  const destinations = await getDestinations();
   /*
    * One batched request for all eight, revalidated every half hour, and null
    * when the upstream is unreachable — a state block simply goes without its
    * strip rather than the page failing because a forecast API did.
    */
   const weather = await getStateWeather();
-  const tours = getTours();
-  const summaries = getTourSummaries();
-
-  const tripCounts = Object.fromEntries(
-    destinations.map((destination) => [
-      destination.slug,
-      tours.filter((tour) => tour.states.includes(destination.slug)).length,
-    ]),
-  );
+  const tours = await getTours();
 
   /*
    * The planner's view of a state. Assembled here rather than in the client
@@ -86,29 +80,33 @@ export default async function DestinationsPage({
    * of body copy, and eight of them would be serialised into the payload of a
    * page that renders one line of each.
    */
-  const plannerStates: PlannerState[] = destinations.map((destination) => {
-    const colour = stateColours[destination.slug];
-    const route = getRoute(destination.slug);
-    return {
-      slug: destination.slug,
-      name: destination.name,
-      tagline: destination.tagline,
-      gateway: destination.gateway,
-      bestMonths: destination.bestMonths,
-      knownFor: destination.knownFor,
-      requiresILP: destination.requiresILP,
-      region: destination.region,
-      tripCount: summaries.filter((tour) =>
-        tour.states.includes(destination.slug),
-      ).length,
-      minDays: route.minDays,
-      maxDays: maxDaysFor(destination.slug),
-      routeNote: route.note,
-      image: stateShots[destination.slug] ?? "",
-      colour: colour.surface,
-      ink: colour.ink,
-    };
-  });
+  const plannerStates: PlannerState[] = await Promise.all(
+    destinations.map(async (destination) => {
+      const colour = stateColours[destination.slug];
+      const route = await getRoute(destination.slug);
+      return {
+        slug: destination.slug,
+        name: destination.name,
+        tagline: destination.tagline,
+        gateway: destination.gateway,
+        bestMonths: destination.bestMonths,
+        knownFor: destination.knownFor,
+        requiresILP: destination.requiresILP,
+        region: destination.region,
+        /*
+         * A state with no published route still gets a card — it has a tagline,
+         * a gateway and trips — so these read as zero and empty rather than
+         * throwing. The planner's own length check is what refuses a trip.
+         */
+        minDays: route?.minDays ?? 0,
+        maxDays: await maxDaysFor(destination.slug),
+        routeNote: route?.note ?? "",
+        image: stateShots[destination.slug] ?? "",
+        colour: colour.surface,
+        ink: colour.ink,
+      };
+    }),
+  );
 
   return (
     <>
@@ -221,7 +219,6 @@ export default async function DestinationsPage({
             key={destination.slug}
             destination={destination}
             index={index}
-            tripCount={tripCounts[destination.slug] ?? 0}
             weather={weather?.[destination.slug]}
           />
         ))}
@@ -242,12 +239,10 @@ export default async function DestinationsPage({
 function StateBlock({
   destination,
   index,
-  tripCount,
   weather,
 }: {
   destination: Destination;
   index: number;
-  tripCount: number;
   /** Absent when the forecast could not be fetched. */
   weather?: StateWeather;
 }) {
@@ -321,21 +316,12 @@ function StateBlock({
 
           {/* Three facts a traveller actually decides on, on one rule. */}
           <Rise delay={0.12}>
-            <dl className="mt-9 grid grid-cols-2 gap-6 border-y border-[var(--ink-hairline)] py-6 sm:grid-cols-3">
-              <div>
-                <dt className="u-label text-ink-faint">Trips</dt>
-                <dd
-                  className="u-num mt-1.5 font-display text-28"
-                  style={{ color: colour.ink }}
-                >
-                  {tripCount}
-                </dd>
-              </div>
+            <dl className="mt-9 grid grid-cols-1 gap-6 border-y border-[var(--ink-hairline)] py-6 sm:grid-cols-2">
               <div>
                 <dt className="u-label text-ink-faint">Fly into</dt>
                 <dd className="mt-1.5 text-16">{destination.gateway}</dd>
               </div>
-              <div className="col-span-2 sm:col-span-1">
+              <div>
                 <dt className="u-label text-ink-faint">Known for</dt>
                 <dd className="mt-1.5 text-16">
                   {destination.knownFor.slice(0, 2).join(", ")}

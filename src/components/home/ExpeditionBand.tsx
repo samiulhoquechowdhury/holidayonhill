@@ -1,3 +1,4 @@
+import { getFeaturedMotorcycleTours } from "@/lib/content-db";
 import Image from "next/image";
 import Link from "next/link";
 import { SplitReveal } from "@/components/motion/SplitReveal";
@@ -9,7 +10,7 @@ import {
   ArrowButton,
   LuxeButtonLink,
 } from "@/components/primitives/LuxeButton";
-import { getFeaturedMotorcycleTours } from "@/content/motorcycle-tours";
+
 import { motoShots, editorial } from "@/config/showcase";
 import { Price } from "@/components/currency/Price";
 
@@ -28,8 +29,8 @@ import { Price } from "@/components/currency/Price";
  * The three figures at the top are counted up on entry — a number that tallies
  * in front of you reads as evidence in a way a printed one does not.
  */
-export function ExpeditionBand() {
-  const tours = getFeaturedMotorcycleTours(3);
+export async function ExpeditionBand() {
+  const tours = await getFeaturedMotorcycleTours(3);
 
   return (
     <section className="is-dark relative isolate overflow-hidden bg-night py-[var(--section-pad)] text-night-text">

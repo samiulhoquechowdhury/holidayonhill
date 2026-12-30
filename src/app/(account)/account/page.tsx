@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHero } from "@/components/layout/PageHero";
-import { SectionShell } from "@/components/layout/SectionShell";
-import { AccountNav } from "@/components/account/AccountNav";
-import { LuxeButtonLink } from "@/components/primitives/LuxeButton";
-import { Eyebrow } from "@/components/primitives/Eyebrow";
+import { AccountHead } from "@/components/account/AccountHead";
+import { ButtonLink } from "@/components/primitives/Button";
+import { Chip } from "@/components/primitives/Chip";
 import { apiFetch } from "@/lib/api";
 import type { AccountPayload } from "@/lib/account";
 import { formatINR } from "@/lib/currency";
@@ -20,28 +18,14 @@ export const dynamic = "force-dynamic";
 /**
  * The account dashboard.
  *
- * The header's account control points here, so this is the first screen
- * behind it and it has to answer "what is in here" in one look: what is
- * booked, what is owed, what paperwork is outstanding, and the way into each.
+ * What a traveller opens this for, in the order they want it: what is
+ * coming up next, what they have sent us and where it stands, what is still
+ * to pay, and their permits. No hero — the sidebar already says whose
+ * account this is, and the first screen is the answer, not a welcome.
  *
- * ## This now shows the signed-in person's own records
- *
- * It used to render six fictional bookings from `src/content/account.ts`
- * (now deleted),
- * with a banner explaining that they were samples because sign-in did not
- * exist. Sign-in exists, so both are gone: the banner would now be a false
- * statement, and sample records behind a real login are worse than an empty
- * page — somebody would act on a reference that is not theirs.
- *
- * The layout is unchanged, which was the point of deriving everything from
- * accessors in the first place. Only the source moved.
- *
- * ## Why the empty state gets as much care as the full one
- *
- * Almost everybody arriving here for the first time has booked nothing. A
- * dashboard of three zeroes is a dead end; what a new account needs is the
- * reason it exists and the way to the thing it is for. So the zero case is
- * written deliberately rather than falling out of the arithmetic.
+ * Every number is the traveller's own, from `GET /account`. Nothing here is
+ * a placeholder: a section with nothing in it says so and offers the step
+ * that would fill it.
  */
 export default async function AccountPage() {
   const result = await apiFetch<AccountPayload>("/account");
@@ -49,237 +33,319 @@ export default async function AccountPage() {
   if (!result.ok) {
     return (
       <>
-        <PageHero
-          eyebrow="Your account"
-          title="Everything in one place"
-          accent="one place"
-          intro="What you have booked, what is still to pay, and every permit we are carrying for you."
-          tint="shell"
-          region="neutral"
-        />
-        <SectionShell tint="paper">
-          <AccountNav current="overview" />
-          <div
-            role="alert"
-            className="mt-10 rounded-[var(--radius-panel)] border border-clay bg-sand p-6 sm:p-7"
-          >
-            <Eyebrow>We could not load your trips</Eyebrow>
-            <p className="mt-3 max-w-2xl text-16 text-ink-soft">
-              {result.error.message} Nothing is lost — your bookings are safe.
-              Try again in a moment, or{" "}
-              <Link href="/contact" className="u-link">
-                ask the office
-              </Link>{" "}
-              and we will read them out to you.
-            </p>
-          </div>
-        </SectionShell>
+        <AccountHead title="Your account" />
+        <p
+          role="alert"
+          className="mt-10 rounded-[var(--radius-card)] border border-clay bg-sand p-6 text-16"
+        >
+          {result.error.message} Nothing is lost — your bookings are safe. Try
+          again in a moment, or{" "}
+          <Link href="/contact" className="underline underline-offset-4">
+            ask the office
+          </Link>
+          .
+        </p>
       </>
     );
   }
 
   const { profile, upcomingBookings, pastBookings, permits } = result.data;
-
+  const trips = result.data.trips ?? [];
   const next = upcomingBookings[0];
 
-  /*
-   * What is actually still owed, not the total of unpaid bookings. The old
-   * version summed `total` for anything `pending-payment`, which told
-   * somebody who had already paid a deposit that they owed the whole trip
-   * again.
-   */
+  /* What is still owed on trips that have not happened yet. */
   const owed = upcomingBookings.reduce(
     (sum, b) => sum + Math.max(b.total - b.amountPaid, 0),
     0,
   );
-
-  const actionable = permits.filter(
-    (permit) => permit.status === "draft" || permit.status === "submitted",
+  const openTrips = trips.filter(
+    (t) => t.status !== "lost" && t.status !== "closed",
+  );
+  const pendingPermits = permits.filter(
+    (p) => p.status === "draft" || p.status === "submitted",
   ).length;
 
   const hasAnything =
-    upcomingBookings.length > 0 ||
-    pastBookings.length > 0 ||
-    permits.length > 0;
+    upcomingBookings.length +
+      pastBookings.length +
+      permits.length +
+      trips.length >
+    0;
+
+  const greeting = profile.name ? `Hello, ${firstName(profile.name)}` : "Hello";
 
   return (
     <>
-      <PageHero
-        eyebrow="Your account"
-        title={
-          profile.name
-            ? `Welcome back, ${firstName(profile.name)}`
-            : "Everything in one place"
+      <AccountHead
+        title={greeting}
+        intro={
+          hasAnything
+            ? "Your trips, bookings and permits, in one place."
+            : "Your account is ready. Here is where your trips will live."
         }
-        accent={profile.name ? firstName(profile.name) : "one place"}
-        intro="What you have booked, what is still to pay, and every permit we are carrying for you."
-        tint="shell"
-        region="neutral"
+        action={
+          <ButtonLink href="/destinations#plan" variant="primary">
+            Plan a trip
+          </ButtonLink>
+        }
       />
 
-      <SectionShell tint="paper">
-        <AccountNav current="overview" />
+      {!profile.phone ? (
+        <p className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] bg-shell px-5 py-4 text-16 text-ink-soft">
+          Add your mobile number, so the office can reach you about a trip.
+          <Link
+            href="/account/details"
+            className="text-ink underline underline-offset-4"
+          >
+            Add it
+          </Link>
+        </p>
+      ) : null}
 
-        {!hasAnything ? (
-          /* --- Nothing booked yet ----------------------------------- */
-          <div className="mt-10 rounded-[var(--radius-panel)] border border-[var(--ink-hairline)] bg-shell p-6 sm:p-8">
-            <Eyebrow>Your account is ready</Eyebrow>
-            <h2 className="mt-3 max-w-2xl text-28 lg:text-36">
-              Nothing booked yet
-            </h2>
-            <p className="mt-4 max-w-2xl text-16 text-ink-soft">
-              When you book a trip, it appears here with its dates, what is paid
-              and what is due — and any Inner Line Permit we are carrying for
-              you alongside it. You do not need to keep the confirmation email.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-4">
-              <LuxeButtonLink href="/destinations#plan">
-                Plan a trip
-              </LuxeButtonLink>
-              <LuxeButtonLink href="/tours" variant="ghost">
-                Browse the tours
-              </LuxeButtonLink>
-            </div>
-            <p className="mt-6 text-14 text-ink-soft">
-              Already travelling with us and expecting to see something?{" "}
-              <Link href="/contact" className="u-link">
-                Tell us the reference
-              </Link>{" "}
-              and we will attach it to {profile.email}.
-            </p>
+      {!hasAnything ? (
+        <EmptyDashboard />
+      ) : (
+        <>
+          {/* --- At a glance ---------------------------------------- */}
+          <dl className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Stat
+              label="Upcoming trips"
+              value={String(upcomingBookings.length)}
+              href="/account/bookings"
+            />
+            <Stat
+              label="Itineraries"
+              value={String(openTrips.length)}
+              note={openTrips.length > 0 ? "awaiting the office" : undefined}
+              href="/account/trips"
+            />
+            <Stat
+              label="Still to pay"
+              value={owed > 0 ? formatINR(owed) : "₹0"}
+              href="/account/bookings"
+            />
+            <Stat
+              label="Permits"
+              value={String(permits.length)}
+              note={
+                pendingPermits > 0 ? `${pendingPermits} in progress` : undefined
+              }
+              href="/account/permits"
+            />
+          </dl>
+
+          {/* --- Next departure -------------------------------------- */}
+          {next ? (
+            <section className="mt-10 rounded-[var(--radius-card)] bg-night p-7 text-night-text sm:p-9">
+              <p className="u-label text-night-text-soft">
+                Next departure · {relativeToNow(next.startDate)}
+              </p>
+              <h2 className="mt-4 font-display text-36 lg:text-48">
+                {next.title}
+              </h2>
+              <p className="u-num mt-3 text-18 text-night-text-soft">
+                {formatRange(next.startDate, next.endDate)} · {next.travellers}{" "}
+                {next.travellers === 1 ? "traveller" : "travellers"} ·{" "}
+                {next.reference}
+              </p>
+              <Link
+                href="/account/bookings"
+                className="mt-7 inline-flex min-h-12 items-center rounded-full bg-paper px-7 text-16 text-ink transition-opacity hover:opacity-90"
+              >
+                See the booking
+              </Link>
+            </section>
+          ) : null}
+
+          {/* --- Itineraries and bookings ---------------------------- */}
+          <div className="mt-10 grid gap-6 xl:grid-cols-2">
+            <Panel
+              title="Recent itineraries"
+              href="/account/trips"
+              empty={
+                <>
+                  Nothing sent from the planner yet.{" "}
+                  <Link
+                    href="/destinations#plan"
+                    className="text-ink underline underline-offset-4"
+                  >
+                    Plan a trip
+                  </Link>
+                  .
+                </>
+              }
+            >
+              {trips.slice(0, 3).map((trip) => (
+                <Row
+                  key={trip.id}
+                  title={`${trip.nights} nights in ${trip.stateName}`}
+                  meta={`${formatRange(trip.startDate, trip.endDate)} · ${trip.reference}`}
+                  chip={TRIP_STATUS[trip.status]}
+                />
+              ))}
+            </Panel>
+
+            <Panel
+              title="Upcoming bookings"
+              href="/account/bookings"
+              empty="No confirmed bookings coming up. A confirmed itinerary appears here."
+            >
+              {upcomingBookings.slice(0, 3).map((booking) => (
+                <Row
+                  key={booking.id}
+                  title={booking.title}
+                  meta={`${formatRange(booking.startDate, booking.endDate)} · ${booking.reference}`}
+                  chip={
+                    booking.total - booking.amountPaid > 0
+                      ? { label: "Balance due", tone: "clay" }
+                      : { label: "Paid", tone: "sage" }
+                  }
+                />
+              ))}
+            </Panel>
           </div>
-        ) : (
-          <>
-            {/* --- The three numbers worth knowing ------------------- */}
-            <dl className="mt-12 grid gap-px overflow-hidden rounded-[var(--radius-panel)] border border-[var(--ink-hairline)] bg-[var(--ink-hairline)] sm:grid-cols-3">
-              <Stat
-                label="Trips coming up"
-                value={String(upcomingBookings.length)}
-                note={
-                  pastBookings.length > 0
-                    ? `${pastBookings.length} ${pastBookings.length === 1 ? "trip" : "trips"} behind you`
-                    : "Nothing in the archive yet"
-                }
-              />
-              <Stat
-                label="Still to pay"
-                value={owed > 0 ? formatINR(owed) : "Nothing"}
-                note={
-                  owed > 0
-                    ? "Balances are due six weeks before departure"
-                    : "Every balance is settled"
-                }
-              />
-              <Stat
-                label="Permits in hand"
-                value={String(permits.length)}
-                note={
-                  permits.length === 0
-                    ? "None needed so far"
-                    : actionable > 0
-                      ? `${actionable} still moving through`
-                      : "All approved"
-                }
-              />
-            </dl>
-
-            {/* --- The next departure ------------------------------- */}
-            {next ? (
-              <div className="mt-14 border-t border-[var(--ink-hairline)] pt-10">
-                <Eyebrow>Next departure</Eyebrow>
-                <div className="mt-6 flex flex-wrap items-end justify-between gap-8">
-                  <div className="min-w-0">
-                    <h2 className="max-w-2xl text-36 lg:text-48">
-                      {next.title}
-                    </h2>
-                    <p className="mt-3 text-18 text-ink-soft">
-                      {formatRange(next.startDate, next.endDate)} ·{" "}
-                      {next.travellers}{" "}
-                      {next.travellers === 1 ? "traveller" : "travellers"} ·{" "}
-                      {relativeToNow(next.startDate)}
-                    </p>
-                    <p className="u-num u-label mt-4 text-ink-faint">
-                      {next.reference}
-                    </p>
-                  </div>
-                  <LuxeButtonLink href="/account/bookings">
-                    See the booking
-                  </LuxeButtonLink>
-                </div>
-              </div>
-            ) : null}
-          </>
-        )}
-
-        {/* --- Where to go next ---------------------------------------- */}
-        <div className="mt-14 grid gap-4 border-t border-[var(--ink-hairline)] pt-10 sm:grid-cols-2 lg:grid-cols-3">
-          <Shortcut
-            href="/account/bookings"
-            title="My bookings"
-            copy="Every trip, what is paid and what is due."
-          />
-          <Shortcut
-            href="/account/permits"
-            title="My permits"
-            copy="Inner Line Permits, their status and their dates."
-          />
-          <Shortcut
-            href="/destinations#plan"
-            title="Plan another trip"
-            copy="Eight states, built around the dates you have free."
-          />
-        </div>
-      </SectionShell>
+        </>
+      )}
     </>
   );
 }
 
-/**
- * The part of a name to greet somebody by.
- *
- * Splitting on whitespace and taking the first token is wrong for plenty of
- * naming conventions, so it is only ever used for a greeting — never in a
- * booking, a permit or anything that reaches a government form, where the
- * name the person gave is used whole.
- */
-function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] ?? name;
+const TRIP_STATUS: Record<
+  NonNullable<AccountPayload["trips"]>[number]["status"],
+  { label: string; tone: "sage" | "clay" | "neutral" }
+> = {
+  new: { label: "Received", tone: "clay" },
+  in_progress: { label: "Being planned", tone: "clay" },
+  quoted: { label: "Quote sent", tone: "sage" },
+  confirmed: { label: "Confirmed", tone: "sage" },
+  lost: { label: "Closed", tone: "neutral" },
+  closed: { label: "Closed", tone: "neutral" },
+};
+
+function EmptyDashboard() {
+  const steps = [
+    {
+      href: "/destinations#plan",
+      title: "Plan a trip",
+      copy: "Pick a state and your dates; the planner drafts and prices the days.",
+    },
+    {
+      href: "/homestays",
+      title: "Find a homestay",
+      copy: "Houses run by the families who live in them.",
+    },
+    {
+      href: "/ilp",
+      title: "Get a permit",
+      copy: "Inner Line Permits, applied for at no charge.",
+    },
+  ];
+  return (
+    <section className="mt-10">
+      <h2 className="text-22">Where to start</h2>
+      <ul className="mt-5 grid gap-3 md:grid-cols-3">
+        {steps.map((step) => (
+          <li key={step.href}>
+            <Link
+              href={step.href}
+              className="flex h-full flex-col rounded-[var(--radius-card)] border border-[var(--ink-hairline)] p-6 transition-colors duration-[var(--dur-micro)] ease-brand hover:border-[var(--ink-hairline-strong)] hover:bg-shell"
+            >
+              <span className="font-display text-22">{step.title}</span>
+              <span className="mt-2 text-14 text-ink-soft">{step.copy}</span>
+              <span aria-hidden="true" className="mt-6 text-ink-faint">
+                →
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 function Stat({
   label,
   value,
   note,
+  href,
 }: {
   label: string;
   value: string;
-  note: string;
+  note?: string;
+  href: string;
 }) {
   return (
-    <div className="bg-paper p-7">
-      <dt className="u-label text-ink-faint">{label}</dt>
-      <dd className="u-num mt-3 font-display text-48 leading-none">{value}</dd>
-      <p className="mt-3 text-14 text-ink-soft">{note}</p>
+    <div>
+      <Link
+        href={href}
+        className="flex h-full flex-col rounded-[var(--radius-card)] border border-[var(--ink-hairline)] p-5 transition-colors duration-[var(--dur-micro)] ease-brand hover:border-[var(--ink-hairline-strong)] hover:bg-shell"
+      >
+        <dt className="u-label text-ink-faint">{label}</dt>
+        <dd className="u-num mt-3 font-display text-36 leading-none">
+          {value}
+        </dd>
+        {note ? <dd className="mt-2 text-14 text-ink-soft">{note}</dd> : null}
+      </Link>
     </div>
   );
 }
 
-function Shortcut({
-  href,
+function Panel({
   title,
-  copy,
+  href,
+  empty,
+  children,
 }: {
-  href: string;
   title: string;
-  copy: string;
+  href: string;
+  empty: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const items = Array.isArray(children) ? children.filter(Boolean) : children;
+  const isEmpty = Array.isArray(items) && items.length === 0;
+  return (
+    <section className="rounded-[var(--radius-card)] border border-[var(--ink-hairline)] p-6">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-22">{title}</h2>
+        <Link
+          href={href}
+          className="text-14 text-ink-soft underline underline-offset-4 hover:text-ink"
+        >
+          See all
+        </Link>
+      </div>
+      {isEmpty ? (
+        <p className="mt-5 text-16 text-ink-soft">{empty}</p>
+      ) : (
+        <ul className="mt-4 divide-y divide-[var(--ink-hairline)]">{items}</ul>
+      )}
+    </section>
+  );
+}
+
+function Row({
+  title,
+  meta,
+  chip,
+}: {
+  title: string;
+  meta: string;
+  chip: { label: string; tone: "sage" | "clay" | "neutral" };
 }) {
   return (
-    <Link
-      href={href}
-      className="group flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--ink-hairline)] p-6 transition-colors duration-[var(--dur-micro)] ease-brand hover:border-[var(--ink-hairline-strong)] hover:bg-shell"
-    >
-      <span className="font-display text-22">{title}</span>
-      <span className="mt-3 text-14 text-ink-soft">{copy}</span>
-    </Link>
+    <li className="flex items-center justify-between gap-4 py-4">
+      <span className="min-w-0">
+        <span className="block truncate text-16 text-ink">{title}</span>
+        <span className="u-num mt-1 block truncate text-14 text-ink-faint">
+          {meta}
+        </span>
+      </span>
+      <Chip tone={chip.tone}>{chip.label}</Chip>
+    </li>
   );
+}
+
+/** The part of a name to greet somebody by. Only ever used for a greeting. */
+function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? name;
 }

@@ -11,6 +11,11 @@ import {
 import { Button } from "@/components/primitives/Button";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { Chip } from "@/components/primitives/Chip";
+/*
+ * This is a client component, so the permit states come from the content
+ * file rather than Postgres -- see the note in
+ * src/content/destinations.ts.
+ */
 import { getILPStates } from "@/content/destinations";
 import { addDays, formatLong } from "@/lib/date";
 import type { Destination } from "@/content/types";

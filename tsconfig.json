@@ -44,5 +44,10 @@
   // from it: TypeScript follows imports regardless of `exclude`, so those
   // specific files are still checked — as part of the import graph, where
   // they only need `drizzle-orm`, which this package also has.
-  "exclude": ["node_modules", ".next-*", "api"]
+  // `beepdrive/` is a separate Next app with its own tsconfig, its own
+  // `node_modules` and — importantly — its own `@/*` alias pointing at its
+  // own `src/`. Swept in by `**/*.ts` above, its files resolve `@/components`
+  // against *this* package's `src/` and fail on every import. Nothing here
+  // imports from it; the two apps share only the API.
+  "exclude": ["node_modules", ".next-*", "api", "beepdrive"]
 }

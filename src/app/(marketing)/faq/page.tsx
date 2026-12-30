@@ -4,10 +4,11 @@ import { SectionShell } from "@/components/layout/SectionShell";
 import { Reveal } from "@/components/layout/Reveal";
 import { Eyebrow } from "@/components/primitives/Eyebrow";
 import { ButtonLink } from "@/components/primitives/Button";
-import { getFaqs } from "@/content/site-content";
+import { getFaqs } from "@/lib/content-db";
 import type { FaqItem } from "@/content/types";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/faq" },
   title: "Frequently asked questions",
   description:
     "Permits, booking, payment, travel and motorcycle tours in Northeast India — the questions people actually ask.",
@@ -29,8 +30,8 @@ const ORDER: FaqItem["topic"][] = [
   "motorcycle",
 ];
 
-export default function FaqPage() {
-  const faqs = getFaqs();
+export default async function FaqPage() {
+  const faqs = await getFaqs();
 
   return (
     <>

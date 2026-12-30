@@ -259,6 +259,8 @@ async function main() {
       image: (h.image as string) ?? null,
       gallery: arr<string>(h.gallery as string[]),
       suitability: arr<string>(h.suitability as string[]) as never,
+      /* Whether the office can put somebody in it today. See the column. */
+      bookable: Boolean(h.bookable),
       featured: Boolean(h.featured),
       status: "published" as const,
     };
@@ -392,7 +394,12 @@ async function main() {
       locality: c.locality as string,
       blurb: (c.blurb as string) ?? (c.note as string) ?? "",
       heroAlt: (c.heroAlt as string) ?? (c.alt as string) ?? "",
-      image: (c.image as string) ?? null,
+      /*
+       * The content file names the gallery and no single hero, so the card
+       * image is the first photograph unless one is given outright.
+       */
+      images: ((c.images as string[]) ?? []) as string[],
+      image: (c.image as string) ?? ((c.images as string[]) ?? [])[0] ?? null,
       sortOrder: i,
       status: "published" as const,
     };
@@ -402,6 +409,72 @@ async function main() {
       .onConflictDoUpdate({ target: s.cafes.slug, set: values });
   }
   console.log(`[seed] cafés: ${cafes.length}`);
+
+  const dining = arr<Json>(data.dining as Json[]);
+  for (const [i, d] of dining.entries()) {
+    const values = {
+      slug: d.slug as string,
+      kind: d.kind as string,
+      name: d.name as string,
+      blurb: (d.copy as string) ?? "",
+      location: (d.where as string) ?? "",
+      /*
+       * Deliberately not `d.fromPrice`.
+       *
+       * The four figures in `config/dining.ts` are invented -- its own
+       * comment says "the per-person figures are invented and a price is a
+       * promise". Importing them would put four made-up prices live and
+       * make them look reviewed. Null renders no price, and the office sets
+       * real ones from the dashboard.
+       */
+      fromPrice: null,
+      image: (d.image as string) ?? null,
+      heroAlt: (d.alt as string) ?? "",
+      sortOrder: i,
+      status: "published" as const,
+    };
+    await db
+      .insert(s.diningExperiences)
+      .values(values)
+      .onConflictDoUpdate({ target: s.diningExperiences.slug, set: values });
+  }
+  console.log(`[seed] dining: ${dining.length}`);
+
+  const campsites = arr<Json>(data.campsites as Json[]);
+  for (const [i, c] of campsites.entries()) {
+    const values = {
+      slug: c.slug as string,
+      name: c.name as string,
+      strapline: c.strapline as string,
+      state: c.state as never,
+      locality: c.locality as string,
+      nearestTown: (c.nearestTown as string) ?? "",
+      ground: c.ground as string,
+      altitude: (c.altitude as number | null) ?? null,
+      access: (c.access as string) ?? "",
+      intro: (c.intro as string) ?? "",
+      facilities: ((c.facilities as string[]) ?? []) as string[],
+      bring: ((c.bring as string[]) ?? []) as string[],
+      bestMonths: ((c.bestMonths as string[]) ?? []) as string[],
+      maxTents: (c.maxTents as number | null) ?? null,
+      fromPrice: (c.fromPrice as number | null) ?? null,
+      image: (c.image as string) ?? null,
+      images: ((c.images as string[]) ?? []) as string[],
+      heroAlt: (c.heroAlt as string) ?? "",
+      sortOrder: i,
+      /*
+       * Draft, unlike everything else seeded here. A campsite asserts that
+       * you may pitch on a real piece of ground; somebody who knows the
+       * place publishes it. See `src/content/campsites.ts`.
+       */
+      status: "draft" as const,
+    };
+    await db
+      .insert(s.campsites)
+      .values(values)
+      .onConflictDoUpdate({ target: s.campsites.slug, set: values });
+  }
+  console.log(`[seed] campsites: ${campsites.length} (as drafts)`);
 
   const posts = arr<Json>(data.journalPosts as Json[]);
   for (const p of posts) {
@@ -518,8 +591,11 @@ async function main() {
   for (const [state, r] of Object.entries(routes)) {
     const values = {
       state: state as never,
+      arrive: r.arrive as string,
+      depart: r.depart as string,
       legs: arr<Json>(r.legs as Json[]),
-      maxDays: (r.maxDays as number) ?? 0,
+      minDays: (r.minDays as number) ?? 1,
+      note: (r.note as string) ?? "",
       status: "published" as const,
     };
     await db
@@ -540,8 +616,9 @@ async function main() {
     if (!g) continue;
     const values = {
       state: state as never,
-      intro: (g.intro as string) ?? null,
-      places: arr<Json>(g.places as Json[]),
+      city: g.city as string,
+      cafes: arr<Json>(g.cafes as Json[]),
+      dinners: arr<Json>(g.dinners as Json[]),
       status: "published" as const,
     };
     await db
@@ -569,12 +646,37 @@ async function main() {
   }
   console.log(`[seed] quote terms: ${Object.keys(terms).length}`);
 
+  const siteCopy = (data.siteContent ?? {}) as Record<string, Json>;
+  for (const [key, c] of Object.entries(siteCopy)) {
+    const values = {
+      key,
+      /*
+       * `value` is jsonb and holds whatever shape the key is: a string for an
+       * email address, an array of objects for the social links. The reader
+       * takes its default from the code, so an unknown key here is inert
+       * rather than a broken page.
+       */
+      value: c.value as Json,
+      label: (c.label as string) ?? key,
+      description: (c.description as string) ?? null,
+      group: (c.group as string) ?? "general",
+      sortOrder: (c.sortOrder as number) ?? 0,
+    };
+    await db
+      .insert(s.siteContent)
+      .values(values)
+      .onConflictDoUpdate({ target: s.siteContent.key, set: values });
+  }
+  console.log(`[seed] site copy: ${Object.keys(siteCopy).length}`);
+
   const stayAmenities = (data.stayAmenities ?? {}) as Record<string, Json>;
   for (const [key, a] of Object.entries(stayAmenities)) {
     const values = {
       key,
       label: (a.label as string) ?? key,
       icon: (a.icon as string) ?? null,
+      items: ((a.items as string[]) ?? []) as string[],
+      note: (a.note as string) ?? "",
       group: (a.group as string) ?? "general",
     };
     await db

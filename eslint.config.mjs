@@ -42,6 +42,10 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // The BeepDrive app lints itself, with its own config and its own `@/*`
+      // alias. Linting it from here resolves its imports against this
+      // package's `src/` and reports every one of them as unresolved.
+      "beepdrive/**",
     ],
   },
 ];

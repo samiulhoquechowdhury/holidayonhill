@@ -1,3 +1,5 @@
+import { BEEPDRIVE_URL } from "@/config/external";
+
 export type NavLink = {
   label: string;
   href: string;
@@ -24,17 +26,18 @@ export const primaryNav: NavLink[] = [
   { label: "Destinations", href: "/destinations" },
   { label: "Activities", href: "/activities" },
   { label: "Motorcycle tours", href: "/motorcycle-tours" },
-  { label: "Bike & scooter rent", href: "/rentals" },
+  { label: "Bike & scooter rent", href: BEEPDRIVE_URL, external: true },
   { label: "Homestays", href: "/homestays" },
   { label: "Events", href: "/events" },
   { label: "Permits", href: "/ilp" },
+  { label: "Creators Program", href: "/influencers" },
 ];
 
 /** Shown in the mobile sheet below the primary items. */
 export const secondaryNav: NavLink[] = [
-  { label: "Rentals", href: "/rentals" },
   { label: "Journal", href: "/journal" },
   { label: "About", href: "/about" },
+  { label: "Partner with us", href: "/partner" },
   { label: "Contact", href: "/contact" },
 ];
 
@@ -47,6 +50,7 @@ export const footerNav: NavGroup[] = [
       { label: "Things to do", href: "/activities" },
       { label: "Motorcycle tours", href: "/motorcycle-tours" },
       { label: "Homestays", href: "/homestays" },
+      { label: "Campsites", href: "/campsites" },
       { label: "Events", href: "/events" },
     ],
   },
@@ -55,7 +59,7 @@ export const footerNav: NavGroup[] = [
     links: [
       { label: "Inner Line Permits", href: "/ilp" },
       { label: "Apply for a permit", href: "/ilp/apply" },
-      { label: "Bike & scooter hire", href: "/rentals" },
+      { label: "Bike & scooter hire", href: BEEPDRIVE_URL, external: true },
       { label: "Frequently asked questions", href: "/faq" },
     ],
   },
@@ -64,6 +68,11 @@ export const footerNav: NavGroup[] = [
     links: [
       { label: "About us", href: "/about" },
       { label: "Journal", href: "/journal" },
+      /*
+       * In "Company" rather than "Travel": this one is addressed to people
+       * who live where we send travellers, not to travellers.
+       */
+      { label: "Partner with us", href: "/partner" },
       { label: "Contact", href: "/contact" },
     ],
   },

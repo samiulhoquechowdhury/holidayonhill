@@ -86,7 +86,7 @@ export function LocalClock() {
   return (
     <span className="u-num flex items-baseline gap-2 whitespace-nowrap">
       <span className="max-lg:hidden">Guwahati</span>
-      <span aria-hidden="true" className="text-ink-faint max-lg:hidden">
+      <span aria-hidden="true" className="opacity-60 max-lg:hidden">
         ·
       </span>
       {/*
@@ -130,7 +130,7 @@ export function LocalClock() {
           shift when AM arrives. */}
       <span
         suppressHydrationWarning
-        className="u-label inline-block min-w-[2.2ch] text-ink-faint"
+        className="u-label inline-block min-w-[2.2ch] opacity-70"
       >
         {time?.period ?? ""}
       </span>

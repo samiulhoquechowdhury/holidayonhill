@@ -4,18 +4,20 @@ import { PageHero } from "@/components/layout/PageHero";
 import { SectionShell } from "@/components/layout/SectionShell";
 import { Reveal } from "@/components/layout/Reveal";
 import { Media } from "@/components/primitives/Media";
-import { getJournalPosts } from "@/content/journal";
+
+import { getJournalPosts } from "@/lib/content-db";
 import { formatMedium } from "@/lib/date";
 import { journalShots } from "@/config/showcase";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/journal" },
   title: "Journal",
   description:
     "Writing about travelling in Northeast India — when to go, how permits work, and what a support truck actually carries.",
 };
 
-export default function JournalPage() {
-  const [lead, ...rest] = getJournalPosts();
+export default async function JournalPage() {
+  const [lead, ...rest] = await getJournalPosts();
 
   return (
     <>
@@ -67,29 +69,33 @@ export default function JournalPage() {
           </article>
         </Reveal>
 
-        <ul className="mt-20 grid gap-x-8 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-20 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
           {rest.map((post, index) => (
             <li key={post.slug}>
               <Reveal delay={Math.min(index, 3) * 0.05}>
                 <article className="group">
                   <Link href={`/journal/${post.slug}`} className="block">
-                    <div className="overflow-hidden rounded-[var(--radius-media)]">
+                    <div className="overflow-hidden rounded-[var(--radius-card)]">
                       <Media
                         alt={post.heroAlt}
                         src={post.image}
                         seed={`journal-${post.slug}`}
                         region={post.region}
-                        aspect="3/2"
-                        sizes="(max-width: 640px) 100vw, 400px"
+                        aspect="1/1"
+                        sizes="(max-width: 640px) 50vw, 25vw"
                         imageClassName="transition-transform duration-[var(--dur-image)] ease-brand motion-safe:group-hover:scale-105"
                       />
                     </div>
-                    <p className="u-label mt-5 text-ink-soft">
+                    <p className="u-label mt-3 truncate text-ink-faint sm:mt-4">
                       {post.tag} · {formatMedium(post.publishedAt)}
                     </p>
-                    <h3 className="mt-3 text-22">{post.title}</h3>
-                    <p className="mt-2 text-16 text-ink-soft">{post.excerpt}</p>
-                    <p className="u-label mt-4 text-ink-faint">
+                    <h3 className="mt-1.5 text-16 leading-snug group-hover:underline sm:text-18">
+                      {post.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-14 text-ink-soft max-sm:hidden">
+                      {post.excerpt}
+                    </p>
+                    <p className="u-label mt-2 text-ink-faint">
                       {post.readingMinutes} min read
                     </p>
                   </Link>

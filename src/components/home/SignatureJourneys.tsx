@@ -2,13 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Rise } from "@/components/motion/Rise";
 import { ArrowButton } from "@/components/primitives/LuxeButton";
-import { getTourBySlug } from "@/content/tours";
+import { getDestinationBySlug } from "@/lib/content-db";
+import { getTourBySlug } from "@/lib/content-db";
 import { stateColours } from "@/config/palette";
 import type { StateSlug } from "@/content/types";
-import {
-  getDestinationBySlug,
-  getDestinationName,
-} from "@/content/destinations";
+import { getDestinationName } from "@/content/destinations";
 import { stateShots } from "@/config/showcase";
 import { MonthStrip } from "@/components/destinations/MonthStrip";
 import { cn } from "@/lib/cn";
@@ -56,31 +54,39 @@ const SIGNATURE_SLUGS = [
   "sikkim-north-gurudongmar",
 ] as const;
 
-/**
- * The five states the three cards above do not cover.
- *
- * Derived from `SIGNATURE_SLUGS` rather than typed out, so editing the
- * running order can never leave this list claiming a state is missing that is
- * sitting in the row beside it.
- */
-const SHOWN = new Set(
-  SIGNATURE_SLUGS.map((slug) => getTourBySlug(slug)?.states[0]).filter(Boolean),
-);
-const REST = (Object.keys(stateColours) as StateSlug[]).filter(
-  (state) => !SHOWN.has(state),
-);
-const REST_NAMES = listOf(REST.map((state) => getDestinationName(state)));
-
 /** `a, b and c` — British, so no Oxford comma. */
 function listOf(items: string[]): string {
   if (items.length <= 1) return items[0] ?? "";
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
-export function SignatureJourneys() {
-  const tours = SIGNATURE_SLUGS.map(getTourBySlug).filter(
-    (tour): tour is Tour => Boolean(tour),
+export async function SignatureJourneys() {
+  /*
+   * Fetched together rather than in sequence. Three `await`s one after
+   * another would be three round trips; `getTourBySlug` reads a list that
+   * `cache()` already dedupes, so this is one query either way — but the
+   * shape stays correct if that ever changes.
+   */
+  const tours = (
+    await Promise.all(SIGNATURE_SLUGS.map((slug) => getTourBySlug(slug)))
+  ).filter((tour): tour is Tour => Boolean(tour));
+
+  /*
+   * The states the three cards above do not cover.
+   *
+   * Derived from the tours actually rendered rather than typed out, so
+   * editing the running order can never leave this list claiming a state is
+   * missing that is sitting in the row beside it.
+   *
+   * This was computed at module scope, which stopped working the moment the
+   * tours came from the database: a module body cannot await. It belongs in
+   * the component anyway — it is derived from data the component fetches.
+   */
+  const shown = new Set(tours.map((tour) => tour.states[0]).filter(Boolean));
+  const REST = (Object.keys(stateColours) as StateSlug[]).filter(
+    (state) => !shown.has(state),
   );
+  const REST_NAMES = listOf(REST.map((state) => getDestinationName(state)));
 
   return (
     /*
@@ -219,7 +225,7 @@ export function SignatureJourneys() {
  * where that starts, with the state already answered. The trips themselves
  * are still reachable in full from each state's write-up.
  */
-function JourneyCard({
+async function JourneyCard({
   tour,
   feature = false,
 }: {
@@ -228,7 +234,7 @@ function JourneyCard({
 }) {
   const state = tour.states[0];
   const image = stateShots[state];
-  const destination = state ? getDestinationBySlug(state) : undefined;
+  const destination = state ? await getDestinationBySlug(state) : undefined;
 
   return (
     <Link
