@@ -1,7 +1,8 @@
 import { Footer } from "@/components/Chrome";
+import { FooterGate } from "@/components/FooterGate";
 import { Nav } from "@/components/Nav";
 
-/** The site: the navigation above, the footer below. */
+/** The site: the navigation above, the footer below (not on a phone on a bike page). */
 export default function SiteLayout({
   children,
 }: {
@@ -11,7 +12,9 @@ export default function SiteLayout({
     <>
       <Nav />
       <main id="main">{children}</main>
-      <Footer />
+      <FooterGate>
+        <Footer />
+      </FooterGate>
     </>
   );
 }

@@ -1,3 +1,5 @@
+import { DateField } from "@/components/DateField";
+import { KindLabel } from "@/components/KindLabel";
 import { CATEGORIES, type Category } from "@/lib/fleet";
 
 /**
@@ -32,36 +34,44 @@ export function SearchForm({
   defaults?: { kind?: string; from?: string; to?: string };
   compact?: boolean;
 }) {
-  const box =
-    "h-16 w-full rounded-[1.1rem] border border-line bg-canvas px-4 text-15 text-ink outline-offset-2 transition-colors hover:border-line-strong";
-
   return (
     <form
       action="/fleet"
       method="get"
       className={
-        compact ? "grid gap-3 sm:grid-cols-[1.2fr_1fr_1fr_auto]" : "grid gap-3"
+        compact
+          ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-[1.25fr_1fr_1fr_auto]"
+          : "grid gap-3"
       }
     >
       <div
         className={
           compact
-            ? "contents"
-            : "border-line grid grid-cols-[1fr_auto] gap-3 rounded-[1.25rem] border p-2"
+            ? "sm:col-span-2 xl:col-span-1"
+            : "grid grid-cols-[1fr_auto] gap-3"
         }
       >
-        <label className="relative block">
-          <span className="sr-only">Kind of bike</span>
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-soft"
-          >
+        <label className="border-line hover:border-line-strong relative flex h-16 w-full items-center gap-3 rounded-[1.1rem] border bg-paper px-4 transition-colors focus-within:border-ink">
+          <span aria-hidden="true" className="shrink-0 text-ink-soft">
             <ScooterIcon />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[0.68rem] leading-none font-semibold tracking-[0.14em] text-ink-faint uppercase">
+              Bike
+            </span>
+            <span className="text-15 mt-1.5 block truncate leading-tight font-medium text-ink">
+              {/* What the select shows; the select itself sits over the box. */}
+              <KindLabel kinds={kinds} value={defaults.kind} />
+            </span>
+          </span>
+          <span aria-hidden="true" className="shrink-0 text-ink-soft">
+            <ChevronIcon />
           </span>
           <select
             name="kind"
             defaultValue={defaults.kind ?? ""}
-            className={`${box} appearance-none pr-10 pl-11 font-medium`}
+            aria-label="Kind of bike"
+            className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
           >
             <option value="">Any bike</option>
             {CATEGORIES.filter((c) => kinds.includes(c.value)).map((c) => (
@@ -70,45 +80,31 @@ export function SearchForm({
               </option>
             ))}
           </select>
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-ink-soft"
-          >
-            <ChevronIcon />
-          </span>
         </label>
 
         {compact ? null : <SearchButton />}
       </div>
 
       <div className={compact ? "contents" : "grid grid-cols-2 gap-3"}>
-        <label className="border-line bg-canvas hover:border-line-strong block rounded-[1.1rem] border px-4 pt-2.5 pb-2 transition-colors focus-within:border-[var(--color-beep)]">
-          <span className="block text-12 font-semibold tracking-[0.14em] text-ink-faint uppercase">
-            Pickup
-          </span>
-          <input
-            type="date"
-            name="from"
-            min={today}
-            defaultValue={defaults.from}
-            className="text-15 h-7 w-full bg-transparent text-ink"
-          />
-        </label>
-        <label className="border-line bg-canvas hover:border-line-strong block rounded-[1.1rem] border px-4 pt-2.5 pb-2 transition-colors focus-within:border-[var(--color-beep)]">
-          <span className="block text-12 font-semibold tracking-[0.14em] text-ink-faint uppercase">
-            Return
-          </span>
-          <input
-            type="date"
-            name="to"
-            min={today}
-            defaultValue={defaults.to}
-            className="text-15 h-7 w-full bg-transparent text-ink"
-          />
-        </label>
+        <DateField
+          name="from"
+          label="Pickup"
+          min={today}
+          defaultValue={defaults.from}
+        />
+        <DateField
+          name="to"
+          label="Return"
+          min={today}
+          defaultValue={defaults.to}
+        />
       </div>
 
-      {compact ? <SearchButton wide /> : null}
+      {compact ? (
+        <div className="sm:col-span-2 xl:col-span-1">
+          <SearchButton wide />
+        </div>
+      ) : null}
     </form>
   );
 }
@@ -117,7 +113,7 @@ function SearchButton({ wide = false }: { wide?: boolean }) {
   return (
     <button
       type="submit"
-      className={`press inline-flex h-16 items-center justify-center gap-2 rounded-[1.1rem] bg-[var(--color-beep)] text-night shadow-[0_0_34px_-8px_var(--color-beep)] hover:bg-ink hover:text-paper ${wide ? "text-15 px-7 font-semibold" : "w-16"}`}
+      className={`press inline-flex h-16 items-center justify-center gap-2 rounded-[1.1rem] bg-[var(--color-beep)] whitespace-nowrap text-night shadow-[0_0_34px_-8px_var(--color-beep)] hover:bg-ink hover:text-paper ${wide ? "text-15 w-full px-7 font-semibold" : "w-16"}`}
     >
       <svg
         viewBox="0 0 24 24"

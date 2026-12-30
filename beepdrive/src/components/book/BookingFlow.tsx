@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/components/DateField";
 import Link from "next/link";
 import {
   useActionState,
@@ -929,19 +930,14 @@ function DayStrip({
           );
         })}
       </div>
-      <label className="text-13 inline-flex w-fit items-center gap-2 text-ink-soft">
-        <span>Another date</span>
-        <input
-          type="date"
-          min={from}
-          value={outside ? value : ""}
-          onChange={(e) =>
-            e.currentTarget.value && onChange(e.currentTarget.value)
-          }
-          aria-label={`${label}, from a calendar`}
-          className="border-line h-10 rounded-xl border bg-paper px-3 text-14 text-ink"
-        />
-      </label>
+      <DateField
+        variant="pill"
+        min={from}
+        value={outside ? value : ""}
+        onChange={onChange}
+        placeholder="Another date"
+        ariaLabel={`${label}, from a calendar`}
+      />
     </div>
   );
 }
@@ -1106,7 +1102,7 @@ function Toggle({
       />
       <span
         aria-hidden="true"
-        className="bg-sunken border-line-strong h-7 w-12 rounded-full border transition-colors peer-checked:border-transparent peer-checked:bg-[var(--color-beep)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-beep)]"
+        className="bg-sunken border-line-strong h-7 w-12 rounded-full border transition-colors peer-checked:border-transparent peer-checked:bg-[var(--color-beep)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
       />
       <span
         aria-hidden="true"
@@ -1209,7 +1205,7 @@ function YouStep({
 }
 
 const box =
-  "border-line text-16 w-full rounded-2xl border bg-paper px-4 text-ink placeholder:text-ink-faint transition-colors hover:border-line-strong focus:border-[var(--color-beep)] focus:outline-none focus:ring-4 focus:ring-[color-mix(in_oklab,var(--color-beep)_18%,transparent)] user-invalid:border-[var(--color-flag)]";
+  "border-line text-16 w-full rounded-2xl border bg-paper px-4 text-ink placeholder:text-ink-faint transition-colors hover:border-line-strong focus:border-ink focus:outline-none user-invalid:border-[var(--color-flag)]";
 
 function Input({
   id,

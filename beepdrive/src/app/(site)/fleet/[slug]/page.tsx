@@ -5,6 +5,7 @@ import { getBike, getStatus, categoryLabel, rupees } from "@/lib/fleet";
 import { describeStatus } from "@/lib/availability";
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
 import { BikeDock } from "@/components/book/BikeDock";
+import { MachineSpecs } from "@/components/MachineSpecs";
 import { parseRange } from "@/lib/dates";
 import { site } from "@/config/site";
 import { bikePhoto } from "@/lib/photo";
@@ -66,50 +67,11 @@ export default async function BikePage({
   const bike = result.data;
   if (bike.status !== "published") notFound();
 
-  const unlimited = bike.kmPerDayIncluded === null;
   const photo = bikePhoto(bike);
   const status = statuses.get(bike.slug);
   const live = describeStatus(status);
   const away = status !== undefined && status.unitsFree === 0;
   const bookHref = `/book/${bike.slug}${range ? `?from=${range.from}&to=${range.to}` : ""}`;
-
-  const specs: { label: string; value: string }[] = [
-    { label: "Kind", value: categoryLabel(bike.category) },
-    {
-      label: "Engine",
-      value: bike.engineCc === null ? "Electric motor" : `${bike.engineCc}cc`,
-    },
-    {
-      label: "Transmission",
-      value:
-        bike.transmission === "automatic" ? "Automatic — no gears" : "Geared",
-    },
-    {
-      label: "Mileage",
-      value:
-        bike.mileageKmpl === null
-          ? "Charges from a wall socket"
-          : `About ${bike.mileageKmpl} km per litre`,
-    },
-    {
-      label: "Seats",
-      value: bike.seats === 1 ? "Rider only" : "Rider and pillion",
-    },
-    {
-      label: "Helmets",
-      value:
-        bike.helmetsIncluded === 0
-          ? "Bring your own"
-          : `${bike.helmetsIncluded} included`,
-    },
-    { label: "Minimum age", value: `${bike.minimumAge}` },
-    {
-      label: "Kilometres",
-      value: unlimited
-        ? "Unlimited"
-        : `${bike.kmPerDayIncluded} a day, then ${rupees(bike.excessKmCharge ?? 0)} a km`,
-    },
-  ];
 
   const rates: { label: string; value: string }[] = [
     { label: "Per day", value: rupees(bike.pricePerDay) },
@@ -212,17 +174,7 @@ export default async function BikePage({
             </p>
           ) : null}
 
-          <h2 className="display mt-12 text-[1.9rem]">The machine</h2>
-          <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            {specs.map((spec) => (
-              <div key={spec.label} className="border-line border-b pb-2">
-                <dt className="text-12 tracking-[0.06em] text-ink-faint uppercase">
-                  {spec.label}
-                </dt>
-                <dd className="text-15 tnum mt-0.5">{spec.value}</dd>
-              </div>
-            ))}
-          </dl>
+          <MachineSpecs bike={bike} />
 
           {bike.features.length > 0 ? (
             <>

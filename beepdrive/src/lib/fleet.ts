@@ -39,6 +39,8 @@ export type Bike = {
   experienceNote: string | null;
   helmetsIncluded: number;
   features: string[];
+  /** Extra rows for "The machine", each "Label: value". Older API: absent. */
+  specs?: string[];
 
   unitsTotal: number;
   heroAlt: string;

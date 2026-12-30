@@ -200,8 +200,9 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Neutral, not lime: a keyboard user still sees where they are. */
 :focus-visible {
-  outline: 2px solid var(--color-beep-ink);
+  outline: 2px solid var(--color-ink);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -418,4 +419,11 @@ textarea {
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
+}
+
+/* Form fields show focus through their own border, not a ring around it. */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
 }
