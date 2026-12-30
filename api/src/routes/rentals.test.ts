@@ -395,6 +395,31 @@ describe("rentals", () => {
         .expect(201);
     });
 
+    it("keeps extra spec lines in the order written", async () => {
+      const admin = await makeUser("admin");
+      const specs = ["Top speed: 110 km/h", "Fuel tank: 13 litres"];
+
+      const res = await api()
+        .post("/api/v1/rental-bikes")
+        .set("Cookie", admin.auth)
+        .send({ ...bikeBody, slug: "with-specs", specs })
+        .expect(201);
+
+      expect(res.body.data.specs).toEqual(specs);
+    });
+
+    it("refuses a spec line with no label", async () => {
+      const admin = await makeUser("admin");
+
+      const res = await api()
+        .post("/api/v1/rental-bikes")
+        .set("Cookie", admin.auth)
+        .send({ ...bikeBody, slug: "bad-specs", specs: ["just a number 110"] })
+        .expect(400);
+
+      expect(JSON.stringify(res.body.error)).toMatch(/Label: value/);
+    });
+
     it("refuses a kilometre allowance with no excess charge", async () => {
       const admin = await makeUser("admin");
 

@@ -120,6 +120,17 @@ export const rentalBikes = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
 
+    /**
+     * Extra specification rows, one per line as "Label: value" — "Top speed:
+     * 110 km/h", "Fuel tank: 13 litres". Shown under the fixed facts above
+     * in "The machine", in the order written. Free text so the office can
+     * add whatever a rider asks about without a schema change.
+     */
+    specs: text("specs")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+
     /* --- Availability -------------------------------------------------- */
 
     /**

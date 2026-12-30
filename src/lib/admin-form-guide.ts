@@ -89,6 +89,7 @@ const GROUPS: Group[] = [
       "mileageKmpl",
       "seats",
       "helmetsIncluded",
+      "specs",
     ],
   },
   {
@@ -491,6 +492,11 @@ const FIELDS: Record<string, FieldGuide> = {
     label: "Riders",
     help: "Including the pillion. Two for almost everything.",
     half: true,
+  },
+  specs: {
+    label: "More specs",
+    help: 'Anything else a rider asks about, one per line as "Label: value" — Top speed: 110 km/h, Fuel tank: 13 litres, Weight: 195 kg, Seat height: 805 mm. Shown on the bike\'s page in this order; leave empty for none.',
+    placeholder: "Top speed: 110 km/h\nFuel tank: 13 litres",
   },
   helmetsIncluded: {
     label: "Helmets supplied",

@@ -92,6 +92,13 @@
       "when": 1797459200000,
       "tag": "0012_rental_holds",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797545600000,
+      "tag": "0013_rental_bike_specs",
+      "breakpoints": true
     }
   ]
 }

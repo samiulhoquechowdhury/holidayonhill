@@ -536,6 +536,24 @@ export const vehicleUpdate = vehicleCreate.partial();
  * means unlimited, and one of the two set without the other is a promise with
  * no consequence or a charge against nothing.
  */
+/**
+ * "Label: value", one per line. Checked here so the admin is told which line
+ * is wrong, rather than the page quietly showing a row with no label.
+ */
+const specLines = z
+  .array(
+    z
+      .string()
+      .trim()
+      .max(120, "Keep each spec line under 120 characters.")
+      .regex(
+        /^[^:]{1,40}:\s*\S/,
+        'Write each spec as "Label: value" — for example "Top speed: 110 km/h".',
+      ),
+  )
+  .max(24, "Up to 24 spec lines.")
+  .default([]);
+
 export const rentalBikeCreate = createInsertSchema(t.rentalBikes, {
   slug,
   engineCc: z.number().int().positive().max(2500).nullable().optional(),
@@ -562,6 +580,7 @@ export const rentalBikeCreate = createInsertSchema(t.rentalBikes, {
   unitsTotal: z.number().int().positive().max(500).default(1),
 
   features: z.array(z.string()).default([]),
+  specs: specLines,
   gallery: z.array(z.string()).default([]),
 })
   .omit(SERVER_OWNED)
@@ -605,6 +624,7 @@ const rentalBikeFields = createInsertSchema(t.rentalBikes, {
   unitsTotal: z.number().int().positive().max(500),
 
   features: z.array(z.string()).default([]),
+  specs: specLines,
   gallery: z.array(z.string()).default([]),
 })
   .omit(SERVER_OWNED)
