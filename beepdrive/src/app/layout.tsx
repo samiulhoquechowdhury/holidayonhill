@@ -29,7 +29,7 @@ const instrument = Instrument_Serif({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#121614",
+  themeColor: "#ffffff",
   colorScheme: "dark",
   /* So the booking dock can sit above an iPhone's home bar, not under it. */
   viewportFit: "cover",

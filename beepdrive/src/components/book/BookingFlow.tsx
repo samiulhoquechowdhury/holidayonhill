@@ -767,7 +767,7 @@ function WindowStatus({
             <button
               type="button"
               onClick={() => onUseNext(live.nextFreeAt!)}
-              className="font-medium text-[var(--color-beep)] underline underline-offset-4"
+              className="font-medium text-[var(--color-beep-ink)] underline underline-offset-4"
             >
               Use that date
             </button>
@@ -777,7 +777,7 @@ function WindowStatus({
             Not back yet.{" "}
             <Link
               href="/fleet"
-              className="font-medium text-[var(--color-beep)] underline underline-offset-4"
+              className="font-medium text-[var(--color-beep-ink)] underline underline-offset-4"
             >
               See another bike
             </Link>
@@ -975,7 +975,7 @@ function TimeStrip({
           onClick={() => onChange(t)}
           className={`press tnum text-13 h-10 shrink-0 rounded-full border px-3.5 font-medium transition-colors disabled:pointer-events-none disabled:line-through disabled:opacity-30 ${
             t === value
-              ? "bg-bone border-transparent text-night"
+              ? "border-transparent bg-ink text-paper"
               : "border-line hover:border-line-strong bg-paper text-ink-soft hover:text-ink"
           }`}
         >
@@ -1327,7 +1327,7 @@ function ReviewStep({
             <button
               type="button"
               onClick={() => onEdit(r.step)}
-              className="text-13 shrink-0 font-medium text-[var(--color-beep)] underline-offset-4 hover:underline"
+              className="text-13 shrink-0 font-medium text-[var(--color-beep-ink)] underline-offset-4 hover:underline"
             >
               Edit
             </button>
@@ -1348,7 +1348,7 @@ function ReviewStep({
         </div>
         <div className="border-line mt-3 flex items-baseline justify-between gap-3 border-t pt-3">
           <span className="text-15 font-medium">Pay on collection</span>
-          <span className="tnum display text-[1.7rem] text-[var(--color-beep)]">
+          <span className="tnum display text-[1.7rem] text-[var(--color-beep-ink)]">
             {total === null ? "—" : rupees(total + bike.deposit)}
           </span>
         </div>
@@ -1406,7 +1406,7 @@ function Summary({
       className={
         compact
           ? "grid gap-3"
-          : "border-line overflow-hidden rounded-[1.75rem] border bg-shell shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)]"
+          : "border-line overflow-hidden rounded-[1.75rem] border bg-shell shadow-[0_30px_80px_-44px_rgb(16_24_20/0.3)]"
       }
     >
       {photo ? (
@@ -1501,7 +1501,7 @@ function Dock({
       transition={{ type: "spring", stiffness: 260, damping: 30, delay: 0.15 }}
       className="fixed inset-x-0 bottom-0 z-40 lg:bottom-6 lg:flex lg:justify-center lg:px-6"
     >
-      <div className="border-line-strong w-full border-t bg-night/85 backdrop-blur-2xl backdrop-saturate-150 lg:w-[min(46rem,100%)] lg:rounded-[1.75rem] lg:border lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.85)]">
+      <div className="border-line-strong w-full border-t bg-paper/90 backdrop-blur-2xl backdrop-saturate-150 lg:w-[min(46rem,100%)] lg:rounded-[1.75rem] lg:border lg:shadow-[0_24px_60px_-24px_rgb(16_24_20/0.3)]">
         {/* The breakdown, opened from the total on a phone. */}
         <AnimatePresence initial={false}>
           {detailsOpen ? (

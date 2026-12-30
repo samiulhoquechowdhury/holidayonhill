@@ -83,10 +83,10 @@ export default async function BookedPage({
         </svg>
       </div>
 
-      <p className="eyebrow mt-8 text-[var(--color-beep)]">Booked</p>
+      <p className="eyebrow mt-8 text-[var(--color-beep-ink)]">Booked</p>
       <h1 className="display mt-3 text-[clamp(2.6rem,8vw,4.2rem)] leading-[0.95]">
         That bike is{" "}
-        <span className="accent text-[var(--color-beep)]">yours.</span>
+        <span className="accent text-[var(--color-beep-ink)]">yours.</span>
       </h1>
       <p className="mt-5 text-16 text-ink-soft sm:text-18">
         We have held it for your dates. Keep your reference for when we call.
@@ -118,7 +118,7 @@ export default async function BookedPage({
             key={step.title}
             className="border-line flex gap-4 rounded-2xl border bg-paper p-4"
           >
-            <span className="tnum text-13 grid size-8 shrink-0 place-items-center rounded-full border border-[var(--color-beep)] font-semibold text-[var(--color-beep)]">
+            <span className="tnum text-13 grid size-8 shrink-0 place-items-center rounded-full border border-[var(--color-beep)] font-semibold text-[var(--color-beep-ink)]">
               {i + 1}
             </span>
             <span>

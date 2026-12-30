@@ -175,7 +175,7 @@ export function Services({ facts }: { facts: FleetFacts }) {
         <Reveal className="lg:row-span-2">
           <Link
             href="/fleet"
-            className="group text-bone relative flex h-full min-h-[34rem] flex-col justify-end overflow-hidden rounded-[var(--radius-slab)] p-7 sm:p-9"
+            className="on-dark group text-bone relative flex h-full min-h-[34rem] flex-col justify-end overflow-hidden rounded-[var(--radius-slab)] p-7 sm:p-9"
           >
             <Parallax
               speed={0.18}
@@ -287,7 +287,7 @@ function ServiceCard({
             className={
               lime
                 ? "bg-night text-[var(--color-beep)]"
-                : "bg-sunken text-[var(--color-beep)]"
+                : "bg-sunken text-[var(--color-beep-ink)]"
             }
           >
             {icon}
@@ -365,7 +365,7 @@ export function Steps({ facts }: { facts: FleetFacts }) {
           </Heading>
           <Link
             href="/how-it-works"
-            className="text-15 mt-8 inline-flex items-center gap-2 font-medium text-[var(--color-beep)] underline-offset-4 hover:underline"
+            className="text-15 mt-8 inline-flex items-center gap-2 font-medium text-[var(--color-beep-ink)] underline-offset-4 hover:underline"
           >
             The full process and documents →
           </Link>
@@ -389,14 +389,14 @@ export function Steps({ facts }: { facts: FleetFacts }) {
           {steps.map((s, i) => (
             <li
               key={s.t}
-              className="border-line sticky overflow-hidden rounded-[var(--radius-slab)] border bg-paper shadow-[0_-24px_60px_-30px_rgb(0_0_0/0.9)] sm:h-[21rem]"
+              className="border-line sticky overflow-hidden rounded-[var(--radius-slab)] border bg-paper shadow-[0_-24px_60px_-34px_rgb(16_24_20/0.3)] sm:h-[21rem]"
               style={{ top: `${7 + i * 1.5}rem` }}
             >
               <div className="grid h-full sm:grid-cols-[1fr_1.1fr]">
                 <div className="flex flex-col justify-between gap-12 p-7 sm:p-9">
                   <span
                     aria-hidden="true"
-                    className="display tnum text-[4.5rem] text-[var(--color-beep)]"
+                    className="display tnum text-[4.5rem] text-[var(--color-beep-ink)]"
                   >
                     {String(i + 1).padStart(2, "0")}
                   </span>
@@ -498,7 +498,7 @@ function IncludedCard({
     >
       <span
         aria-hidden="true"
-        className="accent text-[5rem] leading-[0.5] text-[var(--color-beep)]"
+        className="accent text-[5rem] leading-[0.5] text-[var(--color-beep-ink)]"
       >
         &ldquo;
       </span>
@@ -635,7 +635,7 @@ export function Faq({ facts }: { facts: FleetFacts }) {
 export function ClosingCta() {
   return (
     <section className={`${WRAP} mt-36`}>
-      <div className="text-bone relative isolate overflow-hidden rounded-[var(--radius-slab)] px-6 py-24 text-center sm:py-36">
+      <div className="on-dark text-bone relative isolate overflow-hidden rounded-[var(--radius-slab)] px-6 py-24 text-center sm:py-36">
         <Parallax
           speed={0.3}
           scale={[1.25, 1.05]}
@@ -672,7 +672,7 @@ export function ClosingCta() {
           <p className="mt-10 flex flex-wrap justify-center gap-3">
             <Link
               href="/fleet"
-              className="press group hover:bg-bone inline-flex h-16 items-center gap-4 rounded-full bg-[var(--color-beep)] pr-2 pl-7 text-18 font-semibold text-night"
+              className="press group inline-flex h-16 items-center gap-4 rounded-full bg-[var(--color-beep)] pr-2 pl-7 text-18 font-semibold text-night hover:bg-ink hover:text-paper"
             >
               Book your ride
               <ArrowDisc tone="night" className="size-12" />

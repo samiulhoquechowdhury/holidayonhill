@@ -94,7 +94,8 @@ export function Button({
   const base =
     "press text-15 inline-flex items-center justify-center gap-2 rounded-[var(--radius-pill)] px-6 py-3 font-medium";
   const tones = {
-    solid: "bg-[var(--color-beep)] text-night font-semibold hover:bg-bone",
+    solid:
+      "bg-[var(--color-beep)] text-night font-semibold hover:bg-ink hover:text-paper",
     outline: "border border-line-strong text-ink hover:bg-sunken",
   };
   return (

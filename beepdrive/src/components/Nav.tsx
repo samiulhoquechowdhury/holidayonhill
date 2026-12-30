@@ -7,7 +7,8 @@ import { Logo, NAV } from "@/components/Chrome";
 import { site, hasRealPhone, phoneHref, whatsappHref } from "@/config/site";
 
 /**
- * Floating smoked-glass pills, over the page rather than above it.
+ * Floating pills, over the page rather than above it: frosted white, or
+ * dark glass while they sit on the homepage film.
  *
  * ## The height is a fixed fact
  *
@@ -58,22 +59,30 @@ export function Nav() {
   const isHere = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
+  // Only the homepage puts a film under the bar; there, until you scroll,
+  // the pills are dark glass. Everywhere else they are frosted white.
+  const overFilm = pathname === "/" && !scrolled && !open;
+
   const pill = [
-    "flex h-12 items-center rounded-full border transition-[background-color,border-color,backdrop-filter] duration-[var(--t-med)] backdrop-blur-xl backdrop-saturate-150",
-    scrolled || open
-      ? "border-line-strong bg-night/75"
-      : "border-bone/10 bg-night/25",
+    "flex h-12 items-center rounded-full border transition-[background-color,border-color,backdrop-filter,box-shadow] duration-[var(--t-med)] backdrop-blur-xl backdrop-saturate-150",
+    overFilm
+      ? "border-bone/10 bg-night/25"
+      : scrolled || open
+        ? "border-line bg-paper/85 shadow-[0_8px_30px_-14px_rgb(16_24_20/0.25)]"
+        : "border-line bg-paper/70",
   ].join(" ");
 
   return (
-    <header className="pointer-events-none sticky top-0 z-50 h-20 px-3 pt-4 sm:px-6">
+    <header
+      className={`pointer-events-none sticky top-0 z-50 h-20 px-3 pt-4 sm:px-6 ${overFilm ? "on-dark" : ""}`}
+    >
       <div className="pointer-events-auto relative mx-auto flex max-w-[90rem] items-center gap-2">
         {/* The roundel alone: it already carries the name, and it is drawn a
             size larger than the bar so the scooter and lettering read. */}
         <Link
           href="/"
           aria-label={`${site.name} home — ${site.tagline}`}
-          className="press shrink-0 rounded-full shadow-[0_10px_30px_-12px_rgb(0_0_0/0.9)] transition-transform duration-[var(--t-med)] ease-[var(--ease-out)] hover:scale-[1.04]"
+          className="press shrink-0 rounded-full shadow-[0_10px_30px_-14px_rgb(16_24_20/0.45)] transition-transform duration-[var(--t-med)] ease-[var(--ease-out)] hover:scale-[1.04]"
         >
           <Logo size={64} className="size-14 sm:size-16" />
         </Link>
@@ -95,13 +104,13 @@ export function Nav() {
               <a
                 href={whatsappHref}
                 aria-label={`Message ${site.name} on WhatsApp`}
-                className={`${pill} press text-bone hidden w-12 justify-center hover:text-[var(--color-beep)] sm:flex`}
+                className={`${pill} press hidden w-12 justify-center text-ink hover:text-[var(--color-beep-ink)] sm:flex`}
               >
                 <WhatsAppIcon />
               </a>
               <a
                 href={phoneHref}
-                className={`${pill} press text-bone hidden gap-2 px-5 text-14 font-medium hover:text-[var(--color-beep)] md:flex`}
+                className={`${pill} press hidden gap-2 px-5 text-14 font-medium text-ink hover:text-[var(--color-beep-ink)] md:flex`}
               >
                 <PhoneIcon />
                 Call us
@@ -111,7 +120,7 @@ export function Nav() {
 
           <Link
             href="/fleet"
-            className="press hover:bg-bone flex h-12 items-center rounded-full bg-[var(--color-beep)] px-5 text-14 font-semibold text-night shadow-[0_0_30px_-6px_var(--color-beep)]"
+            className="press flex h-12 items-center rounded-full bg-[var(--color-beep)] px-5 text-14 font-semibold text-night shadow-[0_0_30px_-6px_var(--color-beep)] hover:bg-ink hover:text-paper"
           >
             Book now
           </Link>
@@ -122,7 +131,7 @@ export function Nav() {
             aria-expanded={open}
             aria-controls="nav-panel"
             aria-label={open ? "Close the menu" : "Open the menu"}
-            className={`${pill} press text-bone w-12 justify-center lg:hidden`}
+            className={`${pill} press w-12 justify-center text-ink lg:hidden`}
           >
             <BurgerIcon open={open} />
           </button>
@@ -133,7 +142,7 @@ export function Nav() {
       <div
         id="nav-panel"
         className={[
-          "pointer-events-auto fixed inset-0 -z-10 flex flex-col bg-night/95 px-6 pt-28 pb-10 backdrop-blur-2xl transition-[opacity,visibility] duration-[var(--t-med)] lg:hidden",
+          "pointer-events-auto fixed inset-0 -z-10 flex flex-col bg-paper/95 px-6 pt-28 pb-10 backdrop-blur-2xl transition-[opacity,visibility] duration-[var(--t-med)] lg:hidden",
           open ? "visible opacity-100" : "invisible opacity-0",
         ].join(" ")}
       >
@@ -148,7 +157,7 @@ export function Nav() {
                 tabIndex={open ? undefined : -1}
                 className={[
                   "display border-line flex items-baseline justify-between border-b py-4 text-[2.4rem] transition-[transform,opacity,color] duration-[var(--t-slow)] ease-[var(--ease-out)]",
-                  here ? "text-[var(--color-beep)]" : "text-bone",
+                  here ? "text-[var(--color-beep-ink)]" : "text-ink",
                   open
                     ? "translate-y-0 opacity-100"
                     : "translate-y-6 opacity-0",
@@ -204,8 +213,8 @@ function NavLink({
       className={[
         "flex h-9 items-center rounded-full px-4 text-14 transition-colors duration-[var(--t-med)]",
         here
-          ? "bg-bone font-medium text-night"
-          : "text-bone/75 hover:bg-bone/10 hover:text-bone",
+          ? "bg-ink font-medium text-paper"
+          : "text-ink-soft hover:bg-ink/8 hover:text-ink",
       ].join(" ")}
     >
       {children}

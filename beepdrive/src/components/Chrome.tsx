@@ -104,7 +104,7 @@ export function Footer() {
             <p className="flex items-center gap-3 text-22">
               <Logo size={46} />
               <span className="font-semibold tracking-[-0.03em]">
-                Beep<span className="text-[var(--color-beep)]">Drive</span>
+                Beep<span className="text-[var(--color-beep-ink)]">Drive</span>
               </span>
             </p>
             <p className="text-15 mt-5 max-w-xs text-ink-soft">
@@ -112,7 +112,7 @@ export function Footer() {
             </p>
             <Link
               href="/fleet"
-              className="press text-15 hover:bg-bone mt-7 inline-flex h-12 items-center rounded-full bg-[var(--color-beep)] px-6 font-semibold text-night"
+              className="press text-15 mt-7 inline-flex h-12 items-center rounded-full bg-[var(--color-beep)] px-6 font-semibold text-night hover:bg-ink hover:text-paper"
             >
               Book a bike
             </Link>
@@ -183,7 +183,7 @@ export function Footer() {
 
         <p
           aria-hidden="true"
-          className="display pointer-events-none mt-14 -mb-[0.18em] text-center text-[clamp(4.5rem,21vw,21rem)] leading-[0.8] text-transparent select-none [-webkit-text-stroke:1px_oklch(1_0_0/0.14)]"
+          className="display pointer-events-none mt-14 -mb-[0.18em] text-center text-[clamp(4.5rem,21vw,21rem)] leading-[0.8] text-transparent select-none [-webkit-text-stroke:1px_oklch(0.2_0.008_150/0.14)]"
         >
           BeepDrive
         </p>

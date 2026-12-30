@@ -18,7 +18,7 @@ export function ArrowDisc({
 }) {
   const tones = {
     lime: "bg-[var(--color-beep)] text-night",
-    ink: "bg-bone text-night",
+    ink: "bg-ink text-paper",
     paper: "bg-paper text-ink",
     night: "bg-night text-[var(--color-beep)]",
   };
@@ -87,7 +87,7 @@ export function Heading({
 
 export function Accent({ children }: { children: ReactNode }) {
   return (
-    <span className="accent pr-[0.04em] text-[var(--color-beep)]">
+    <span className="accent pr-[0.04em] text-[var(--color-beep-ink)]">
       {children}
     </span>
   );

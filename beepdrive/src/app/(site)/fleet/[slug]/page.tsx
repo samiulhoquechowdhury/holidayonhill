@@ -264,11 +264,11 @@ export default async function BikePage({
         <div className="lg:sticky lg:top-28 lg:self-start">
           <div
             id="book-card"
-            className="border-line rounded-[1.75rem] border bg-shell p-6 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)] sm:p-7"
+            className="border-line rounded-[1.75rem] border bg-shell p-6 shadow-[0_30px_80px_-44px_rgb(16_24_20/0.3)] sm:p-7"
           >
             <AvailabilityBadge text={live} />
             <p className="mt-5 text-14 text-ink-soft">
-              <span className="tnum display text-[2.6rem] text-[var(--color-beep)]">
+              <span className="tnum display text-[2.6rem] text-[var(--color-beep-ink)]">
                 {rupees(bike.pricePerDay)}
               </span>{" "}
               a day
@@ -282,7 +282,7 @@ export default async function BikePage({
 
             <Link
               href={bookHref}
-              className="press hover:bg-bone mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[var(--color-beep)] text-16 font-semibold text-night shadow-[0_0_34px_-8px_var(--color-beep)]"
+              className="press mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[var(--color-beep)] text-16 font-semibold text-night shadow-[0_0_34px_-8px_var(--color-beep)] hover:bg-ink hover:text-paper"
             >
               {away ? "Pick your dates" : "Book this bike"}
               <svg
@@ -318,7 +318,7 @@ export default async function BikePage({
                   <svg
                     aria-hidden="true"
                     viewBox="0 0 24 24"
-                    className="mt-0.5 size-4 shrink-0 text-[var(--color-beep)]"
+                    className="mt-0.5 size-4 shrink-0 text-[var(--color-beep-ink)]"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2.4"

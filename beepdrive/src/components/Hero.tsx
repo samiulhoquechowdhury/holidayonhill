@@ -98,7 +98,7 @@ export function Hero({
         mx.set(0);
         my.set(0);
       }}
-      className="text-bone relative isolate -mt-20 flex h-[100svh] min-h-[40rem] flex-col overflow-hidden bg-night"
+      className="on-dark text-bone relative isolate -mt-20 flex h-[100svh] min-h-[40rem] flex-col overflow-hidden bg-night"
     >
       {/* --- Plane 0: the photograph -------------------------------------- */}
       <motion.div
@@ -169,7 +169,7 @@ export function Hero({
           </span>
           <span className="line-mask">
             <span className="line-up" style={{ animationDelay: "160ms" }}>
-              <span className="accent pr-[0.06em] text-[var(--color-beep)]">
+              <span className="accent pr-[0.06em] text-[var(--color-beep-ink)]">
                 Northeast
               </span>
               .
@@ -192,7 +192,7 @@ export function Hero({
           >
             <Link
               href="/fleet"
-              className="press group hover:bg-bone inline-flex h-16 items-center gap-4 rounded-full bg-[var(--color-beep)] pr-2 pl-7 text-18 font-semibold text-night"
+              className="press group inline-flex h-16 items-center gap-4 rounded-full bg-[var(--color-beep)] pr-2 pl-7 text-18 font-semibold text-night hover:bg-ink hover:text-paper"
             >
               Book your ride
               <ArrowDisc tone="night" className="size-12" />

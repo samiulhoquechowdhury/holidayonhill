@@ -31,7 +31,7 @@ export function FlowHeader() {
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
-            className="size-4 text-[var(--color-beep)]"
+            className="size-4 text-[var(--color-beep-ink)]"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.8"

@@ -163,7 +163,7 @@ function RailHead({
         </p>
         <h2 className="display mt-4 text-[clamp(2.75rem,7vw,6.5rem)]">
           Scooters to{" "}
-          <span className="accent text-[var(--color-beep)]">Enfields</span>
+          <span className="accent text-[var(--color-beep-ink)]">Enfields</span>
         </h2>
       </div>
       <div className="flex items-center gap-5">
@@ -207,7 +207,7 @@ function Tile({
   return (
     <Link
       href={`/fleet/${bike.slug}`}
-      className="group ring-line relative block h-[30rem] w-[19rem] shrink-0 overflow-hidden rounded-[1.75rem] bg-paper ring-1 sm:w-[22rem] lg:h-[34rem] lg:w-[25rem]"
+      className="on-dark group ring-line relative block h-[30rem] w-[19rem] shrink-0 overflow-hidden rounded-[1.75rem] bg-paper ring-1 sm:w-[22rem] lg:h-[34rem] lg:w-[25rem]"
     >
       {photo ? (
         <TilePhoto

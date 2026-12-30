@@ -42,7 +42,7 @@ export function RoadStory() {
   const textY = useTransform(p, [0.1, 0.9], ["40%", "-40%"]);
 
   return (
-    <section ref={ref} className="relative h-[130svh] lg:h-[150svh]">
+    <section ref={ref} className="on-dark relative h-[130svh] lg:h-[150svh]">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <motion.div
           className="absolute inset-0"
@@ -80,8 +80,10 @@ export function RoadStory() {
           </p>
           <p className="display mt-6 max-w-5xl text-[clamp(2.75rem,8vw,7.5rem)]">
             Tea gardens by lunch.{" "}
-            <span className="accent text-[var(--color-beep)]">Shillong</span> by
-            dark.
+            <span className="accent text-[var(--color-beep-ink)]">
+              Shillong
+            </span>{" "}
+            by dark.
           </p>
           <p className="text-bone/80 mt-6 max-w-lg text-18">
             The roads out of the city climb fast. Every bike here is chosen for

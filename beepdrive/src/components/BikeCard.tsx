@@ -113,7 +113,7 @@ export function BikeCard({
               </>
             ) : (
               <>
-                <strong className="tnum font-semibold text-[var(--color-beep)]">
+                <strong className="tnum font-semibold text-[var(--color-beep-ink)]">
                   {rupees(quote.total)}
                 </strong>{" "}
                 for {quote.days} {quote.days === 1 ? "day" : "days"} ·{" "}

@@ -21,7 +21,7 @@ export function AvailabilityBadge({
 
   const tone =
     text.tone === "free"
-      ? "text-[var(--color-beep)]"
+      ? "text-[var(--color-beep-ink)]"
       : text.tone === "few"
         ? "text-[oklch(0.84_0.15_80)]"
         : "text-[oklch(0.78_0.12_30)]";

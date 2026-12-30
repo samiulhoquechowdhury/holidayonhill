@@ -78,7 +78,7 @@ export function BikeDock({
           transition={{ type: "spring", stiffness: 300, damping: 32 }}
           className="fixed inset-x-0 bottom-0 z-40 lg:bottom-6 lg:flex lg:justify-center lg:px-6"
         >
-          <div className="border-line-strong flex w-full items-center gap-3 border-t bg-night/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-2xl backdrop-saturate-150 lg:w-[min(44rem,100%)] lg:rounded-full lg:border lg:py-2.5 lg:pr-2.5 lg:pl-2.5 lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.85)]">
+          <div className="border-line-strong flex w-full items-center gap-3 border-t bg-paper/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-2xl backdrop-saturate-150 lg:w-[min(44rem,100%)] lg:rounded-full lg:border lg:py-2.5 lg:pr-2.5 lg:pl-2.5 lg:shadow-[0_24px_60px_-24px_rgb(16_24_20/0.3)]">
             {thumb ? (
               /* eslint-disable-next-line @next/next/no-img-element -- local WebP or API path */
               <img

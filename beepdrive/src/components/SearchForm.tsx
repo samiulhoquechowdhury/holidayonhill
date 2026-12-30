@@ -117,7 +117,7 @@ function SearchButton({ wide = false }: { wide?: boolean }) {
   return (
     <button
       type="submit"
-      className={`press hover:bg-bone inline-flex h-16 items-center justify-center gap-2 rounded-[1.1rem] bg-[var(--color-beep)] text-night shadow-[0_0_34px_-8px_var(--color-beep)] ${wide ? "text-15 px-7 font-semibold" : "w-16"}`}
+      className={`press inline-flex h-16 items-center justify-center gap-2 rounded-[1.1rem] bg-[var(--color-beep)] text-night shadow-[0_0_34px_-8px_var(--color-beep)] hover:bg-ink hover:text-paper ${wide ? "text-15 px-7 font-semibold" : "w-16"}`}
     >
       <svg
         viewBox="0 0 24 24"
